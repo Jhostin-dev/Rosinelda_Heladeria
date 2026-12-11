@@ -98,6 +98,7 @@ export function PosCheckout() {
         ? { action: "member-lookup", identity: code, branchId: view?.branchId }
         : { action: "member-lookup", memberCode: code, branchId: view?.branchId });
       setMember(data.member);
+      setLookupBy("membership");
       setMemberCode(data.member.accountCode);
     } catch (failure) {
       setMemberError(messageOf(failure));
