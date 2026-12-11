@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Builder } from "@/components/shop/builder";
 import { ShopNotice } from "@/components/shop/notice";
 import { getBuilderOptions } from "@/lib/builder/repository";
+import "./builder.css";
 
 export const metadata: Metadata = { title: "Crea tu helado | La Rosinelda" };
 
@@ -19,7 +20,7 @@ async function BuilderOptions() {
 }
 
 export default function BuilderPage() {
-  return <main id="contenido" tabIndex={-1} className="shell section shop-page">
+  return <main id="contenido" tabIndex={-1} className="shell section shop-page builder-page">
     <header className="shop-intro">
       <h1>Crea tu helado</h1>
       <p className="intro">Elige la presentación, tu sabor favorito y los toppings que quieras añadir.</p>
