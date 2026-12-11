@@ -27,11 +27,18 @@ const orderQuery = `
   LIMIT ?`;
 
 const entryQuery = `
-  SELECT le.id,le.kind,le.points_delta,le.created_at,le.order_id,i.series_code,i.number
-  FROM loyalty_entries le
-  LEFT JOIN invoices i ON i.order_id=le.order_id
-  WHERE le.customer_id=?
-  ORDER BY le.created_at DESC, le.id DESC
+  SELECT id,kind,points_delta,created_at,order_id,series_code,number
+  FROM (
+    SELECT le.id,le.kind,le.points_delta,le.created_at,le.order_id,i.series_code,i.number
+    FROM loyalty_entries le
+    LEFT JOIN invoices i ON i.order_id=le.order_id
+    WHERE le.customer_id=?
+    UNION ALL
+    SELECT p.id,p.kind,p.points_delta,p.created_at,p.order_id,NULL AS series_code,NULL AS number
+    FROM public_order_loyalty_entries p
+    WHERE p.customer_id=?
+  )
+  ORDER BY created_at DESC,id DESC
   LIMIT ?`;
 
 const rewardQuery = `
@@ -76,7 +83,7 @@ export async function getCustomerOrders(db: Client, customerId: string, limit = 
 }
 
 export async function getLoyaltyEntries(db: Client, customerId: string, limit = 20): Promise<LoyaltyEntry[]> {
-  const result = await db.execute({ sql: entryQuery, args: [customerId, limitOf(limit)] });
+  const result = await db.execute({ sql: entryQuery, args: [customerId, customerId, limitOf(limit)] });
   return result.rows.map((row) => ({
     id: String(row.id),
     kind: String(row.kind) as LoyaltyEntry["kind"],

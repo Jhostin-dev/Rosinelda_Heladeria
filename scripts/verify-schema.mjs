@@ -30,6 +30,7 @@ try {
   assert(migrations.some((migration) => migration.name === "006_customer_accounts.sql"));
   assert(migrations.some((migration) => migration.name === "007_loyalty_redemption.sql"));
   assert(migrations.some((migration) => migration.name === "008_public_checkout.sql"));
+  assert(migrations.some((migration) => migration.name === "010_public_order_loyalty.sql"));
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");
   assert.equal(broken.length, 0);
   const { rows: [seed] } = await db.execute(`SELECT
