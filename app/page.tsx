@@ -4,6 +4,7 @@ import { Gift, IceCreamCone, MapPin, Smartphone, Utensils } from "lucide-react";
 import { Availability } from "@/components/availability";
 import { FeaturedCatalog } from "@/components/featured-catalog";
 import { SiteFooter } from "@/components/site-footer";
+import { BrandLogo } from "@/components/brand-logo";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 
@@ -72,8 +73,7 @@ export default function Home() {
           <div className="app-preview" aria-hidden>
             <div className="app-preview-screen">
               <Smartphone size={31} strokeWidth={1.5} />
-              <Image src="/images/rosinelda.webp" width={80} height={80} alt="" />
-              <span>La Rosinelda</span>
+              <BrandLogo />
             </div>
           </div>
           <div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { BrandLogo } from "./brand-logo";
 import { Menu, ShoppingBag, X } from "lucide-react";
 import { Availability } from "./availability";
 import { Button } from "./ui/button";
@@ -25,8 +25,7 @@ export function Header() {
   }}>
     <div className="shell header-inner">
       <a href="#inicio" className="brand" aria-label="La Rosinelda, inicio">
-        <Image src="/images/rosinelda.webp" width={54} height={54} alt="" />
-        <span>La Rosinelda</span>
+        <BrandLogo />
       </a>
       <nav ref={menu} id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
         {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}

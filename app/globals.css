@@ -21,8 +21,8 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: syst
 .site-header { position: relative; z-index: 2; border-bottom: 1px solid var(--line); background: var(--paper); }
 .header-inner, .header-actions, .brand, .site-nav { display: flex; align-items: center; }
 .header-inner { min-height: 5rem; justify-content: space-between; gap: 1rem; }
-.brand { gap: .6rem; font: 700 1.25rem/1.1 var(--display); white-space: nowrap; }
-.brand img { border-radius: 50%; }
+.brand { flex: none; }
+.brand-logo { width: 152px; height: auto; mix-blend-mode: multiply; }
 .site-nav { gap: clamp(.75rem, 2vw, 1.7rem); font-size: .875rem; font-weight: 650; }
 .site-nav a:hover, .footer-links a:hover { color: var(--action); text-decoration: underline; text-underline-offset: .35em; }
 .header-actions { gap: .6rem; }
@@ -68,7 +68,7 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: syst
 @media (max-width: 700px) {
   .shell { width: calc(100% - 2.25rem); }
   .header-inner { min-height: 4.35rem; }
-  .brand img { width: 44px; height: 44px; }
+  .brand-logo { width: 124px; }
   .site-nav { padding-inline: 1.125rem; }
   .hero-grid { grid-template-columns: 1fr; gap: 2.75rem; padding-block: 2.65rem 3.8rem; }
   .hero h1 { font-size: clamp(3.7rem, 13vw, 6.2rem); }
