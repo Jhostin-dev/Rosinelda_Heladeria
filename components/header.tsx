@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "./brand-logo";
-import { Menu, ShoppingBag, X } from "lucide-react";
-import { Availability } from "./availability";
+import { Menu, ShoppingBag, UserRound, X } from "lucide-react";
 import { Button } from "./ui/button";
 import { CART_UPDATED_EVENT, readCart } from "./shop/cart-client";
+import { CUSTOMER_UPDATED_EVENT, type CustomerNotice } from "./customer/client";
 import type { Cart } from "@/lib/cart/model";
 
 import { navigation } from "@/lib/navigation";
@@ -18,6 +18,7 @@ function countCartItems(cart: Cart) {
 export function Header() {
   const [open, setOpen] = useState(false);
   const [cartCount, setCartCount] = useState(0);
+  const [customer, setCustomer] = useState<{ name: string } | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLElement>(null);
 
@@ -45,6 +46,25 @@ export function Header() {
     };
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/cuenta", { cache: "no-store", signal: controller.signal })
+      .then((response) => response.ok ? response.json() : { customer: null })
+      .then((data) => setCustomer(data.customer ?? null))
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    function handleCustomerUpdate(event: Event) {
+      setCustomer((event as CustomEvent<CustomerNotice>).detail ?? null);
+    }
+    window.addEventListener(CUSTOMER_UPDATED_EVENT, handleCustomerUpdate);
+    return () => window.removeEventListener(CUSTOMER_UPDATED_EVENT, handleCustomerUpdate);
+  }, []);
+
+  const accountHref = customer ? "/mi-cuenta" : "/iniciar-sesion";
+  const accountLabel = customer ? "Mi cuenta" : "Iniciar sesión";
   const cartLabel = cartCount > 0
     ? `Carrito, ${cartCount} ${cartCount === 1 ? "producto" : "productos"}`
     : "Carrito";
@@ -61,10 +81,18 @@ export function Header() {
       </Link>
       <nav ref={menu} id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
         {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
-        <Availability className="mobile-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
+        <Button asChild variant="outline" className="mobile-login">
+          <Link href={accountHref} onClick={() => setOpen(false)} aria-label={customer ? "Mi cuenta de " + customer.name : "Iniciar sesión"}>
+            <UserRound size={17} aria-hidden /> {accountLabel}
+          </Link>
+        </Button>
       </nav>
       <div className="header-actions">
-        <Availability className="desktop-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
+        <Button asChild variant="outline" className="desktop-login">
+          <Link href={accountHref} aria-label={customer ? "Mi cuenta de " + customer.name : "Iniciar sesión"}>
+            <UserRound size={17} aria-hidden /> {accountLabel}
+          </Link>
+        </Button>
         <Button asChild variant="icon" className="cart-trigger">
           <Link href="/carrito" aria-label={cartLabel}>
             <ShoppingBag size={21} aria-hidden />
