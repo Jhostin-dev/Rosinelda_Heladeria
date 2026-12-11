@@ -67,7 +67,7 @@ erDiagram
   STAFF_USERS ||--o{ ORDER_AUDIT_EVENTS : actor
 ```
 
-`inventory_balances` suma cantidades por ingrediente en su unidad base. `branch_inventory_balances` agrupa esas cantidades por sucursal e ingrediente. `loyalty_balances` conserva el saldo histórico de puntos; `loyalty_available_balances` resta los canjes confirmados y es la vista que usa la aplicación. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
+`inventory_balances` suma cantidades por ingrediente en su unidad base. `branch_inventory_balances` agrupa esas cantidades por sucursal e ingrediente. `loyalty_balances` conserva el saldo histórico de puntos; `loyalty_available_balances` suma los sellos de caja y de pedidos en línea, resta los canjes confirmados y es la vista que usa la aplicación. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
 
 ## Transacciones de ventas
 
@@ -87,6 +87,7 @@ La migración `006_customer_accounts.sql` agrega tres tablas aditivas:
 - `customer_accounts`: una fila por cuenta, con correo único `COLLATE NOCASE`, nombre visible, hash `scrypt` y fecha del último acceso. La cuenta se enlaza a `customers` y conserva `account_code` como código de membresía.
 - `customer_sessions`: token hash SHA-256, cliente, creación y vencimiento. La cookie HttpOnly contiene el token, nunca el identificador del cliente. El índice por cliente y vencimiento permite limpiar sesiones caducadas.
 - `customer_login_attempts`: correo e IP seudonimizados con SHA-256, resultado y fecha. El servicio bloquea temporalmente tras cinco fallos por correo o veinte por IP en quince minutos.
+- `customer_registration_attempts`: intentos de alta por correo e IP seudonimizados. La migración `009_registration_limits.sql` limita los registros por IP en una ventana de quince minutos.
 
 La fidelización reutiliza `loyalty_entries` y sus índices únicos. Una venta pagada inserta un solo `earn` de 1 sello. Un pago rechazado no llega a pedido pagado. La anulación inserta un `reverse` con el delta opuesto. El saldo disponible se lee de `loyalty_available_balances`.
 

@@ -71,6 +71,7 @@ async function cleanup() {
     }
     await tx.execute({ sql: "DELETE FROM branches WHERE id=?", args: [tempBranch] });
     await tx.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
+    await tx.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
     if (cartIds.size) {
       const ids = [...cartIds];
       await tx.execute({ sql: `DELETE FROM cart_items WHERE cart_id IN (${placeholders(ids.length)})`, args: ids });
