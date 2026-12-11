@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { legacyBranchId } from "@/lib/branches/model";
+import { canUseLegacyPos } from "@/lib/branches/repository";
 import { getDatabase } from "@/lib/db/client";
 import { authenticate, login, posCookie, sessionSeconds } from "@/lib/pos/auth";
 import { parseCheckout, validKey } from "@/lib/pos/model";
@@ -20,6 +22,10 @@ export async function GET(request: NextRequest) {
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    const requested = ["branchId", "branch_id"].flatMap((key) => request.nextUrl.searchParams.getAll(key));
+    if (requested.some((id) => id !== legacyBranchId) || !await canUseLegacyPos(db, staff)) {
+      return json({ error: "La caja actual solo está disponible para personal autorizado en Local 1." }, 403);
+    }
 
     const id = request.nextUrl.searchParams.get("factura");
     const number = request.nextUrl.searchParams.get("numero");
@@ -73,6 +79,10 @@ export async function POST(request: NextRequest) {
 
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if ([input.branchId, input.branch_id].some((id) => id !== undefined && id !== legacyBranchId)
+      || !await canUseLegacyPos(db, staff)) {
+      return json({ error: "La caja actual solo está disponible para personal autorizado en Local 1." }, 403);
+    }
     if (input.action === "checkout") {
       const sale = parseCheckout(input);
       return sale ? json(await checkout(db, staff, sale)) : json({ error: "Revisa los productos, importes y datos de pago." }, 400);
