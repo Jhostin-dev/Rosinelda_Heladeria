@@ -11,7 +11,8 @@
     "db:migrate": "node scripts/database.mjs migrate",
     "db:seed": "node scripts/database.mjs seed",
     "test:integration": "node scripts/test-turso.mjs",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "db:verify": "node scripts/verify-schema.mjs"
   },
   "engines": {
     "node": ">=22"

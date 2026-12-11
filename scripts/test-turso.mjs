@@ -25,6 +25,12 @@ async function request(path, { data, session = cookie, status = 200 } = {}) {
     headers,
     body: data ? JSON.stringify(data) : undefined,
     signal: AbortSignal.timeout(20_000),
+  }).catch((error) => {
+    if (error.cause?.code === "ECONNREFUSED") {
+      console.error("Next.js no responde en " + base.origin + ". Ejecuta npm.cmd run dev y usa la URL Local que indique.");
+      process.exit(1);
+    }
+    throw error;
   });
   assert.equal(response.status, status, path + " debe responder con HTTP " + status);
   return response;
@@ -43,6 +49,13 @@ try {
 
   const builder = await (await request("/constructor")).text();
   for (const option of ["Copa", "Vainilla", "Chispas"]) assert.match(builder, new RegExp(option));
+
+  const crossOrigin = await fetch(new URL("/api/carrito", base), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: "https://example.invalid" },
+    body: "{}",
+  });
+  assert.equal(crossOrigin.status, 403, "Se debe rechazar un origen externo.");
 
   const selection = {
     action: "add-custom", presentation: "demo-copa", flavor: "demo-vainilla", toppings: ["demo-chispas"], quantity: 1,

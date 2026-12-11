@@ -53,3 +53,14 @@ INSERT INTO recipe_items(recipe_id, ingredient_id, quantity) VALUES
   ('demo-rec-producto', 'demo-vainilla', 80),
   ('demo-rec-producto', 'demo-salsa', 12)
 ON CONFLICT(recipe_id, ingredient_id) DO NOTHING;
+
+INSERT INTO product_price_history(product_id, valid_from, price_cents)
+SELECT id, '2026-01-01T00:00:00Z', price_cents FROM products
+WHERE id = 'demo-copa-rosinelda' AND is_demo = 1
+ON CONFLICT(product_id, valid_from) DO NOTHING;
+
+INSERT INTO stock_movements(id, ingredient_id, quantity_delta, reason)
+SELECT 'demo-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'demo_opening'
+FROM ingredients
+WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-chispas', 'demo-salsa')
+ON CONFLICT(id) DO NOTHING;
