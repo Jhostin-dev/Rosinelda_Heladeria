@@ -59,6 +59,10 @@
   .pos-grid, .pos-metrics { grid-template-columns: 1fr; }
   .pos-products { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
 }
+@media (max-width: 600px) {
+  .invoice-document th, .invoice-document td { padding: .48rem .35rem; }
+  .invoice-document table { font-size: .87rem; }
+}
 @media (max-width: 385px) {
   .pos-fields { grid-template-columns: 1fr; }
 }
