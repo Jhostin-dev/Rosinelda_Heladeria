@@ -1,18 +1,14 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import Image from "next/image";
 import { Gift, IceCreamCone, MapPin, Smartphone, Utensils } from "lucide-react";
 import { Availability } from "@/components/availability";
 import { FeaturedCatalog } from "@/components/featured-catalog";
-import { SiteFooter } from "@/components/site-footer";
 import { BrandLogo } from "@/components/brand-logo";
-import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
 
 export default function Home() {
-  return <>
-    <a className="skip-link" href="#contenido">Ir al contenido</a>
-    <Header />
-    <main id="contenido" tabIndex={-1}>
+  return <main id="contenido" tabIndex={-1}>
       <section id="inicio" tabIndex={-1} className="hero" aria-labelledby="hero-title">
         <div className="shell hero-grid">
           <div className="hero-copy">
@@ -40,6 +36,7 @@ export default function Home() {
           <Suspense fallback={<p className="catalog-status" role="status">Cargando helados…</p>}>
             <FeaturedCatalog />
           </Suspense>
+          <Button asChild variant="outline" className="shop-link"><Link href="/catalogo">Ver catálogo completo</Link></Button>
           <div id="crea-tu-helado" tabIndex={-1} className="builder-note">
             <Utensils size={22} aria-hidden />
             <div>
@@ -82,7 +79,5 @@ export default function Home() {
           </div>
         </div>
       </section>
-    </main>
-    <SiteFooter />
-  </>;
+    </main>;
 }

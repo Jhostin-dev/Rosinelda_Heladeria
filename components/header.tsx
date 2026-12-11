@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "./brand-logo";
 import { Menu, ShoppingBag, X } from "lucide-react";
@@ -24,11 +25,11 @@ export function Header() {
     }
   }}>
     <div className="shell header-inner">
-      <a href="#inicio" className="brand" aria-label="La Rosinelda, inicio">
+      <Link href="/#inicio" className="brand" aria-label="La Rosinelda, inicio">
         <BrandLogo />
-      </a>
+      </Link>
       <nav ref={menu} id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
-        {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
+        {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
         <Availability className="mobile-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
       </nav>
       <div className="header-actions">

@@ -1,35 +1,38 @@
 import Image from "next/image";
 import { IceCreamBowl } from "lucide-react";
-import { getFeaturedProducts, type FeaturedProduct } from "@/lib/catalog";
-import { Availability } from "./availability";
+import { connection } from "next/server";
+import { getProducts, type CatalogProduct } from "@/lib/catalog";
+import { formatPrice } from "@/lib/money";
+import { ShopNotice } from "./shop/notice";
 
-const price = new Intl.NumberFormat("es-EC", { style: "currency", currency: "USD" });
-
-function ProductCard({ product }: { product: FeaturedProduct }) {
+function ProductCard({ product }: { product: CatalogProduct }) {
   return <article className="product-card">
-    <Image {...product.image} alt={product.image.alt} sizes="(max-width: 700px) 90vw, 360px" />
+    {product.image
+      ? <Image {...product.image} alt={product.image.alt} sizes="(max-width: 600px) 90vw, (max-width: 990px) 45vw, 380px" />
+      : <div className="product-placeholder" aria-hidden><IceCreamBowl size={44} strokeWidth={1.25} /></div>}
     <div className="product-details">
+      <p className="product-category">{product.category}</p>
       <h3>{product.name}</h3>
       <p>{product.description}</p>
-      <strong>{price.format(product.priceInCents / 100)}</strong>
-      <Availability label="Agregar al carrito" description="Los pedidos en línea estarán disponibles en una próxima etapa." variant="outline" />
+      {product.demo && <p className="demo-label">Producto de demostración</p>}
+      <strong>{formatPrice(product.priceInCents)}</strong>
     </div>
   </article>;
 }
 
-export async function FeaturedCatalog() {
-  const products = await getFeaturedProducts().catch((error: unknown) => {
-    console.error("Error al consultar productos destacados", error);
+export async function FeaturedCatalog({ featured = true }: { featured?: boolean }) {
+  await connection();
+  const products = await getProducts(featured).catch(() => {
+    console.error("No se pudieron leer los productos publicados.");
     return null;
   });
 
-  return products?.length ? <div className="product-grid">
+  if (!products) return <ShopNotice title="No pudimos cargar los helados">Vuelve a intentarlo en unos minutos.</ShopNotice>;
+  if (!products.length) return <ShopNotice title="Aún no hay helados publicados">
+    Cuando publiquemos la carta, podrás consultar aquí los sabores y precios.
+  </ShopNotice>;
+
+  return <div className="product-grid">
     {products.map((product) => <ProductCard key={product.id} product={product} />)}
-  </div> : <div className="catalog-status">
-    <span className="catalog-icon"><IceCreamBowl size={30} strokeWidth={1.6} aria-hidden /></span>
-    <div>
-      <h3>{products ? "El catálogo en línea aún no está disponible" : "No pudimos cargar los helados"}</h3>
-      <p>{products ? "Aquí podrás consultar los sabores y precios cuando publiquemos la carta." : "Vuelve a intentarlo en unos minutos."}</p>
-    </div>
   </div>;
 }
