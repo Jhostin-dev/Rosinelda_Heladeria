@@ -45,6 +45,31 @@ npm.cmd run test:integration -- --demo http://localhost:3000
 
 Para la prueba de integración, deja el servidor activo en otra terminal y verifica que la aplicación y la prueba apunten a la misma base de demostración. También puedes indicar la URL HTTPS de un Preview accesible. La prueba comprueba las recetas guardadas, rechaza opciones inválidas y verifica que los importes enviados por el navegador no alteren el precio del servidor.
 
+## Club Rosinelda y cuentas de cliente
+
+Rutas:
+
+- `/registro` crea una cuenta ficticia y entrega un código de membresía.
+- `/iniciar-sesion` abre una sesión con correo y contraseña.
+- `/mi-cuenta` resume el perfil, los sellos y las compras recientes.
+- `/mis-pedidos` muestra el historial y el detalle de cada compra.
+- `/mis-recompensas` presenta la tarjeta digital, las recompensas y los movimientos de sellos.
+
+En la caja, el cajero elige **Cliente del club**, consulta el código y ve los sellos antes de cobrar. Una venta pagada suma un sello; una anulación lo revierte junto con el inventario. Diez sellos equivalen a una recompensa.
+
+Cuenta de demostración (solo base de demostración): `cliente@demo.rosinelda` / `Rosinelda2026!`, código `DEMO-CLIENTE`.
+
+Con el servidor activo y `POS_ADMIN_CODE` configurado:
+
+```powershell
+npx.cmd playwright install chromium
+npm.cmd run test:customer -- --demo http://localhost:3000
+```
+
+La prueba elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta asociada, historial, recompensas, aislamiento entre clientes, anulación y vista móvil. Consulta la [guía de cuentas y fidelización](docs/customers.md) para el modelo, la seguridad y los pendientes.
+
+[Mi cuenta en escritorio](docs/capturas/clientes-escritorio.webp) · [Mi cuenta en móvil](docs/capturas/clientes-movil.webp)
+
 ## Prueba visual del constructor
 
 Con Turso Cloud configurado y el seed de demostración aplicado, ejecuta Next.js y abre el constructor en /constructor. Con el servidor activo, usa:
@@ -60,10 +85,11 @@ La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movim
 
 ## Estructura e integración
 
-- `app/` contiene la landing, `/catalogo`, `/constructor`, `/carrito` y su API.
+- `app/` contiene la landing, `/catalogo`, `/constructor`, `/carrito`, `/caja` y las páginas de cuenta del club.
 - `lib/db/` crea el cliente remoto. Las credenciales se leen exclusivamente en el servidor y en los scripts administrativos.
 - `db/migrations/` contiene migraciones SQL ordenadas por versión. La tabla `schema_migrations` registra su aplicación. `db/demo.sql` inserta datos ficticios de forma idempotente con conflictos ignorados.
 - `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
+- `lib/customers/` implementa cuentas, sesiones en Turso, contraseñas con scrypt, consultas de pedidos y fidelización. La caja resuelve el cliente por su código de membresía dentro de la transacción de venta.
 - `components/brand-logo.tsx` presenta el SVG oficial de La Rosinelda. El recurso se reemplaza en `public/images/rosinelda-logo.svg`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
 

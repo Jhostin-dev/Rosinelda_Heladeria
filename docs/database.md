@@ -19,6 +19,8 @@ erDiagram
   PRODUCTS o|--o{ CART_ITEMS : producto
   CARTS o|--o| ORDERS : convierte
   CUSTOMERS o|--o{ ORDERS : cliente
+  CUSTOMERS ||--o| CUSTOMER_ACCOUNTS : credenciales
+  CUSTOMERS ||--o{ CUSTOMER_SESSIONS : sesiones
   STAFF_USERS ||--o{ ORDERS : registra
   TAX_RATES ||--o{ ORDERS : tasa_aplicada
   ORDERS ||--o{ ORDER_ITEMS : contiene
@@ -60,6 +62,16 @@ El esquema protege unicidad y referencias. El servicio de caja aplica este flujo
 
 Los importes se expresan en USD y en centavos enteros. Para un pedido, se redondea una sola vez el IVA sobre el subtotal menos descuentos. La tasa se guarda en puntos básicos junto con la referencia a su vigencia. El servicio debe evitar intervalos históricos solapados al cambiar el IVA o el precio de un producto y actualizar dicho precio actual dentro de la misma transacción. Una promoción sin filas en `promotion_products` aplica al pedido según las reglas del servicio. Los puntos se validan contra el saldo en la transacción de canje y solo se aplica un canje por pedido. Para cumplir la recompensa de fidelización mostrada en la landing, la política prevista puede acreditar un punto por compra válida y exigir diez puntos para el helado; las recompensas se configuran en `loyalty_rewards`.
 
+## Cuentas de cliente y fidelización
+
+La migración `006_customer_accounts.sql` agrega tres tablas aditivas:
+
+- `customer_accounts`: una fila por cuenta, con correo único `COLLATE NOCASE`, nombre visible, hash `scrypt` y fecha del último acceso. La cuenta se enlaza a `customers` y conserva `account_code` como código de membresía.
+- `customer_sessions`: token hash SHA-256, cliente, creación y vencimiento. La cookie HttpOnly contiene el token, nunca el identificador del cliente. El índice por cliente y vencimiento permite limpiar sesiones caducadas.
+- `customer_login_attempts`: correo e IP seudonimizados con SHA-256, resultado y fecha. El servicio bloquea temporalmente tras cinco fallos por correo o veinte por IP en quince minutos.
+
+La fidelización reutiliza `loyalty_entries` y sus índices únicos. Una venta pagada inserta un solo `earn` de 1 sello. Un pago rechazado no llega a pedido pagado. La anulación inserta un `reverse` con el delta opuesto. El saldo se lee de `loyalty_balances` y el canje sigue reservado a la transacción de caja que se integrará en la fase de sucursales.
+
 ## Reproducción y verificación
 
 Configura `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` de una base de demostración con permisos de escritura. En Vercel configura las variables privadas del entorno correspondiente. Ejecuta desde PowerShell:
@@ -72,6 +84,14 @@ npm.cmd run db:verify
 ```
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
+
+### Resultados con las migraciones 004 a 006
+
+- Migraciones registradas `001` a `006` en la base de demostración.
+- 41 tablas y 2 vistas, incluidas las tablas de sucursales de la fase A y las tres tablas de cuentas de cliente.
+- `PRAGMA foreign_key_check` devolvió 0 violaciones.
+- El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos y la asignación de caja de demostración.
+- La verificación rechazó 20 operaciones inválidas, entre ellas correo de cliente duplicado, nombre vacío, sesión duplicada, IVA incoherente, pagos duplicados y anulaciones repetidas.
 
 ### Resultados de las tres primeras migraciones en Turso Cloud
 
