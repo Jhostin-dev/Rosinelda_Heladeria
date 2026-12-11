@@ -139,3 +139,26 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: syst
 .product-details .product-category { color: var(--action); font-size: .85rem; font-weight: 700; }
 .demo-label, .product-details .demo-label { color: #663b1e; background: #fff2d4; border-radius: .45rem; padding: .25rem .55rem; font-size: .85rem; }
 .product-details strong { font-size: 1.25rem; }
+
+.text-link { color: var(--action); font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+.builder-layout, .cart-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(15rem, 1fr); gap: clamp(1.4rem, 5vw, 4rem); align-items: start; margin-top: 2rem; }
+.builder-controls { display: grid; justify-items: start; gap: 1.25rem; }
+.builder-group { min-width: 0; width: 100%; padding: 1.2rem; border: 1px solid var(--line); border-radius: 1.15rem; background: var(--paper); }
+.builder-group legend { padding-inline: .4rem; font-weight: 750; }
+.builder-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .6rem; }
+.builder-option { display: flex; align-items: center; gap: .6rem; padding: .7rem; min-height: 3.2rem; border: 1px solid var(--line); border-radius: .65rem; cursor: pointer; }
+.builder-option:has(input:checked) { border-color: var(--action); background: #fbe2e5; }
+.builder-option:has(input:disabled) { opacity: .65; cursor: default; }
+.builder-option input { appearance: auto; accent-color: var(--action); flex: none; }
+.option-price { margin-left: auto; color: var(--muted); font-size: .86rem; }
+.quantity-field { display: flex; gap: .75rem; align-items: center; font-weight: 700; }
+.quantity-field input { width: 5rem; padding: .55rem; border: 1px solid var(--line); border-radius: .55rem; background: var(--paper); }
+.order-summary { padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: 1.2rem; background: #fbe2e5; }
+.order-summary h2 { font: 700 2rem/1.1 var(--display); margin-block: .8rem; }
+.order-summary p { color: var(--muted); }
+.summary-row { display: flex; justify-content: space-between; gap: .75rem; margin-top: 1rem; }
+.summary-row output { font-weight: 750; }
+
+@media (max-width: 720px) {
+  .builder-layout, .cart-layout { grid-template-columns: 1fr; }
+}

@@ -17,7 +17,7 @@ export default function Home() {
             <p className="intro">Descubre sabores irresistibles, crea tu helado perfecto y disfruta cada momento con La Rosinelda.</p>
             <div className="button-row">
               <Button asChild><a href="#helados">Explorar sabores</a></Button>
-              <Button asChild variant="outline"><a href="#crea-tu-helado">Crea tu helado</a></Button>
+              <Button asChild variant="outline"><Link href="/constructor">Crea tu helado</Link></Button>
             </div>
           </div>
           <figure className="hero-visual">
@@ -41,7 +41,8 @@ export default function Home() {
             <Utensils size={22} aria-hidden />
             <div>
               <h3>Crea tu helado</h3>
-              <p>El constructor estará disponible en una próxima etapa.</p>
+              <p>Combina tu presentación, sabor y toppings favoritos.</p>
+              <Link className="text-link" href="/constructor">Abrir el constructor</Link>
             </div>
           </div>
         </div>
