@@ -1,0 +1,55 @@
+INSERT INTO categories(id, name) VALUES ('demo-helados', 'Copas') ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO products(id, category_id, name, description, price_cents, active, featured, is_demo)
+VALUES ('demo-copa-rosinelda', 'demo-helados', 'Copa Rosinelda', 'Copa de helado con fruta y una fresa encima.', 450, 1, 1, 1)
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO product_images(product_id, src, alt, width, height)
+VALUES ('demo-copa-rosinelda', '/images/copa-rosinelda.webp', 'Copa Rosinelda con helado y fruta', 960, 1104)
+ON CONFLICT(product_id) DO NOTHING;
+
+INSERT INTO ingredients(id, name, unit) VALUES
+  ('demo-vaso', 'Copa', 'unidad'),
+  ('demo-cono', 'Cono', 'unidad'),
+  ('demo-vainilla', 'Helado de vainilla', 'g'),
+  ('demo-chocolate', 'Helado de chocolate', 'g'),
+  ('demo-chispas', 'Chispas', 'g'),
+  ('demo-salsa', 'Salsa de fresa', 'g')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipes(id, name) VALUES
+  ('demo-rec-copa', 'Servir en copa'),
+  ('demo-rec-cono', 'Servir en cono'),
+  ('demo-rec-vainilla', 'Porción de vainilla'),
+  ('demo-rec-chocolate', 'Porción de chocolate'),
+  ('demo-rec-chispas', 'Porción de chispas'),
+  ('demo-rec-salsa', 'Porción de salsa de fresa')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipe_items(recipe_id, ingredient_id, quantity) VALUES
+  ('demo-rec-copa', 'demo-vaso', 1),
+  ('demo-rec-cono', 'demo-cono', 1),
+  ('demo-rec-vainilla', 'demo-vainilla', 80),
+  ('demo-rec-chocolate', 'demo-chocolate', 80),
+  ('demo-rec-chispas', 'demo-chispas', 8),
+  ('demo-rec-salsa', 'demo-salsa', 12)
+ON CONFLICT(recipe_id, ingredient_id) DO NOTHING;
+
+INSERT INTO builder_options(id, kind, name, price_cents, recipe_id, active, sort_order, is_demo) VALUES
+  ('demo-copa', 'presentation', 'Copa', 125, 'demo-rec-copa', 1, 1, 1),
+  ('demo-cono', 'presentation', 'Cono', 100, 'demo-rec-cono', 1, 2, 1),
+  ('demo-vainilla', 'flavor', 'Vainilla', 150, 'demo-rec-vainilla', 1, 1, 1),
+  ('demo-chocolate', 'flavor', 'Chocolate', 175, 'demo-rec-chocolate', 1, 2, 1),
+  ('demo-chispas', 'topping', 'Chispas', 50, 'demo-rec-chispas', 1, 1, 1),
+  ('demo-salsa', 'topping', 'Salsa de fresa', 75, 'demo-rec-salsa', 1, 2, 1)
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipes(id, name, product_id)
+VALUES ('demo-rec-producto', 'Copa Rosinelda de demostración', 'demo-copa-rosinelda')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipe_items(recipe_id, ingredient_id, quantity) VALUES
+  ('demo-rec-producto', 'demo-vaso', 1),
+  ('demo-rec-producto', 'demo-vainilla', 80),
+  ('demo-rec-producto', 'demo-salsa', 12)
+ON CONFLICT(recipe_id, ingredient_id) DO NOTHING;

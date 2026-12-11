@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "./brand-logo";
+import { Menu, ShoppingBag, X } from "lucide-react";
+import { Availability } from "./availability";
+import { Button } from "./ui/button";
+
+import { navigation } from "@/lib/navigation";
+
+export function Header() {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (open) menu.current?.querySelector("a")?.focus();
+  }, [open]);
+
+  return <header className="site-header" onKeyDown={(event) => {
+    if (event.key === "Escape" && open) {
+      setOpen(false);
+      toggle.current?.focus();
+    }
+  }}>
+    <div className="shell header-inner">
+      <Link href="/#inicio" className="brand" aria-label="La Rosinelda, inicio">
+        <BrandLogo />
+      </Link>
+      <nav ref={menu} id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
+        {navigation.map(([label, href]) => <Link key={href} href={href} onClick={() => setOpen(false)}>{label}</Link>)}
+        <Availability className="mobile-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
+      </nav>
+      <div className="header-actions">
+        <Availability className="desktop-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
+        <Button asChild variant="icon">
+          <Link href="/carrito" aria-label="Carrito"><ShoppingBag size={21} aria-hidden /></Link>
+        </Button>
+        <Button ref={toggle} type="button" variant="icon" className="menu-toggle" aria-label={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>
+          {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
+        </Button>
+      </div>
+    </div>
+  </header>;
+}

@@ -1,3 +1,58 @@
 # Rosinelda Smart
 
-Proyecto de la VibeThon 2026 para La Rosinelda, heladería de Ibarra, Ecuador. La primera entrega es la página pública del negocio.
+Página pública y tienda inicial de La Rosinelda, heladería de Ibarra, Ecuador. El catálogo, el constructor y el carrito consultan Turso Cloud desde el servidor de Next.js.
+
+## Ejecutar en PowerShell
+
+Con Node.js 22 o superior, desde la raíz del repositorio:
+
+```powershell
+npm.cmd ci
+Copy-Item .env.example .env.local
+```
+
+Completa `.env.local` con las variables de una base remota de Turso. Las mismas variables se configuran en **Project Settings → Environment Variables** de Vercel. Usa una base de demostración para Preview y las pruebas, y una base separada para Producción.
+
+| Variable privada | Valor |
+| --- | --- |
+| `TURSO_DATABASE_URL` | URL de Turso Cloud, como `libsql://nombre-organizacion.turso.io`. |
+| `TURSO_AUTH_TOKEN` | Token de esa base, con permisos de escritura para el carrito y para los comandos de administración que se ejecuten con él. |
+| `CART_TAX_BPS` | IVA en puntos básicos. Por ejemplo, `1500` representa 15 %. El valor predeterminado es `0`. Configura el aplicable antes de usar importes reales. |
+
+Aplica las migraciones a cada entorno antes de habilitar la tienda. Ejecuta el seed únicamente contra la base de demostración.
+
+```powershell
+npm.cmd run db:migrate
+npm.cmd run db:seed -- --demo
+npm.cmd run dev
+```
+
+Abre la URL que imprima Next.js, normalmente [http://localhost:3000](http://localhost:3000). La aplicación usa Turso Cloud también cuando Next.js se ejecuta en tu equipo. Sin las variables de Turso puede mostrar la landing y los estados vacíos, y rechaza las escrituras del carrito.
+
+## Probar el flujo
+
+1. Abre `/catalogo` y agrega la Copa Rosinelda de demostración.
+2. En `/constructor`, elige **Copa → Vainilla → Chispas**, cantidad **1**. El subtotal de esa combinación en el seed es **USD 3,25**.
+3. Agrégala y abre `/carrito`. El subtotal de los dos ítems es **USD 7,75**, antes del IVA configurado. Cambia la cantidad, elimina un ítem y recarga para comprobar que el carrito se conserva en la misma sesión.
+
+```powershell
+npm.cmd run lint
+npm.cmd run build
+npm.cmd run typecheck
+npm.cmd run test:integration -- --demo http://localhost:3000
+```
+
+Para la prueba de integración, deja el servidor activo en otra terminal y verifica que la aplicación y la prueba apunten a la misma base de demostración. También puedes indicar la URL HTTPS de un Preview accesible. La prueba comprueba las recetas guardadas, rechaza opciones inválidas y verifica que los importes enviados por el navegador no alteren el precio del servidor.
+
+## Estructura e integración
+
+- `app/` contiene la landing, `/catalogo`, `/constructor`, `/carrito` y su API.
+- `lib/db/` crea el cliente remoto. Las credenciales se leen exclusivamente en el servidor y en los scripts administrativos.
+- `db/migrations/` contiene migraciones SQL ordenadas por versión. La tabla `schema_migrations` registra su aplicación. `db/demo.sql` inserta datos ficticios de forma idempotente con conflictos ignorados.
+- `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
+- `components/brand-logo.tsx` centraliza la versión horizontal del logo. El recurso se reemplaza en `public/images/rosinelda-marca.webp`.
+- `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
+
+La disponibilidad de esta fase se basa en la publicación de productos, opciones y recetas. Quedan pendientes las reservas de inventario, la conversión del carrito a pedido, el pago y la facturación.
+
+[Captura de escritorio](docs/capturas/fase2-escritorio.webp) · [Captura móvil](docs/capturas/fase2-movil.webp)
