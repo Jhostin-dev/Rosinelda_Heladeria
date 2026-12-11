@@ -173,6 +173,7 @@ La aplicación está preparada para Vercel + Turso Cloud + Vercel Blob. El build
 - No uses `NEXT_PUBLIC_` para secretos.
 - Aplica migraciones manualmente contra staging.
 - Revisa la [guía de despliegue](docs/deployment.md) para variables, migraciones, Blob, seguridad, PWA, rendimiento y pruebas de humo.
+- Para una Preview aislada con Turso y Vercel, sigue la [guía de Preview y auditoría final](docs/preview.md).
 
 ```powershell
 npm.cmd run env:check
