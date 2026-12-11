@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Client, InArgs, Row, Transaction } from "@libsql/client/web";
+import { normalizeMembershipCode } from "@/lib/customers/model";
 import type { Staff } from "./auth";
 import { totals, type Checkout, type SaleResult } from "./model";
 
@@ -45,6 +46,21 @@ async function audit(tx: Transaction, order: string, staff: string, event: strin
     sql: "INSERT INTO order_audit_events(id,order_id,staff_id,event_type,request_key) VALUES (?,?,?,?,?)",
     args: [randomUUID(), order, staff, event, key + ":" + event],
   });
+}
+
+async function resolveCustomer(tx: Transaction, input: Checkout) {
+  if (input.customer === "final") return null;
+  if (input.customer === "demo") {
+    const [row] = await rows(tx, "SELECT id FROM customers WHERE id='demo-pos-cliente' AND active=1");
+    if (!row) throw new SaleError("El cliente ficticio no está disponible.");
+    return String(row.id);
+  }
+  const code = normalizeMembershipCode(input.customerCode ?? "");
+  const [row] = await rows(tx, `SELECT c.id FROM customers c
+    JOIN customer_accounts a ON a.customer_id=c.id
+    WHERE c.account_code=? AND c.active=1`, [code]);
+  if (!row) throw new SaleError("No se encontró un cliente del club con ese código.", 404);
+  return String(row.id);
 }
 
 async function movement(tx: Transaction, orderId: string, ingredient: string, delta: number, kind: "sale" | "void") {
@@ -120,10 +136,7 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
 
     const id = randomUUID();
     const attemptId = randomUUID();
-    const customerId = input.customer === "demo" ? "demo-pos-cliente" : null;
-    if (customerId && !(await rows(tx, "SELECT 1 FROM customers WHERE id=? AND active=1", [customerId])).length) {
-      throw new SaleError("El cliente ficticio no está disponible.");
-    }
+    const customerId = await resolveCustomer(tx, input);
     await tx.execute({
       sql: `INSERT INTO orders(id,checkout_key,customer_id,staff_id,status,tax_rate_id,tax_bps,
         subtotal_cents,discount_cents,tax_cents,total_cents) VALUES (?,?,?,?,'pending',?,?,?,?,?,?)`,

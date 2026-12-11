@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { validMembershipCode } from "@/lib/customers/model";
+import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
 import { authenticate, login, posCookie, sessionSeconds } from "@/lib/pos/auth";
 import { parseCheckout, validKey } from "@/lib/pos/model";
@@ -20,6 +22,13 @@ export async function GET(request: NextRequest) {
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+
+    const memberCode = request.nextUrl.searchParams.get("cliente");
+    if (memberCode !== null) {
+      if (!validMembershipCode(memberCode)) return json({ error: "Código de membresía inválido." }, 400);
+      const member = await findMemberForPos(db, memberCode);
+      return member ? json({ member }) : json({ error: "No se encontró un cliente del club con ese código." }, 404);
+    }
 
     const id = request.nextUrl.searchParams.get("factura");
     const number = request.nextUrl.searchParams.get("numero");
