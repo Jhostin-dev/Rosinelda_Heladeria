@@ -11,8 +11,8 @@ export default function Home() {
   return <>
     <a className="skip-link" href="#contenido">Ir al contenido</a>
     <Header />
-    <main id="contenido">
-      <section id="inicio" className="hero" aria-labelledby="hero-title">
+    <main id="contenido" tabIndex={-1}>
+      <section id="inicio" tabIndex={-1} className="hero" aria-labelledby="hero-title">
         <div className="shell hero-grid">
           <div className="hero-copy">
             <p className="eyebrow"><MapPin size={15} aria-hidden /> Ibarra, Ecuador</p>
@@ -33,13 +33,13 @@ export default function Home() {
           </figure>
         </div>
       </section>
-      <section id="helados" className="catalog section" aria-labelledby="helados-title">
+      <section id="helados" tabIndex={-1} className="catalog section" aria-labelledby="helados-title">
         <div className="shell">
           <h2 id="helados-title">Nuestros favoritos</h2>
           <Suspense fallback={<p className="catalog-status" role="status">Cargando helados…</p>}>
             <FeaturedCatalog />
           </Suspense>
-          <div id="crea-tu-helado" className="builder-note">
+          <div id="crea-tu-helado" tabIndex={-1} className="builder-note">
             <Utensils size={22} aria-hidden />
             <div>
               <h3>Crea tu helado</h3>
@@ -48,7 +48,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <section id="club" className="club section" aria-labelledby="club-title">
+      <section id="club" tabIndex={-1} className="club section" aria-labelledby="club-title">
         <div className="shell feature-grid">
           <div>
             <p className="eyebrow"><Gift size={16} aria-hidden /> Club Rosinelda</p>

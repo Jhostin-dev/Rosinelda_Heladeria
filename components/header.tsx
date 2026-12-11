@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { Menu, ShoppingBag, X } from "lucide-react";
 import { Availability } from "./availability";
@@ -11,6 +11,11 @@ import { navigation } from "@/lib/navigation";
 export function Header() {
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (open) menu.current?.querySelector("a")?.focus();
+  }, [open]);
 
   return <header className="site-header" onKeyDown={(event) => {
     if (event.key === "Escape" && open) {
@@ -23,7 +28,7 @@ export function Header() {
         <Image src="/images/rosinelda.webp" width={54} height={54} alt="" />
         <span>La Rosinelda</span>
       </a>
-      <nav id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
+      <nav ref={menu} id="site-navigation" aria-label="Navegación principal" className={open ? "site-nav is-open" : "site-nav"}>
         {navigation.map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)}>{label}</a>)}
         <Availability className="mobile-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
       </nav>

@@ -2,7 +2,7 @@ import { MapPin } from "lucide-react";
 import { navigation } from "@/lib/navigation";
 
 export function SiteFooter() {
-  return <footer id="contacto" className="site-footer">
+  return <footer id="contacto" tabIndex={-1} className="site-footer">
     <div className="shell footer-grid">
       <div>
         <a className="footer-brand" href="#inicio">La Rosinelda</a>
