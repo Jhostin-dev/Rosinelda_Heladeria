@@ -97,7 +97,7 @@ Son datos ficticios y solo existen en la base de demostración. No deben reutili
 
 - Administración visual del catálogo de recompensas; por ahora se configura en `loyalty_rewards` y el seed.
 - El checkout público y el seguimiento ya están implementados en `/checkout`, `/mis-pedidos` y `/pedido/[code]`; consulta la [guía de checkout](checkout.md).
-- Atribución completa de ventas e inventario por sucursal en la fase B; el canje ya usa `branch_inventory_balances`.
+- La caja atribuye ventas e inventario por sucursal; el canje usa `branch_inventory_balances`.
 - Edición de perfil y recuperación de contraseña.
 
 ## Resultados verificables

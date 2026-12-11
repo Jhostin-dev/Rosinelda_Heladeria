@@ -65,6 +65,14 @@ erDiagram
   STOCK_MOVEMENTS ||--o| ORDER_STOCK_MOVEMENTS : enlaza
   ORDERS ||--o{ ORDER_AUDIT_EVENTS : registra
   STAFF_USERS ||--o{ ORDER_AUDIT_EVENTS : actor
+  BRANCHES ||--o{ ORDERS : atiende
+  CASH_SHIFTS ||--o{ ORDERS : agrupa
+  BRANCHES ||--o{ CASH_SHIFTS : turno
+  STAFF_USERS ||--o{ CASH_SHIFTS : abre
+  CASH_SHIFTS ||--o{ CASH_SHIFT_EVENTS : audita
+  BRANCHES ||--o{ EXPENSES : registra
+  STAFF_USERS ||--o{ EXPENSES : autor
+  EXPENSES ||--o{ EXPENSE_AUDIT_EVENTS : audita
 ```
 
 `inventory_balances` suma cantidades por ingrediente en su unidad base. `branch_inventory_balances` agrupa esas cantidades por sucursal e ingrediente. `loyalty_balances` conserva el saldo histórico de puntos; `loyalty_available_balances` suma los sellos de caja y de pedidos en línea, resta los canjes confirmados y es la vista que usa la aplicación. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
@@ -115,6 +123,20 @@ La creación deja el pedido en `pending` sin descontar inventario. La confirmaci
 
 La migración `010_public_order_loyalty.sql` agrega `public_order_loyalty_entries` para acreditar un sello por pedido confirmado de un cliente registrado y revertirlo al cancelar. La vista `loyalty_available_balances` suma los sellos de caja, los sellos de pedidos en línea y resta los canjes confirmados.
 
+## Sucursales, turnos y finanzas
+
+La migración `011_branch_sales.sql` agrega `orders.branch_id` con índice por sucursal. Las ventas existentes se asignan a Local 1, la única sucursal que operaba la caja antes de esta fase. El servicio de caja valida la sucursal con `canUseBranch`, guarda la atribución en el pedido y descuenta inventario de `branch_inventory_balances`.
+
+La migración `012_shifts_expenses.sql` agrega:
+
+- `cash_shifts`: turno por sucursal y personal, fondo inicial, efectivo esperado, efectivo contado, diferencia, estado y auditoría de cierre. Un índice único parcial impide dos turnos abiertos para la misma combinación.
+- `cash_shift_events`: eventos `opened` y `closed` con clave idempotente.
+- `orders.shift_id`: enlace opcional entre una venta y el turno abierto.
+- `expenses`: gasto administrativo con categoría, descripción, importe, método, fecha y anulación lógica.
+- `expense_audit_events`: eventos `created` y `voided` con clave idempotente.
+
+Los turnos calculan el efectivo esperado con las ventas en efectivo enlazadas al turno y los gastos en efectivo creados durante su vigencia. Los gastos anulados no se borran ni afectan el resultado activo. Las consultas financieras solo incluyen sucursales activas de la organización del administrador. Consulta la [guía financiera](finance.md).
+
 ## Reproducción y verificación
 
 Configura `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` de una base de demostración con permisos de escritura. En Vercel configura las variables privadas del entorno correspondiente. Ejecuta desde PowerShell:
@@ -128,13 +150,13 @@ npm.cmd run db:verify
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
 
-### Resultados con las migraciones 004 a 010
+### Resultados con las migraciones 004 a 012
 
-- Migraciones registradas `001` a `010` en la base de demostración integrada.
-- 53 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente, canje de recompensas, checkout público, límites de registro y fidelización de pedidos en línea.
+- Migraciones registradas `001` a `012` en la base de demostración integrada.
+- 57 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente, canje de recompensas, checkout público, límites de registro, fidelización de pedidos en línea, turnos de caja y gastos auditados.
 - `PRAGMA foreign_key_check` devolvió 0 violaciones.
 - El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos, existencias iniciales para Local 1 y Local 2 y la asignación de caja de demostración.
-- La verificación rechazó 23 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, intento de registro duplicado, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
+- La verificación rechazó 25 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, intento de registro duplicado, turno abierto duplicado, gasto duplicado, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
 
 ### Resultados de las tres primeras migraciones en Turso Cloud
 
