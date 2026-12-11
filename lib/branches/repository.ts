@@ -67,12 +67,24 @@ export async function readBranch(db: Client, staff: Staff, branchId: string): Pr
   };
 }
 
-export async function canUseLegacyPos(db: Pick<Client, "execute">, staff: Staff) {
+export async function canUseBranch(db: Pick<Client, "execute">, staff: Staff, branchId: string) {
   const result = await db.execute({
     sql: visibleBranches + " AND b.id=? AND b.active=1",
-    args: [staff.id, legacyBranchId],
+    args: [staff.id, branchId],
   });
   return result.rows.length > 0;
+}
+
+export async function canUseLegacyPos(db: Pick<Client, "execute">, staff: Staff) {
+  return canUseBranch(db, staff, legacyBranchId);
+}
+
+export async function listActiveBranches(db: Pick<Client, "execute">) {
+  const result = await db.execute({
+    sql: "SELECT id,code,name FROM branches WHERE active=1 ORDER BY code",
+    args: [],
+  });
+  return result.rows.map((row) => ({ id: String(row.id), code: String(row.code), name: String(row.name) }));
 }
 
 export async function setBranchAssignment(db: Client, actor: Staff, branchId: string, staffId: string, active: boolean) {

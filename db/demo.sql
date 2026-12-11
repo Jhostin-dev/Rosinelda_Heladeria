@@ -63,33 +63,17 @@ SELECT id, '2026-01-01T00:00:00Z', price_cents FROM products
 WHERE id = 'demo-copa-rosinelda' AND is_demo = 1
 ON CONFLICT(product_id, valid_from) DO NOTHING;
 
-INSERT INTO stock_movements(id, ingredient_id, quantity_delta, reason)
-SELECT 'demo-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'demo_opening'
-FROM ingredients
-WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-helado-fresa', 'demo-chispas', 'demo-salsa')
-ON CONFLICT(id) DO NOTHING;
-
-INSERT INTO staff_users(id, auth_subject, role) VALUES
-  ('demo-pos-admin', 'demo:pos:admin', 'admin'),
-  ('demo-pos-cashier', 'demo:pos:cashier', 'cashier')
-ON CONFLICT(id) DO NOTHING;
-
-INSERT INTO invoice_series(code) VALUES ('DEMO') ON CONFLICT(code) DO NOTHING;
-
-INSERT INTO tax_rates(id, name, rate_bps, effective_from)
-SELECT 'demo-pos-iva', 'IVA de demostración', 1500, '2026-01-01T00:00:00Z'
-WHERE NOT EXISTS (SELECT 1 FROM tax_rates)
-ON CONFLICT(id) DO NOTHING;
-
-INSERT INTO customers(id, account_code) VALUES ('demo-pos-cliente', 'DEMO-CLIENTE')
-ON CONFLICT(id) DO NOTHING;
-
 INSERT INTO organizations(id, name) VALUES ('demo-rosinelda', 'La Rosinelda · Demostración')
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO branches(id, organization_id, code, name) VALUES
   ('demo-local-1', 'demo-rosinelda', 'L01', 'Local 1'),
   ('demo-local-2', 'demo-rosinelda', 'L02', 'Local 2')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO staff_users(id, auth_subject, role) VALUES
+  ('demo-pos-admin', 'demo:pos:admin', 'admin'),
+  ('demo-pos-cashier', 'demo:pos:cashier', 'cashier')
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO staff_organizations(staff_id, organization_id, display_name) VALUES
@@ -100,6 +84,28 @@ ON CONFLICT(staff_id) DO NOTHING;
 INSERT INTO staff_branch_assignments(staff_id, branch_id, organization_id, updated_by)
 VALUES ('demo-pos-cashier', 'demo-local-1', 'demo-rosinelda', 'demo-pos-admin')
 ON CONFLICT(staff_id, branch_id) DO NOTHING;
+
+INSERT INTO invoice_series(code) VALUES ('DEMO') ON CONFLICT(code) DO NOTHING;
+
+INSERT INTO tax_rates(id, name, rate_bps, effective_from)
+SELECT 'demo-pos-iva', 'IVA de demostración', 1500, '2026-01-01T00:00:00Z'
+WHERE NOT EXISTS (SELECT 1 FROM tax_rates)
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO stock_movements(id, ingredient_id, quantity_delta, reason, branch_id)
+SELECT 'demo-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'demo_opening', 'demo-local-1'
+FROM ingredients
+WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-helado-fresa', 'demo-chispas', 'demo-salsa')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO stock_movements(id, ingredient_id, quantity_delta, reason, branch_id)
+SELECT 'demo-l2-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'demo_opening_l2', 'demo-local-2'
+FROM ingredients
+WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-helado-fresa', 'demo-chispas', 'demo-salsa')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO customers(id, account_code) VALUES ('demo-pos-cliente', 'DEMO-CLIENTE')
+ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO customer_accounts(customer_id, email, display_name, password_hash)
 VALUES ('demo-pos-cliente', 'cliente@demo.rosinelda', 'Cliente de demostración',

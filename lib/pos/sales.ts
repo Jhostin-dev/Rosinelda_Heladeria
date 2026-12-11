@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Client, InArgs, Row, Transaction } from "@libsql/client/web";
+import { legacyBranchId } from "@/lib/branches/model";
 import { canUseLegacyPos } from "@/lib/branches/repository";
 import { normalizeMembershipCode } from "@/lib/customers/model";
 import type { Staff } from "./auth";
@@ -67,8 +68,8 @@ async function resolveCustomer(tx: Transaction, input: Checkout) {
 async function movement(tx: Transaction, orderId: string, ingredient: string, delta: number, kind: "sale" | "void") {
   const id = randomUUID();
   await tx.execute({
-    sql: "INSERT INTO stock_movements(id,ingredient_id,quantity_delta,reason) VALUES (?,?,?,?)",
-    args: [id, ingredient, delta, kind === "sale" ? "pos_sale" : "pos_void"],
+    sql: "INSERT INTO stock_movements(id,ingredient_id,quantity_delta,reason,branch_id) VALUES (?,?,?,?,?)",
+    args: [id, ingredient, delta, kind === "sale" ? "pos_sale" : "pos_void", legacyBranchId],
   });
   await tx.execute({
     sql: "INSERT INTO order_stock_movements(order_id,ingredient_id,movement_id,kind) VALUES (?,?,?,?)",

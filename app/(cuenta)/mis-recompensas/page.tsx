@@ -4,11 +4,14 @@ import { Gift, History, IceCreamCone, Sparkles } from "lucide-react";
 import { AccountHeading } from "@/components/customer/account-heading";
 import { CopyCodeButton } from "@/components/customer/copy-code";
 import { LoyaltyCard } from "@/components/customer/loyalty-card";
+import { RedemptionPanel } from "@/components/customer/redemption-panel";
 import { Button } from "@/components/ui/button";
+import { listActiveBranches } from "@/lib/branches/repository";
 import { getCustomerDashboard } from "@/lib/customers/repository";
 import { formatDate, stampsPerReward, type LoyaltyEntry } from "@/lib/customers/model";
 import { requireCustomer } from "@/lib/customers/session";
 import { getDatabase } from "@/lib/db/client";
+import { readCustomerRedemptions, readCustomerRewards } from "@/lib/loyalty/service";
 
 export const metadata: Metadata = { title: "Mis recompensas | La Rosinelda" };
 
@@ -26,8 +29,13 @@ export default async function RewardsPage() {
   const customer = await requireCustomer();
   const db = getDatabase();
   if (!db) throw new Error("Configura Turso Cloud para consultar las recompensas.");
-  const dashboard = await getCustomerDashboard(db, customer);
-  const nextReward = dashboard.rewards.find((reward) => !reward.available);
+  const [dashboard, rewards, branches, requests] = await Promise.all([
+    getCustomerDashboard(db, customer),
+    readCustomerRewards(db, customer.id),
+    listActiveBranches(db),
+    readCustomerRedemptions(db, customer.id),
+  ]);
+  const nextReward = rewards.find((reward) => !reward.available);
 
   return <main id="contenido" tabIndex={-1} className="shell section customer-page">
     <AccountHeading customer={customer} title="Mis recompensas"
@@ -42,7 +50,7 @@ export default async function RewardsPage() {
           : nextReward
             ? `Te faltan ${nextReward.pointsRequired - dashboard.points} sellos`
             : "Sigue sumando sellos"}</h2>
-        <p>Muestra tu código de membresía en caja para validar tu saldo. El equipo registrará el canje cuando corresponda.</p>
+        <p>Solicita tu recompensa aquí, elige la sucursal y presenta el código en caja para confirmar el canje.</p>
         <div className="reward-hero-actions">
           <CopyCodeButton code={customer.accountCode} />
           <Button asChild variant="outline"><Link href="/catalogo"><IceCreamCone size={17} aria-hidden /> Ver catálogo</Link></Button>
@@ -52,10 +60,10 @@ export default async function RewardsPage() {
 
     <section className="customer-section" aria-labelledby="rewards-title">
       <div className="account-section-heading">
-        <div><h2 id="rewards-title">Recompensas del club</h2><p>El canje se valida en caja con tu código de membresía.</p></div>
+        <div><h2 id="rewards-title">Recompensas del club</h2><p>Solicita una recompensa y confírmala en caja con tu código.</p></div>
       </div>
-      {dashboard.rewards.length ? <ul className="rewards-grid">
-        {dashboard.rewards.map((reward) => <li className={"reward-card" + (reward.available ? " is-available" : "")} key={reward.id}>
+      {rewards.length ? <ul className="rewards-grid">
+        {rewards.map((reward) => <li className={"reward-card" + (reward.available ? " is-available" : "")} key={reward.id}>
           <div className="reward-icon"><Gift size={24} aria-hidden /></div>
           <div>
             <h3>{reward.name}</h3>
@@ -71,6 +79,8 @@ export default async function RewardsPage() {
         <div><h3>Recompensas en preparación</h3><p>El catálogo de recompensas todavía no tiene opciones activas.</p></div>
       </div>}
     </section>
+
+    <RedemptionPanel points={dashboard.points} rewards={rewards} branches={branches} requests={requests} />
 
     <section className="customer-section" aria-labelledby="loyalty-history-title">
       <div className="account-section-heading">

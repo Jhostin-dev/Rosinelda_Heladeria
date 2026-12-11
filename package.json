@@ -16,7 +16,8 @@
     "test:pos": "node scripts/test-pos.mjs",
     "test:builder-ui": "node scripts/test-builder-ui.mjs",
     "test:customer": "node scripts/test-customer.mjs",
-    "test:branches": "node scripts/test-branches.mjs"
+    "test:branches": "node scripts/test-branches.mjs",
+    "test:redemption": "node scripts/test-redemption.mjs"
   },
   "engines": {
     "node": ">=22"

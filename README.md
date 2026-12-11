@@ -73,6 +73,15 @@ Rutas:
 
 En la caja, el cajero elige **Cliente del club**, consulta el código y ve los sellos antes de cobrar. Una venta pagada suma un sello; una anulación lo revierte junto con el inventario. Diez sellos equivalen a una recompensa.
 
+### Canje real de recompensas
+
+- El cliente solicita el premio en `/mis-recompensas`, elige la sucursal y recibe un código `REC-XXXXXXXX`.
+- La solicitud queda **pendiente**; no descuenta sellos por sí sola.
+- El cajero busca el código en el panel **Canje de recompensas** de `/caja`, verifica al cliente y confirma.
+- La confirmación descuenta la receta completa del inventario de la sucursal, consume los sellos una sola vez y registra la auditoría.
+- No se crea un pago aprobado de cero dólares ni una factura ficticia. El canje es un movimiento promocional separado.
+- La migración `007_loyalty_redemption.sql` agrega las tablas de solicitud, canje, movimientos y auditoría, además de la vista de inventario por sucursal.
+
 Cuenta de demostración (solo base de demostración): `cliente@demo.rosinelda` / `Rosinelda2026!`, código `DEMO-CLIENTE`.
 
 Con el servidor activo y `POS_ADMIN_CODE` y `POS_CASHIER_CODE` configurados:
@@ -80,11 +89,14 @@ Con el servidor activo y `POS_ADMIN_CODE` y `POS_CASHIER_CODE` configurados:
 ```powershell
 npx.cmd playwright install chromium
 npm.cmd run test:customer -- --demo http://localhost:3000
+npm.cmd run test:redemption -- --demo http://localhost:3000
 ```
 
-La prueba elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta por cajero, factura, inventario, historial, recompensas, anulación por administración, aislamiento entre clientes y vista móvil. Consulta la [guía de cuentas y fidelización](docs/customers.md) para el modelo, la seguridad y los pendientes.
+La prueba de clientes elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta por cajero, factura, inventario, historial, recompensas, anulación por administración, aislamiento entre clientes y vista móvil. La prueba de canje usa `recompensa.prueba@demo.rosinelda`, verifica solicitud, cancelación, aislamiento de sucursal, confirmación por cajero, idempotencia, doble canje, stock insuficiente y rollback. Consulta la [guía de cuentas y fidelización](docs/customers.md) y la [guía de canje](docs/redemption.md).
 
 [Mi cuenta en escritorio](docs/capturas/clientes-escritorio.webp) · [Mi cuenta en móvil](docs/capturas/clientes-movil.webp)
+
+[Canje en escritorio](docs/capturas/recompensas-cliente.webp) · [Canje en móvil](docs/capturas/recompensas-cliente-movil.webp) · [Confirmación en caja](docs/capturas/recompensas-caja.webp)
 
 ## Prueba visual del constructor
 
@@ -106,6 +118,8 @@ La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movim
 - `db/migrations/` contiene migraciones SQL ordenadas por versión. La tabla `schema_migrations` registra su aplicación. `db/demo.sql` inserta datos ficticios de forma idempotente con conflictos ignorados.
 - `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
 - `lib/customers/` implementa cuentas, sesiones en Turso, contraseñas con scrypt, consultas de pedidos y fidelización. La caja resuelve el cliente por su código de membresía dentro de la transacción de venta.
+- `lib/loyalty/` gestiona solicitudes y confirmación de canjes. Las tablas de canje y la vista `loyalty_available_balances` mantienen separados los sellos disponibles de los canjeados.
+- `stock_movements.branch_id` y `branch_inventory_balances` permiten verificar existencias por sucursal para el canje. Las ventas de la caja heredada se atribuyen a Local 1; la atribución completa de ventas por sucursal queda para la fase B.
 - `components/brand-logo.tsx` presenta el SVG oficial de La Rosinelda. El recurso se reemplaza en `public/images/rosinelda-logo.svg`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
 

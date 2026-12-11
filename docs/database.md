@@ -42,6 +42,16 @@ erDiagram
   ORDERS ||--o{ LOYALTY_ENTRIES : origen
   LOYALTY_REWARDS o|--o{ LOYALTY_ENTRIES : canje
   LOYALTY_ENTRIES o|--o| LOYALTY_ENTRIES : revierte
+  ORGANIZATIONS ||--o{ BRANCHES : agrupa
+  BRANCHES ||--o{ STAFF_BRANCH_ASSIGNMENTS : asigna
+  BRANCHES ||--o{ STOCK_MOVEMENTS : inventario
+  CUSTOMERS ||--o{ LOYALTY_REDEMPTION_REQUESTS : solicita
+  LOYALTY_REWARDS ||--o{ LOYALTY_REDEMPTION_REQUESTS : premio
+  BRANCHES ||--o{ LOYALTY_REDEMPTION_REQUESTS : retiro
+  LOYALTY_REDEMPTION_REQUESTS ||--o| LOYALTY_REDEMPTIONS : confirma
+  LOYALTY_REDEMPTIONS ||--o{ LOYALTY_REDEMPTION_MOVEMENTS : consume
+  INGREDIENTS ||--o{ LOYALTY_REDEMPTION_MOVEMENTS : ingrediente
+  LOYALTY_REDEMPTION_REQUESTS ||--o{ LOYALTY_REDEMPTION_AUDIT : audita
   ORDERS ||--o{ ORDER_STOCK_MOVEMENTS : cambia
   INGREDIENTS ||--o{ ORDER_STOCK_MOVEMENTS : ingrediente
   STOCK_MOVEMENTS ||--o| ORDER_STOCK_MOVEMENTS : enlaza
@@ -49,7 +59,7 @@ erDiagram
   STAFF_USERS ||--o{ ORDER_AUDIT_EVENTS : actor
 ```
 
-`inventory_balances` suma cantidades por ingrediente en su unidad base. `loyalty_balances` suma los puntos ganados, canjeados y revertidos por cuenta. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
+`inventory_balances` suma cantidades por ingrediente en su unidad base. `branch_inventory_balances` agrupa esas cantidades por sucursal e ingrediente. `loyalty_balances` conserva el saldo histórico de puntos; `loyalty_available_balances` resta los canjes confirmados y es la vista que usa la aplicación. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
 
 ## Transacciones de ventas
 
@@ -70,7 +80,17 @@ La migración `006_customer_accounts.sql` agrega tres tablas aditivas:
 - `customer_sessions`: token hash SHA-256, cliente, creación y vencimiento. La cookie HttpOnly contiene el token, nunca el identificador del cliente. El índice por cliente y vencimiento permite limpiar sesiones caducadas.
 - `customer_login_attempts`: correo e IP seudonimizados con SHA-256, resultado y fecha. El servicio bloquea temporalmente tras cinco fallos por correo o veinte por IP en quince minutos.
 
-La fidelización reutiliza `loyalty_entries` y sus índices únicos. Una venta pagada inserta un solo `earn` de 1 sello. Un pago rechazado no llega a pedido pagado. La anulación inserta un `reverse` con el delta opuesto. El saldo se lee de `loyalty_balances` y el canje sigue reservado a la transacción de caja que se integrará en la fase de sucursales.
+La fidelización reutiliza `loyalty_entries` y sus índices únicos. Una venta pagada inserta un solo `earn` de 1 sello. Un pago rechazado no llega a pedido pagado. La anulación inserta un `reverse` con el delta opuesto. El saldo disponible se lee de `loyalty_available_balances`.
+
+## Canje de recompensas
+
+La migración `007_loyalty_redemption.sql` agrega `loyalty_redemption_requests`, `loyalty_redemptions`, `loyalty_redemption_movements` y `loyalty_redemption_audit`, además de `branch_id` en `stock_movements`, la vista `branch_inventory_balances` y la vista `loyalty_available_balances`.
+
+- Una solicitud pendiente no descuenta sellos ni inventario.
+- La confirmación es una única transacción: verifica saldo, recompensa, acceso del cajero a la sucursal, receta y existencias; inserta el canje, los movimientos negativos de inventario, la auditoría y actualiza la solicitud.
+- Los índices únicos impiden dos solicitudes pendientes del mismo cliente, dos canjes de la misma solicitud y dos entregas con la misma clave de confirmación.
+- El canje no crea pagos ni facturas ficticias; se registra como movimiento promocional de demostración.
+- La guía completa está en [Canje real de recompensas](redemption.md).
 
 ## Reproducción y verificación
 
@@ -85,13 +105,13 @@ npm.cmd run db:verify
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
 
-### Resultados con las migraciones 004 a 006
+### Resultados con las migraciones 004 a 007
 
-- Migraciones registradas `001` a `006` en la base de demostración.
-- 41 tablas y 2 vistas, incluidas las tablas de sucursales de la fase A y las tres tablas de cuentas de cliente.
+- Migraciones registradas `001` a `007` en la base de demostración.
+- 45 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente y canje de recompensas.
 - `PRAGMA foreign_key_check` devolvió 0 violaciones.
-- El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos y la asignación de caja de demostración.
-- La verificación rechazó 20 operaciones inválidas, entre ellas correo de cliente duplicado, nombre vacío, sesión duplicada, IVA incoherente, pagos duplicados y anulaciones repetidas.
+- El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos, existencias iniciales para Local 1 y Local 2 y la asignación de caja de demostración.
+- La verificación rechazó 22 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
 
 ### Resultados de las tres primeras migraciones en Turso Cloud
 

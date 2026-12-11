@@ -47,10 +47,10 @@ erDiagram
 1. La caja resuelve el cliente por `account_code` dentro de la transacción de venta.
 2. Una venta pagada inserta un `loyalty_entries` de tipo `earn` con 1 sello. El índice único impide duplicarlo.
 3. Un pago rechazado no crea pedido pagado, sello ni factura.
-4. La anulación inserta una entrada `reverse` con el delta opuesto. El saldo se lee de `loyalty_balances`.
+4. La anulación inserta una entrada `reverse` con el delta opuesto. El saldo disponible se lee de `loyalty_available_balances`.
 5. Diez sellos equivalen a una recompensa. El seed registra `demo-recompensa-helado` (10 sellos, Copa Rosinelda).
 
-El canje en línea no se implementó porque exige una transacción de pedido, pago, factura, inventario y canje que debe integrarse con la fase de caja por sucursal. La pantalla de recompensas indica que el canje se valida en caja y muestra el código de membresía para el personal.
+El canje real está implementado: el cliente solicita una recompensa en `/mis-recompensas`, recibe un código `REC-XXXXXXXX` y el cajero lo confirma en `/caja`. La confirmación descuenta inventario por sucursal, consume los sellos una sola vez y registra auditoría. Consulta la [guía de canje](redemption.md) para el flujo, las tablas y las pruebas.
 
 ## Reproducir y probar
 
@@ -94,17 +94,17 @@ Son datos ficticios y solo existen en la base de demostración. No deben reutili
 
 ## Pendientes y dependencias
 
-- Canje transaccional de recompensas en caja.
-- Checkout público desde `/carrito` y seguimiento de pedidos en línea, que depende de la asociación de pedidos a sucursales de la fase B.
+- Administración visual del catálogo de recompensas; por ahora se configura en `loyalty_rewards` y el seed.
+- Checkout público desde `/carrito` y seguimiento de pedidos en línea.
+- Atribución completa de ventas e inventario por sucursal en la fase B; el canje ya usa `branch_inventory_balances`.
 - Edición de perfil y recuperación de contraseña.
-- Asociación automática de las ventas heredadas al local cuando se integre la fase B.
-- La rama toca `lib/pos/sales.ts` y `lib/pos/model.ts` de forma aditiva para aceptar `customerCode`; conviene rebasar después de integrar la fase de sucursales.
 
 ## Resultados verificables
 
 - `npm run lint`: sin errores.
 - `npm run typecheck`: sin errores.
-- `npm run build`: compilación correcta con las rutas `/registro`, `/iniciar-sesion`, `/mi-cuenta`, `/mis-pedidos`, `/mis-pedidos/[id]` y `/mis-recompensas`.
-- `npm run test`: 11 pruebas unitarias aprobadas, incluidas las de contraseña y validaciones.
-- `npm run db:verify`: 41 tablas, 2 vistas, 0 violaciones de claves foráneas y 20 restricciones inválidas rechazadas.
+- `npm run build`: compilación correcta con las rutas `/registro`, `/iniciar-sesion`, `/mi-cuenta`, `/mis-pedidos`, `/mis-pedidos/[id]`, `/mis-recompensas`, `/api/cuenta/recompensas` y `/api/caja/recompensas`.
+- `npm run test`: 14 pruebas unitarias aprobadas, incluidas contraseña, validaciones y códigos de canje.
+- `npm run db:verify`: 45 tablas, 4 vistas, 0 violaciones de claves foráneas y 22 restricciones inválidas rechazadas.
 - `npm run test:customer -- --demo http://localhost:3000`: recorrido completo aprobado contra Turso Cloud.
+- `npm run test:redemption -- --demo http://localhost:3000`: solicitud, cancelación, canje por cajero, idempotencia, stock, auditoría y rollback aprobados.
