@@ -7,13 +7,33 @@ export type CatalogProduct = {
   name: string;
   description: string;
   category: string;
+  categoryId: string;
   priceInCents: number;
+  featured: boolean;
   demo: boolean;
   image: { src: string; alt: string; width: number; height: number } | null;
 };
 
+export type CatalogCategory = {
+  id: string;
+  name: string;
+  productCount: number;
+};
+
+export type CatalogPromotion = {
+  id: string;
+  code: string;
+  name: string;
+  kind: "fixed" | "percent";
+  fixedCents: number | null;
+  discountBps: number | null;
+  startsAt: string;
+  endsAt: string;
+};
+
 const productQuery = `
-  SELECT p.id, p.name, p.description, p.price_cents, p.is_demo, c.name AS category,
+  SELECT p.id, p.name, p.description, p.price_cents, p.featured, p.is_demo,
+         c.id AS category_id, c.name AS category,
          i.src, i.alt, i.width, i.height
   FROM products p
   JOIN categories c ON c.id = p.category_id AND c.active = 1
@@ -39,8 +59,10 @@ function readProduct(row: Row): CatalogProduct {
     name: String(row.name),
     description: String(row.description),
     priceInCents: Number(row.price_cents),
+    featured: row.featured === 1,
     demo: row.is_demo === 1,
     category: String(row.category),
+    categoryId: String(row.category_id),
     image: isPublicImage(src) ? {
       src,
       alt: String(row.alt),
@@ -55,7 +77,7 @@ export async function getProducts(featured = false): Promise<CatalogProduct[]> {
   if (!database) return [];
 
   const result = await database.execute({
-    sql: productQuery + " AND (? = 0 OR p.featured = 1) ORDER BY c.name, p.name, p.id",
+    sql: productQuery + " AND (? = 0 OR p.featured = 1) ORDER BY p.featured DESC, c.name, p.name, p.id",
     args: [Number(featured)],
   });
   return result.rows.map(readProduct);
@@ -67,4 +89,55 @@ export async function getProduct(id: string): Promise<CatalogProduct | null> {
 
   const result = await database.execute({ sql: productQuery + " AND p.id = ?", args: [id] });
   return result.rows.length ? readProduct(result.rows[0]) : null;
+}
+
+export async function getCategories(): Promise<CatalogCategory[]> {
+  const database = getDatabase();
+  if (!database) return [];
+
+  const result = await database.execute({
+    sql: `
+      SELECT c.id, c.name, COUNT(p.id) AS product_count
+      FROM categories c
+      LEFT JOIN products p ON p.category_id = c.id AND p.active = 1
+      WHERE c.active = 1
+      GROUP BY c.id, c.name
+      ORDER BY c.name
+    `,
+    args: [],
+  });
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    name: String(row.name),
+    productCount: Number(row.product_count ?? 0),
+  }));
+}
+
+export async function getActivePromotions(): Promise<CatalogPromotion[]> {
+  const database = getDatabase();
+  if (!database) return [];
+
+  const result = await database.execute({
+    sql: `
+      SELECT id, code, name, kind, fixed_cents, discount_bps, starts_at, ends_at
+      FROM promotions
+      WHERE active = 1
+        AND starts_at <= CURRENT_TIMESTAMP
+        AND ends_at >= CURRENT_TIMESTAMP
+      ORDER BY ends_at ASC
+    `,
+    args: [],
+  });
+
+  return result.rows.map((row) => ({
+    id: String(row.id),
+    code: String(row.code),
+    name: String(row.name),
+    kind: row.kind === "percent" ? "percent" : "fixed",
+    fixedCents: row.fixed_cents === null ? null : Number(row.fixed_cents),
+    discountBps: row.discount_bps === null ? null : Number(row.discount_bps),
+    startsAt: String(row.starts_at),
+    endsAt: String(row.ends_at),
+  }));
 }
