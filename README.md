@@ -87,7 +87,8 @@ La prueba de clientes elimina al inicio y al final únicamente los datos de `cli
 - `/pedido/[code]` muestra el seguimiento por código.
 - `/caja/pedidos` permite a la caja confirmar, preparar, entregar o cancelar pedidos de sus sucursales autorizadas.
 - La creación del pedido no descuenta inventario; la confirmación en caja lo consume una sola vez. La cancelación de un pedido confirmado lo restaura.
-- La migración `008_public_checkout.sql` agrega las tablas de pedidos, ítems, recetas, pagos simulados, movimientos y eventos.
+- Un pedido confirmado de un cliente registrado suma un sello; la cancelación lo revierte. Los invitados no acumulan sellos.
+- La migración `008_public_checkout.sql` agrega las tablas de pedidos, ítems, recetas, pagos simulados, movimientos y eventos. `010_public_order_loyalty.sql` integra la fidelización de pedidos en línea.
 
 La prueba de checkout recorre pedido registrado, invitado, precio recalculado, stock insuficiente, idempotencia, transiciones, aislamiento de sucursal, cancelación con restauración, panel de caja y móvil. Consulta la [guía de checkout](docs/checkout.md).
 

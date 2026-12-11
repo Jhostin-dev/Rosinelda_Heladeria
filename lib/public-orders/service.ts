@@ -445,6 +445,13 @@ export async function updatePublicOrder(db: Client, staff: Staff, orderId: strin
             args: [orderId, movement.ingredient_id, movementId, quantity],
           });
         }
+        if (order.customer_id !== null) {
+          await tx.execute({
+            sql: `INSERT INTO public_order_loyalty_entries(id,request_key,order_id,customer_id,kind,points_delta)
+              VALUES (?,?,?,?,'reverse',-1) ON CONFLICT(request_key) DO NOTHING`,
+            args: [randomUUID(), "public-order:" + orderId + ":reverse", orderId, order.customer_id],
+          });
+        }
       }
       await tx.execute({
         sql: `UPDATE public_orders SET status='cancelled',cancelled_at=CURRENT_TIMESTAMP,cancel_reason=?,
@@ -495,6 +502,13 @@ export async function updatePublicOrder(db: Client, staff: Staff, orderId: strin
         await tx.execute({
           sql: "INSERT INTO public_order_stock_movements(order_id,ingredient_id,movement_id,kind,quantity) VALUES (?,?,?,'consume',?)",
           args: [orderId, ingredient, movementId, item.quantity],
+        });
+      }
+      if (order.customer_id !== null) {
+        await tx.execute({
+          sql: `INSERT INTO public_order_loyalty_entries(id,request_key,order_id,customer_id,kind,points_delta)
+            VALUES (?,?,?,?,'earn',1) ON CONFLICT(request_key) DO NOTHING`,
+          args: [randomUUID(), "public-order:" + orderId + ":earn", orderId, order.customer_id],
         });
       }
     }

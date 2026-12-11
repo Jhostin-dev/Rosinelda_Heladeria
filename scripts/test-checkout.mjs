@@ -58,6 +58,7 @@ async function cleanup() {
       }
       await tx.execute({ sql: `DELETE FROM public_order_events WHERE order_id IN (${slots})`, args: orderIds });
       await tx.execute({ sql: `DELETE FROM public_order_payments WHERE order_id IN (${slots})`, args: orderIds });
+      await tx.execute({ sql: `DELETE FROM public_order_loyalty_entries WHERE order_id IN (${slots})`, args: orderIds });
       await tx.execute({ sql: `DELETE FROM public_order_item_recipes WHERE order_id IN (${slots})`, args: orderIds });
       await tx.execute({ sql: `DELETE FROM public_order_items WHERE order_id IN (${slots})`, args: orderIds });
       await tx.execute({ sql: `DELETE FROM public_orders WHERE id IN (${slots})`, args: orderIds });
@@ -134,6 +135,8 @@ try {
   await call(customerContext, "/api/cuenta", 200, {
     action: "register", name: testName, email: testEmail, password: testPassword,
   });
+  const [customerRow] = await query(`SELECT c.id FROM customers c JOIN customer_accounts a ON a.customer_id=c.id WHERE a.email=?`, [testEmail]);
+  const customerId = String(customerRow.id);
   stage = "carrito y precio recalculado";
   const firstCart = await addProduct(customerContext);
   const firstCartId = await cartId(customerContext);
@@ -187,6 +190,10 @@ try {
   assert.equal(afterConfirmStock["demo-vaso"], beforeStock["demo-vaso"] - 1);
   assert.equal(afterConfirmStock["demo-vainilla"], beforeStock["demo-vainilla"] - 80);
   assert.equal(afterConfirmStock["demo-salsa"], beforeStock["demo-salsa"] - 12);
+  const [pointsAfterConfirm] = await query("SELECT points FROM loyalty_available_balances WHERE customer_id=?", [customerId]);
+  assert.equal(pointsAfterConfirm.points, 1);
+  const [firstStamp] = await query("SELECT COUNT(*) AS count FROM public_order_loyalty_entries WHERE order_id=? AND kind='earn'", [firstOrder.id]);
+  assert.equal(firstStamp.count, 1);
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 409, { action: "ready" })).error !== undefined, true);
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "preparing" })).order.status, "preparing");
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "ready" })).order.status, "ready");
@@ -233,6 +240,13 @@ try {
   assert.equal(afterCancelConfirm["demo-vaso"], afterConfirmStock["demo-vaso"] - 1);
   assert.equal((await call(adminContext, "/api/caja/pedidos/" + cancelOrder.id, 200, { action: "cancel" })).order.status, "cancelled");
   assert.deepEqual(await branchStock("demo-local-1"), afterConfirmStock);
+  const [pointsAfterCancel] = await query("SELECT points FROM loyalty_available_balances WHERE customer_id=?", [customerId]);
+  assert.equal(pointsAfterCancel.points, 1);
+  const [cancelStamps] = await query(`SELECT
+    (SELECT COUNT(*) FROM public_order_loyalty_entries WHERE order_id=? AND kind='earn') AS earn,
+    (SELECT COUNT(*) FROM public_order_loyalty_entries WHERE order_id=? AND kind='reverse') AS reverse`,
+  [cancelOrder.id, cancelOrder.id]);
+  assert.deepEqual({ ...cancelStamps }, { earn: 1, reverse: 1 });
 
   stage = "cuenta del cliente y aislamiento";
   const customerPage = await customerContext.newPage();
