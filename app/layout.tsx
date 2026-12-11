@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
+import "@fontsource-variable/open-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
