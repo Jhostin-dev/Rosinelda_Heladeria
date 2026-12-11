@@ -40,9 +40,9 @@ export function PosCheckout() {
   const [error, setError] = useState("");
   const [unconfirmed, setUnconfirmed] = useState<Checkout | null>(null);
 
-  async function refresh() {
+  async function refresh(branchId?: string) {
     try {
-      setView(await posRequest<PosView>());
+      setView(await posRequest<PosView>(branchId ? "?branchId=" + encodeURIComponent(branchId) : ""));
       setLocked(false);
     } catch (failure) {
       if (failure instanceof PosRequestError && failure.status === 401) {
@@ -66,6 +66,19 @@ export function PosCheckout() {
 
   function quantity(id: string, delta: number) {
     setCart((current) => ({ ...current, [id]: Math.max(0, Math.min(99, (current[id] ?? 0) + delta)) }));
+  }
+
+  async function changeBranch(branchId: string) {
+    setBusy(true);
+    setError("");
+    setMember(null);
+    setMemberCode("");
+    setMemberError("");
+    try {
+      await refresh(branchId);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function lookupMember() {
@@ -109,7 +122,7 @@ export function PosCheckout() {
         setMember(null);
         setMemberError("");
       }
-      await refresh();
+      await refresh(view?.branchId);
     } catch (failure) {
       if (failure instanceof PosRequestError && failure.status < 500 && failure.status !== 401) {
         sessionStorage.removeItem(checkoutStorage);
@@ -162,10 +175,17 @@ export function PosCheckout() {
 
   return <>
     <div className="pos-toolbar">
-      <span>{view.role === "admin" ? "Administración" : "Cajero"} · Pagos de demostración</span>
+      <span>{view.role === "admin" ? "Administración" : "Cajero"} · {view.branchName} · Pagos de demostración</span>
       <div>
+        {view.branches.length > 1 && <label className="pos-branch">Sucursal
+          <select value={view.branchId} onChange={(event) => void changeBranch(event.target.value)} disabled={busy}>
+            {view.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
+          </select>
+        </label>}
+        <Button asChild variant="outline"><Link href="/caja/turno">Turno de caja</Link></Button>
+        {view.role === "admin" && <Button asChild variant="outline"><Link href="/admin/finanzas">Finanzas</Link></Button>}
         <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos en línea</Link></Button>
-        <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(); }} disabled={busy}>
+        <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(view.branchId); }} disabled={busy}>
           <RefreshCw size={16} aria-hidden /> Actualizar
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={async () => {
@@ -214,6 +234,7 @@ export function PosCheckout() {
             : method === "card" ? { method, scenario } : { method, reference: reference.trim().toUpperCase() };
           void send({ key: crypto.randomUUID(), lines: lines.map(({ id, quantity }) => ({ id, quantity })),
             discount: amount.discount, expectedTotal: amount.total, customer,
+            branchId: view.branchId,
             ...(customer === "member" ? { customerCode: memberCode.trim().toUpperCase() } : {}), payment });
         }}>
           <fieldset className="pos-fields" disabled={busy || Boolean(unconfirmed)}>

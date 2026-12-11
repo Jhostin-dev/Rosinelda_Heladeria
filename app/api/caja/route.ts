@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { legacyBranchId } from "@/lib/branches/model";
-import { canUseLegacyPos } from "@/lib/branches/repository";
+import { validBranchIdentifier } from "@/lib/branches/model";
+import { canUseBranch } from "@/lib/branches/repository";
 import { validMembershipCode } from "@/lib/customers/model";
 import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
@@ -24,9 +24,11 @@ export async function GET(request: NextRequest) {
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
-    const requested = ["branchId", "branch_id"].flatMap((key) => request.nextUrl.searchParams.getAll(key));
-    if (requested.some((id) => id !== legacyBranchId) || !await canUseLegacyPos(db, staff)) {
-      return json({ error: "La caja actual solo está disponible para personal autorizado en Local 1." }, 403);
+    const branchId = request.nextUrl.searchParams.get("branchId")
+      ?? request.nextUrl.searchParams.get("branch_id")
+      ?? undefined;
+    if (branchId !== undefined && !validBranchIdentifier(branchId)) {
+      return json({ error: "No tienes acceso a esta sucursal." }, 403);
     }
 
     const memberCode = request.nextUrl.searchParams.get("cliente");
@@ -41,13 +43,18 @@ export async function GET(request: NextRequest) {
     if (number !== null) {
       const match = /^([\w-]{1,24})-(\d{1,12})$/.exec(number.toUpperCase());
       const invoiceId = match ? await findInvoice(db, match[1], Number(match[2])) : null;
-      return invoiceId ? json({ invoiceId }) : json({ error: "No se encontró la factura." }, 404);
+      const invoice = invoiceId ? await readInvoice(db, invoiceId) : null;
+      if (!invoice) return json({ error: "No se encontró la factura." }, 404);
+      if (!await canUseBranch(db, staff, invoice.branchId)) return json({ error: "No tienes acceso a la sucursal de la factura." }, 403);
+      return json({ invoiceId });
     }
     if (id !== null) {
       const invoice = validKey(id) ? await readInvoice(db, id) : null;
-      return invoice ? json({ invoice, role: staff.role }) : json({ error: "No se encontró la factura." }, 404);
+      if (!invoice) return json({ error: "No se encontró la factura." }, 404);
+      if (!await canUseBranch(db, staff, invoice.branchId)) return json({ error: "No tienes acceso a la sucursal de la factura." }, 403);
+      return json({ invoice, role: staff.role });
     }
-    return json(await readPos(db, staff));
+    return json(await readPos(db, staff, branchId));
   } catch (error) {
     return failed(error);
   }
@@ -88,12 +95,13 @@ export async function POST(request: NextRequest) {
 
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
-    if ([input.branchId, input.branch_id].some((id) => id !== undefined && id !== legacyBranchId)
-      || !await canUseLegacyPos(db, staff)) {
-      return json({ error: "La caja actual solo está disponible para personal autorizado en Local 1." }, 403);
-    }
     if (input.action === "checkout") {
-      const sale = parseCheckout(input);
+      const requested = typeof input.branchId === "string" ? input.branchId
+        : typeof input.branch_id === "string" ? input.branch_id : undefined;
+      if (requested !== undefined && (!validBranchIdentifier(requested) || !await canUseBranch(db, staff, requested))) {
+        return json({ error: "No tienes acceso a esta sucursal." }, 403);
+      }
+      const sale = parseCheckout(requested === undefined ? input : { ...input, branchId: requested });
       return sale ? json(await checkout(db, staff, sale)) : json({ error: "Revisa los productos, importes y datos de pago." }, 400);
     }
     if (input.action === "void" && validKey(input.key) && validKey(input.invoiceId) && typeof input.reason === "string") {

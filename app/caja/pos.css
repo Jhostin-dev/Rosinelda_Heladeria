@@ -102,3 +102,6 @@
   .pos-redemption-search { grid-template-columns: 1fr; }
   .pos-redemption-search .button { width: 100%; }
 }
+
+.pos-branch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 650; }
+.pos-branch select { width: auto; min-height: 2.6rem; }

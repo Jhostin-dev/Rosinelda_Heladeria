@@ -27,6 +27,7 @@ export function InvoiceDocument({ initial, role }: { initial: Invoice; role: Sta
         <p className="eyebrow">La Rosinelda · Demostración</p>
         <h1>Factura interna {invoiceNumber(invoice.series, invoice.number)}</h1>
         <p>{date}</p>
+        <p>Sucursal: <strong>{invoice.branchName}</strong></p>
         <p>Cliente: <strong>{invoice.customer}</strong></p>
         {invoice.voidReason && <p className="pos-error" role="status"><strong>Factura anulada</strong> · {invoice.voidReason}</p>}
       </header>

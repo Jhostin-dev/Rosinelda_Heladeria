@@ -20,6 +20,7 @@
     "test:redemption": "node scripts/test-redemption.mjs",
     "test:checkout": "node scripts/test-checkout.mjs",
     "test:security": "node scripts/test-security.mjs",
+    "test:finance": "node scripts/test-finance.mjs",
     "env:check": "node scripts/check-env.mjs"
   },
   "engines": {
@@ -33,6 +34,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.90.0",
     "next": "16.5.1",
+    "pdf-lib": "^1.17.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",

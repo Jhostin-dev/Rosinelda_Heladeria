@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Client, InArgs, Row, Transaction } from "@libsql/client/web";
 import { legacyBranchId } from "@/lib/branches/model";
-import { canUseLegacyPos } from "@/lib/branches/repository";
+import { canUseBranch } from "@/lib/branches/repository";
 import { normalizeMembershipCode } from "@/lib/customers/model";
 import type { Staff } from "./auth";
 import { totals, type Checkout, type SaleResult } from "./model";
@@ -65,11 +65,11 @@ async function resolveCustomer(tx: Transaction, input: Checkout) {
   return String(row.id);
 }
 
-async function movement(tx: Transaction, orderId: string, ingredient: string, delta: number, kind: "sale" | "void") {
+async function movement(tx: Transaction, orderId: string, ingredient: string, delta: number, kind: "sale" | "void", branchId: string) {
   const id = randomUUID();
   await tx.execute({
     sql: "INSERT INTO stock_movements(id,ingredient_id,quantity_delta,reason,branch_id) VALUES (?,?,?,?,?)",
-    args: [id, ingredient, delta, kind === "sale" ? "pos_sale" : "pos_void", legacyBranchId],
+    args: [id, ingredient, delta, kind === "sale" ? "pos_sale" : "pos_void", branchId],
   });
   await tx.execute({
     sql: "INSERT INTO order_stock_movements(order_id,ingredient_id,movement_id,kind) VALUES (?,?,?,?)",
@@ -79,8 +79,9 @@ async function movement(tx: Transaction, orderId: string, ingredient: string, de
 
 export async function checkout(db: Client, staff: Staff, input: Checkout): Promise<SaleResult> {
   const fingerprint = createHash("sha256").update(JSON.stringify(input)).digest("hex");
+  const branchId = input.branchId ?? legacyBranchId;
   return write(db, async (tx): Promise<SaleResult> => {
-    if (!await canUseLegacyPos(tx, staff)) throw new SaleError("No tienes acceso a Local 1.", 403);
+    if (!await canUseBranch(tx, staff, branchId)) throw new SaleError("No tienes acceso a esta sucursal.", 403);
     const [prior] = await rows(tx, `SELECT o.staff_id, pr.fingerprint, pr.rejection_reason, i.id AS invoice_id
       FROM orders o JOIN pos_checkout_requests pr ON pr.order_id=o.id
       LEFT JOIN invoices i ON i.order_id=o.id WHERE o.checkout_key=?`, [input.key]);
@@ -109,7 +110,8 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
 
     const components = await rows(tx, `SELECT r.id AS recipe_id,r.product_id,i.id,i.name,ri.quantity,b.available_quantity
       FROM recipes r JOIN recipe_items ri ON ri.recipe_id=r.id JOIN ingredients i ON i.id=ri.ingredient_id
-      JOIN inventory_balances b ON b.ingredient_id=i.id WHERE r.product_id IN (${slots})`, input.lines.map((line) => line.id));
+      JOIN branch_inventory_balances b ON b.ingredient_id=i.id AND b.branch_id=?
+      WHERE r.product_id IN (${slots})`, [branchId, ...input.lines.map((line) => line.id)]);
     const quantities = new Map(lines.map((line) => [line.id, line.quantity]));
     const recipes = new Set(components.map((component) => component.recipe_id));
     if (lines.some((line) => !recipes.has(line.recipe))) throw new SaleError("Uno de los productos no tiene una receta completa.");
@@ -140,10 +142,13 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
     const id = randomUUID();
     const attemptId = randomUUID();
     const customerId = await resolveCustomer(tx, input);
+    const [shift] = await rows(tx, `SELECT id FROM cash_shifts
+      WHERE branch_id=? AND staff_id=? AND status='open' ORDER BY opened_at DESC LIMIT 1`, [branchId, staff.id]);
     await tx.execute({
-      sql: `INSERT INTO orders(id,checkout_key,customer_id,staff_id,status,tax_rate_id,tax_bps,
-        subtotal_cents,discount_cents,tax_cents,total_cents) VALUES (?,?,?,?,'pending',?,?,?,?,?,?)`,
-      args: [id, input.key, customerId, staff.id, rate.id, rate.bps, amount.subtotal, amount.discount, amount.tax, amount.total],
+      sql: `INSERT INTO orders(id,checkout_key,customer_id,staff_id,branch_id,shift_id,status,tax_rate_id,tax_bps,
+        subtotal_cents,discount_cents,tax_cents,total_cents) VALUES (?,?,?,?,?,?,'pending',?,?,?,?,?,?)`,
+      args: [id, input.key, customerId, staff.id, branchId, shift ? String(shift.id) : null,
+        rate.id, rate.bps, amount.subtotal, amount.discount, amount.tax, amount.total],
     });
     await tx.execute({
       sql: "INSERT INTO pos_checkout_requests(order_id,fingerprint,rejection_reason) VALUES (?,?,?)",
@@ -178,7 +183,7 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
       return { status: "declined", reason: rejection };
     }
 
-    for (const [ingredient, item] of required) await movement(tx, id, ingredient, -item.quantity, "sale");
+    for (const [ingredient, item] of required) await movement(tx, id, ingredient, -item.quantity, "sale", branchId);
     await tx.execute({
       sql: "INSERT INTO payments(id,order_id,attempt_id,amount_cents,method) VALUES (?,?,?,?,?)",
       args: [randomUUID(), id, attemptId, amount.total, payment.method === "cash" ? "simulated_cash" : "simulated_card"],
@@ -208,10 +213,11 @@ export async function voidInvoice(db: Client, staff: Staff, invoiceId: string, k
   if (staff.role !== "admin") throw new SaleError("Solo un administrador puede anular.", 403);
 
   return write(db, async (tx) => {
-    if (!await canUseLegacyPos(tx, staff)) throw new SaleError("No tienes acceso a Local 1.", 403);
-    const [invoice] = await rows(tx, `SELECT i.order_id,o.status,v.request_key,v.staff_id,v.reason
+    const [invoice] = await rows(tx, `SELECT i.order_id,o.status,o.branch_id,v.request_key,v.staff_id,v.reason
       FROM invoices i JOIN orders o ON o.id=i.order_id LEFT JOIN invoice_voids v ON v.invoice_id=i.id WHERE i.id=?`, [invoiceId]);
     if (!invoice) throw new SaleError("No se encontró la factura.", 404);
+    const branchId = invoice.branch_id === null ? legacyBranchId : String(invoice.branch_id);
+    if (!await canUseBranch(tx, staff, branchId)) throw new SaleError("No tienes acceso a la sucursal de la factura.", 403);
     if (invoice.request_key === key && invoice.staff_id === staff.id && invoice.reason === reason) return;
     if (invoice.request_key || invoice.status !== "paid") throw new SaleError("La factura ya no se puede anular.");
     if ((await rows(tx, "SELECT 1 FROM invoice_voids WHERE request_key=?", [key])).length) {
@@ -228,7 +234,7 @@ export async function voidInvoice(db: Client, staff: Staff, invoiceId: string, k
       sql: "INSERT INTO invoice_voids(invoice_id,request_key,staff_id,reason) VALUES (?,?,?,?)",
       args: [invoiceId, key, staff.id, reason],
     });
-    for (const item of movements) await movement(tx, orderId, String(item.ingredient_id), -Number(item.quantity_delta), "void");
+    for (const item of movements) await movement(tx, orderId, String(item.ingredient_id), -Number(item.quantity_delta), "void", branchId);
 
     const entries = await rows(tx, "SELECT id,customer_id,points_delta FROM loyalty_entries WHERE order_id=? AND kind IN ('earn','redeem')", [orderId]);
     for (const entry of entries) {

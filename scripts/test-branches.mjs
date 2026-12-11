@@ -103,8 +103,10 @@ try {
   assert.deepEqual(updated.cashiers, []);
   await api(admin, "/api/sucursales", 200, assignment);
   assert.equal(await auditCount(), events + 1);
-  // La ficha del local asignado es accesible, mientras la caja heredada conserva su alcance.
-  await api(cashier, "/api/caja?branchId=" + local2, 403);
+  // La ficha y la caja del local asignado son accesibles para el cajero.
+  const secondPos = await api(cashier, "/api/caja?branchId=" + local2, 200);
+  assert.equal(secondPos.branchId, local2);
+  assert.equal(secondPos.branchName, "Local 2");
   for (const width of [1024, 768, 390, 1440]) {
     await adminPage.setViewportSize({ width, height: 1000 });
     assert(await adminPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -114,6 +116,7 @@ try {
   await adminPage.getByRole("button", { name: /Retirar acceso a Cajero/ }).click();
   await adminPage.getByText("Asignación retirada.", { exact: true }).waitFor();
   await api(cashier, "/api/sucursales?branchId=" + local2, 403);
+  await api(cashier, "/api/caja?branchId=" + local2, 403);
   assert.equal(await auditCount(), events + 2);
   restore = false;
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { InvoiceDocument } from "@/components/pos/invoice";
-import { canUseLegacyPos } from "@/lib/branches/repository";
+import { canUseBranch } from "@/lib/branches/repository";
 import { getDatabase } from "@/lib/db/client";
 import { authenticate, posCookie } from "@/lib/pos/auth";
 import { readInvoice } from "@/lib/pos/read";
@@ -16,11 +16,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const db = getDatabase();
   const staff = db && await authenticate(db, cookie);
   if (!db || !staff) redirect("/caja");
-  if (!await canUseLegacyPos(db, staff)) redirect("/sucursales");
   const { id } = await params;
   if (!validKey(id)) notFound();
   const invoice = await readInvoice(db, id);
   if (!invoice) notFound();
+  if (!await canUseBranch(db, staff, invoice.branchId)) redirect("/sucursales");
   return <main id="contenido" tabIndex={-1} className="shell section pos-page invoice-page">
     <InvoiceDocument initial={invoice} role={staff.role} />
   </main>;
