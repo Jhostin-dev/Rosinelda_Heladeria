@@ -12,6 +12,7 @@ export function SiteFooter() {
       </div>
       <nav aria-label="Navegación del pie de página" className="footer-links">
         {navigation.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+        <Link href="/caja">Acceso a caja</Link>
       </nav>
       <div>
         <h2>Contacto y redes</h2>

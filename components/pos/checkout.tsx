@@ -1,0 +1,225 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Minus, Plus, RefreshCw, ShoppingBag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { formatPrice } from "@/lib/money";
+import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type Method, type Payment, type PosView, type SaleResult } from "@/lib/pos/model";
+import { messageOf, posRequest, PosRequestError } from "./client";
+import { PosDashboard } from "./dashboard";
+
+const checkoutStorage = "rosinelda-awaiting-checkout";
+
+function recoverCheckout() {
+  try {
+    const raw = sessionStorage.getItem(checkoutStorage);
+    return raw ? parseCheckout(JSON.parse(raw)) : null;
+  } catch { return null; }
+}
+
+export function PosCheckout() {
+  const [view, setView] = useState<PosView | null>(null);
+  const [locked, setLocked] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [discount, setDiscount] = useState("0");
+  const [tendered, setTendered] = useState("");
+  const [reference, setReference] = useState("");
+  const [scenario, setScenario] = useState<"approve" | "decline">("approve");
+  const [customer, setCustomer] = useState<"final" | "demo">("final");
+  const [method, setMethod] = useState<Method>("cash");
+  const [result, setResult] = useState<SaleResult | null>(null);
+  const [error, setError] = useState("");
+  const [unconfirmed, setUnconfirmed] = useState<Checkout | null>(null);
+
+  async function refresh() {
+    try {
+      setView(await posRequest<PosView>());
+      setLocked(false);
+    } catch (failure) {
+      if (failure instanceof PosRequestError && failure.status === 401) {
+        setView(null);
+        setLocked(true);
+      } else {
+        setError(messageOf(failure));
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    const initial = setTimeout(() => {
+      setUnconfirmed(recoverCheckout());
+      void refresh();
+    }, 0);
+    return () => clearTimeout(initial);
+  }, []);
+
+  function quantity(id: string, delta: number) {
+    setCart((current) => ({ ...current, [id]: Math.max(0, Math.min(99, (current[id] ?? 0) + delta)) }));
+  }
+
+  async function send(sale: Checkout) {
+    setBusy(true);
+    setResult(null);
+    setError("");
+    setUnconfirmed(sale);
+    sessionStorage.setItem(checkoutStorage, JSON.stringify(sale));
+    try {
+      const decision = await posRequest<SaleResult>("", { action: "checkout", ...sale });
+      sessionStorage.removeItem(checkoutStorage);
+      setUnconfirmed(null);
+      setResult(decision);
+      if (decision.status === "approved") {
+        setCart({});
+        setDiscount("0");
+        setTendered("");
+        setReference("");
+      }
+      await refresh();
+    } catch (failure) {
+      if (failure instanceof PosRequestError && failure.status < 500 && failure.status !== 401) {
+        sessionStorage.removeItem(checkoutStorage);
+        setUnconfirmed(null);
+      }
+      if (failure instanceof PosRequestError && failure.status === 401) {
+        setView(null);
+        setLocked(true);
+      }
+      setError(messageOf(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (loading) return <p role="status" className="catalog-status">Cargando caja…</p>;
+
+  if (!view) return <section className="pos-login order-summary">
+    <h2>{locked ? "Acceso del personal" : "Caja no disponible"}</h2>
+    {locked && <form onSubmit={async (event) => {
+      event.preventDefault();
+      setError("");
+      setBusy(true);
+      try {
+        await posRequest("", { action: "login", code });
+        setCode("");
+        await refresh();
+      } catch (failure) {
+        setError(messageOf(failure));
+      } finally { setBusy(false); }
+    }}>
+      <label htmlFor="pos-code">Código de caja</label>
+      <input id="pos-code" autoComplete="current-password" type="password" value={code} onChange={(event) => setCode(event.target.value)} required />
+      <Button type="submit" disabled={busy}>Abrir caja</Button>
+    </form>}
+    {error && <p role="alert" className="pos-error">{error}</p>}
+    {!locked && <Button type="button" onClick={() => void refresh()}>Reintentar</Button>}
+  </section>;
+
+  const lines = view.products.filter((product) => cart[product.id]).map((product) => ({ ...product, quantity: cart[product.id] }));
+  const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.price, 0);
+  const discountCents = toCents(discount || "0");
+  const validDiscount = discountCents !== null && discountCents <= subtotal;
+  const amount = totals(subtotal, validDiscount ? discountCents : 0, view.taxBps);
+  const cash = toCents(tendered);
+  const canPay = lines.length > 0 && validDiscount && (method !== "cash" || cash !== null)
+    && (method !== "transfer" || /^[A-Za-z][A-Za-z0-9-]{5,31}$/.test(reference.trim()));
+
+  return <>
+    <div className="pos-toolbar">
+      <span>{view.role === "admin" ? "Administración" : "Cajero"} · Pagos de demostración</span>
+      <div>
+        <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(); }} disabled={busy}>
+          <RefreshCw size={16} aria-hidden /> Actualizar
+        </Button>
+        <Button type="button" variant="outline" disabled={busy} onClick={async () => {
+          try {
+            await posRequest("", { action: "logout" });
+            setView(null);
+            setLocked(true);
+          } catch (failure) { setError(messageOf(failure)); }
+        }}>Cerrar caja</Button>
+      </div>
+    </div>
+    <div className="pos-grid">
+      <section aria-labelledby="pos-products-title" className="pos-card">
+        <h2 id="pos-products-title">Productos</h2>
+        {view.products.length ? <div className="pos-products">
+          {view.products.map((product) => <Button key={product.id} className="pos-product" variant="outline" type="button"
+            disabled={busy || Boolean(unconfirmed)} onClick={() => quantity(product.id, 1)} aria-label={"Agregar " + product.name}>
+            <span>{product.name}</span><strong>{formatPrice(product.price)}</strong><Plus size={20} aria-hidden />
+          </Button>)}
+        </div> : <p>El catálogo no tiene productos publicados.</p>}
+      </section>
+
+      <section className="pos-card pos-payment" aria-labelledby="pos-items-title">
+        <h2 id="pos-items-title"><ShoppingBag aria-hidden size={22} /> Venta actual</h2>
+        {!!lines.length && <ul className="pos-lines">{lines.map((line) => <li key={line.id}>
+          <div><strong>{line.name}</strong><p>{formatPrice(line.price * line.quantity)}</p></div>
+          <div className="pos-stepper">
+            <Button type="button" variant="icon" aria-label={"Quitar una unidad de " + line.name} disabled={busy || Boolean(unconfirmed)}
+              onClick={() => quantity(line.id, -1)}><Minus size={17} aria-hidden /></Button>
+            <input aria-label={"Cantidad de " + line.name} type="number" min={1} max={99} step={1} value={line.quantity}
+              disabled={busy || Boolean(unconfirmed)} onChange={(event) => {
+                const next = Number(event.target.value);
+                if (Number.isInteger(next) && next > 0) quantity(line.id, Math.min(next, 99) - line.quantity);
+              }} />
+            <Button type="button" variant="icon" aria-label={"Agregar una unidad de " + line.name}
+              disabled={busy || Boolean(unconfirmed) || line.quantity >= 99} onClick={() => quantity(line.id, 1)}><Plus size={17} aria-hidden /></Button>
+          </div>
+        </li>)}</ul>}
+        {!lines.length && <p className="pos-empty">Selecciona un producto para iniciar la venta.</p>}
+
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (unconfirmed) { void send(unconfirmed); return; }
+          if (!canPay) return;
+          const payment: Payment = method === "cash" ? { method, tendered: cash! }
+            : method === "card" ? { method, scenario } : { method, reference: reference.trim().toUpperCase() };
+          void send({ key: crypto.randomUUID(), lines: lines.map(({ id, quantity }) => ({ id, quantity })),
+            discount: amount.discount, expectedTotal: amount.total, customer, payment });
+        }}>
+          <fieldset className="pos-fields" disabled={busy || Boolean(unconfirmed)}>
+            <label>Cliente<select value={customer} onChange={(event) => setCustomer(event.target.value as "final" | "demo")}>
+              <option value="final">Consumidor final</option><option value="demo">Cliente ficticio</option>
+            </select></label>
+            <label>Descuento en USD<input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label>
+            {!validDiscount && <p className="pos-error">El descuento debe estar entre cero y el subtotal.</p>}
+            <label>Forma de pago<select value={method} onChange={(event) => setMethod(event.target.value as Method)}>
+              {Object.entries(paymentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            {method === "cash" && <label>Efectivo recibido en USD<input inputMode="decimal" value={tendered}
+              onChange={(event) => setTendered(event.target.value)} /></label>}
+            {method === "card" && <label>Resultado de prueba<select value={scenario} onChange={(event) => setScenario(event.target.value as "approve" | "decline")}>
+              <option value="approve">Aprobar tarjeta</option><option value="decline">Rechazar tarjeta</option>
+            </select></label>}
+            {method === "transfer" && <label>Referencia de transferencia<input value={reference} maxLength={32} placeholder="REF-0001"
+              onChange={(event) => setReference(event.target.value)} /></label>}
+          </fieldset>
+          <dl className="pos-totals">
+            <div><dt>Subtotal</dt><dd>{formatPrice(amount.subtotal)}</dd></div>
+            <div><dt>Descuento</dt><dd>{formatPrice(amount.discount)}</dd></div>
+            <div><dt>IVA ({amount.taxBps / 100} %)</dt><dd>{formatPrice(amount.tax)}</dd></div>
+            <div className="pos-total"><dt>Total</dt><dd>{formatPrice(amount.total)}</dd></div>
+            {method === "cash" && cash !== null && cash >= amount.total && <div><dt>Vuelto</dt><dd>{formatPrice(cash - amount.total)}</dd></div>}
+          </dl>
+          <Button type="submit" className="pos-submit" disabled={busy || (!unconfirmed && !canPay)}>
+            {busy ? "Procesando…" : unconfirmed ? "Reintentar cobro" : "Cobrar venta"}
+          </Button>
+        </form>
+
+        {unconfirmed && !busy && <p className="pos-error">Hay un cobro pendiente de confirmación. Reinténtalo para consultar su resultado.</p>}
+        {error && <p role="alert" className="pos-error">{error}</p>}
+        {result && <div role="status" className={result.status === "approved" ? "pos-approved" : "pos-error"}>
+          {result.status === "approved" ? <>Venta aprobada. <Link className="text-link" href={"/caja/facturas/" + result.invoiceId}>Ver factura</Link></>
+            : <>Pago rechazado. {result.reason}</>}
+        </div>}
+      </section>
+    </div>
+    <PosDashboard data={view.dashboard} />
+  </>;
+}
