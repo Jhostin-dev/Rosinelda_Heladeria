@@ -36,6 +36,7 @@ try {
     "010_public_order_loyalty.sql",
     "011_branch_sales.sql",
     "012_shifts_expenses.sql",
+    "013_customer_identity.sql",
   ], "Las migraciones deben estar completas y ordenadas.");
 
   async function migrate() {
@@ -51,9 +52,9 @@ try {
   }
 
   await migrate();
-  assert.equal(applied.length, 12, "La primera ejecución debe aplicar las 12 migraciones.");
+  assert.equal(applied.length, 13, "La primera ejecución debe aplicar las 13 migraciones.");
   await migrate();
-  assert.equal(applied.length, 12, "Una segunda ejecución no debe repetir migraciones.");
+  assert.equal(applied.length, 13, "Una segunda ejecución no debe repetir migraciones.");
 
   const firstSeed = await statements(seedFile);
   await db.batch(firstSeed, "write");
@@ -62,7 +63,7 @@ try {
   const { rows: [objects] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%') AS tables,
     (SELECT COUNT(*) FROM sqlite_master WHERE type='view') AS views`);
-  assert.deepEqual({ ...objects }, { tables: 57, views: 4 });
+  assert.deepEqual({ ...objects }, { tables: 58, views: 4 });
 
   const { rows: [seed] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM schema_migrations) AS migrations,
@@ -73,7 +74,7 @@ try {
     (SELECT COUNT(*) FROM customer_accounts WHERE customer_id='demo-pos-cliente') AS customers,
     (SELECT COUNT(*) FROM loyalty_rewards WHERE id='demo-recompensa-helado') AS rewards`);
   assert.deepEqual({ ...seed }, {
-    migrations: 12, products: 1, branches: 2, opening_l1: 7, opening_l2: 7, customers: 1, rewards: 1,
+    migrations: 13, products: 1, branches: 2, opening_l1: 7, opening_l2: 7, customers: 1, rewards: 1,
   });
 
   const { rows: [columns] } = await db.execute(`SELECT

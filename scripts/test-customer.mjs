@@ -1,3 +1,10 @@
+import { randomInt as identityRandomInt } from "node:crypto";
+function syntheticIdentity() {
+  const prefix = "00" + String(identityRandomInt(10_000_000)).padStart(7, "0");
+  const sum = [...prefix].reduce((total, digit, index) => { const n = Number(digit) * (index % 2 ? 1 : 2); return total + (n > 9 ? n - 9 : n); }, 0);
+  return prefix + ((10 - sum % 10) % 10);
+}
+const syntheticNumber = syntheticIdentity();
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -120,6 +127,7 @@ try {
   await page.goto("/registro");
   await page.getByLabel("Nombre completo").fill(testName);
   await page.getByLabel("Correo electrónico").fill(testEmail);
+  if (await page.getByLabel("Cédula ecuatoriana").count()) await page.getByLabel("Cédula ecuatoriana").fill(syntheticNumber);
   await page.getByLabel("Contraseña", { exact: true }).fill(testPassword);
   await page.getByLabel("Confirmar contraseña").fill(testPassword);
   await Promise.all([
@@ -143,16 +151,18 @@ try {
   await page.goto("/registro");
   await page.getByLabel("Nombre completo").fill("Otra cuenta");
   await page.getByLabel("Correo electrónico").fill(testEmail.toUpperCase());
+  await page.getByLabel("Cédula ecuatoriana").fill(syntheticNumber);
   await page.getByLabel("Contraseña", { exact: true }).fill(testPassword);
   await page.getByLabel("Confirmar contraseña").fill(testPassword);
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
   const duplicateError = page.locator(".customer-form-error");
   await duplicateError.waitFor();
-  assert.match(await duplicateError.textContent() ?? "", /Ya existe una cuenta con ese correo/);
+  assert.match(await duplicateError.textContent() ?? "", /No se pudo registrar la cuenta/);
 
   stage = "inicio de sesión y rechazo de contraseña incorrecta";
   await page.goto("/iniciar-sesion");
   await page.getByLabel("Correo electrónico").fill(testEmail);
+  if (await page.getByLabel("Cédula ecuatoriana").count()) await page.getByLabel("Cédula ecuatoriana").fill(syntheticNumber);
   await page.getByLabel("Contraseña", { exact: true }).fill("Incorrecta2026");
   await page.getByRole("button", { name: "Entrar a mi cuenta" }).click();
   const loginError = page.locator(".customer-form-error");
