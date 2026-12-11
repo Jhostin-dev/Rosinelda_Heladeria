@@ -7,6 +7,6 @@ export function BrandLogo() {
     alt="La Rosinelda"
     width={720}
     height={244}
-    sizes="(max-width: 700px) 124px, 152px"
+    sizes="(max-width: 700px) 158px, 182px"
   />;
 }
