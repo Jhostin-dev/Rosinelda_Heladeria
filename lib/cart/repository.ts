@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { Client } from "@tursodatabase/serverless/compat";
+import type { Client } from "@libsql/client/web";
 import { optionTotal, selectedOptions } from "@/lib/builder/model";
 import { getBuilderOptions } from "@/lib/builder/repository";
 import { getProduct } from "@/lib/catalog";

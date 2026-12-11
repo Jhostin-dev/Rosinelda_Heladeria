@@ -1,5 +1,5 @@
 import "server-only";
-import type { Client } from "@tursodatabase/serverless/compat";
+import type { Client } from "@libsql/client/web";
 import { openDatabase } from "./config.mjs";
 
 let client: Client | null = null;
