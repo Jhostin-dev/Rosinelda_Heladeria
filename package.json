@@ -18,7 +18,9 @@
     "test:customer": "node scripts/test-customer.mjs",
     "test:branches": "node scripts/test-branches.mjs",
     "test:redemption": "node scripts/test-redemption.mjs",
-    "test:checkout": "node scripts/test-checkout.mjs"
+    "test:checkout": "node scripts/test-checkout.mjs",
+    "test:security": "node scripts/test-security.mjs",
+    "env:check": "node scripts/check-env.mjs"
   },
   "engines": {
     "node": ">=22"
