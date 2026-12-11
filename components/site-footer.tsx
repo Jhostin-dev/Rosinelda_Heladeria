@@ -32,6 +32,7 @@ export function SiteFooter() {
             <Link href="/mis-pedidos">Mis pedidos</Link>
             <Link href="/mis-recompensas">Mis recompensas</Link>
             <Link href="/caja">Acceso a caja</Link>
+            <Link href="/sucursales">Sucursales</Link>
           </div>
         </nav>
 

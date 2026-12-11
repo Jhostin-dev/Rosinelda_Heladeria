@@ -84,6 +84,23 @@ ON CONFLICT(id) DO NOTHING;
 INSERT INTO customers(id, account_code) VALUES ('demo-pos-cliente', 'DEMO-CLIENTE')
 ON CONFLICT(id) DO NOTHING;
 
+INSERT INTO organizations(id, name) VALUES ('demo-rosinelda', 'La Rosinelda · Demostración')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO branches(id, organization_id, code, name) VALUES
+  ('demo-local-1', 'demo-rosinelda', 'L01', 'Local 1'),
+  ('demo-local-2', 'demo-rosinelda', 'L02', 'Local 2')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO staff_organizations(staff_id, organization_id, display_name) VALUES
+  ('demo-pos-admin', 'demo-rosinelda', 'Administración de demostración'),
+  ('demo-pos-cashier', 'demo-rosinelda', 'Cajero de demostración')
+ON CONFLICT(staff_id) DO NOTHING;
+
+INSERT INTO staff_branch_assignments(staff_id, branch_id, organization_id, updated_by)
+VALUES ('demo-pos-cashier', 'demo-local-1', 'demo-rosinelda', 'demo-pos-admin')
+ON CONFLICT(staff_id, branch_id) DO NOTHING;
+
 INSERT INTO customer_accounts(customer_id, email, display_name, password_hash)
 VALUES ('demo-pos-cliente', 'cliente@demo.rosinelda', 'Cliente de demostración',
   'scrypt$16384$8$1$2daf49642029f16f049d2f4c2ceb9f53$8773ca610d95460c950a8acd7903630e30ad694ff514d0f3eb829d2e453f8a6f68062908de4bdf7d011f8debe667627da9587327cadbc60f1c25d2c7e95839c3')

@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomUUID } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Client, InArgs, Row, Transaction } from "@libsql/client/web";
+import { canUseLegacyPos } from "@/lib/branches/repository";
 import { normalizeMembershipCode } from "@/lib/customers/model";
 import type { Staff } from "./auth";
 import { totals, type Checkout, type SaleResult } from "./model";
@@ -78,6 +79,7 @@ async function movement(tx: Transaction, orderId: string, ingredient: string, de
 export async function checkout(db: Client, staff: Staff, input: Checkout): Promise<SaleResult> {
   const fingerprint = createHash("sha256").update(JSON.stringify(input)).digest("hex");
   return write(db, async (tx): Promise<SaleResult> => {
+    if (!await canUseLegacyPos(tx, staff)) throw new SaleError("No tienes acceso a Local 1.", 403);
     const [prior] = await rows(tx, `SELECT o.staff_id, pr.fingerprint, pr.rejection_reason, i.id AS invoice_id
       FROM orders o JOIN pos_checkout_requests pr ON pr.order_id=o.id
       LEFT JOIN invoices i ON i.order_id=o.id WHERE o.checkout_key=?`, [input.key]);
@@ -205,6 +207,7 @@ export async function voidInvoice(db: Client, staff: Staff, invoiceId: string, k
   if (staff.role !== "admin") throw new SaleError("Solo un administrador puede anular.", 403);
 
   return write(db, async (tx) => {
+    if (!await canUseLegacyPos(tx, staff)) throw new SaleError("No tienes acceso a Local 1.", 403);
     const [invoice] = await rows(tx, `SELECT i.order_id,o.status,v.request_key,v.staff_id,v.reason
       FROM invoices i JOIN orders o ON o.id=i.order_id LEFT JOIN invoice_voids v ON v.invoice_id=i.id WHERE i.id=?`, [invoiceId]);
     if (!invoice) throw new SaleError("No se encontró la factura.", 404);

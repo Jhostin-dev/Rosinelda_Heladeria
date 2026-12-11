@@ -104,3 +104,7 @@ La tienda pública conserva el catálogo, el constructor y el carrito. Para las 
 La aplicación utiliza el SVG oficial, las siete variables de color de la guía y Open Sans Variable servido con el sitio.
 
 [Comparación en escritorio](docs/capturas/marca-antes-despues-desktop.webp) · [Comparación en móvil](docs/capturas/marca-antes-despues-mobile.webp)
+
+## Sucursales y permisos
+
+Consulta la [guía de sucursales](docs/branches.md) para revisar el plan por PR, la asignación de personal y la prueba de aislamiento contra Turso.

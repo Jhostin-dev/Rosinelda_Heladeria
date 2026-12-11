@@ -1,0 +1,120 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import type { Client, Row } from "@libsql/client/web";
+import type { Staff } from "@/lib/pos/auth";
+import { legacyBranchId, type Branch, type BranchAccess, type BranchDetail } from "./model";
+
+const membership = `
+  FROM staff_organizations so
+  JOIN staff_users s ON s.id=so.staff_id AND s.active=1
+  JOIN organizations o ON o.id=so.organization_id AND o.active=1
+`;
+
+const visibleBranches = `
+  SELECT b.id,b.code,b.name,b.active
+  ${membership}
+  JOIN branches b ON b.organization_id=so.organization_id
+  WHERE so.staff_id=? AND (
+    s.role='admin' OR (
+      s.role='cashier' AND b.active=1 AND EXISTS (
+        SELECT 1 FROM staff_branch_assignments a
+        WHERE a.staff_id=so.staff_id AND a.branch_id=b.id AND a.active=1
+      )
+    )
+  )
+`;
+
+function branchFrom(row: Row): Branch {
+  return { id: String(row.id), code: String(row.code), name: String(row.name), active: row.active === 1 };
+}
+
+export async function listBranches(db: Client, staff: Staff): Promise<BranchAccess | null> {
+  const [identity, branches] = await db.batch([
+    { sql: `SELECT o.name AS organization,so.display_name,s.role ${membership} WHERE so.staff_id=?`, args: [staff.id] },
+    { sql: visibleBranches + " ORDER BY b.code", args: [staff.id] },
+  ], "read");
+  const [actor] = identity.rows;
+  if (!actor) return null;
+  return {
+    organization: String(actor.organization),
+    staff: String(actor.display_name),
+    role: actor.role === "admin" ? "admin" : "cashier",
+    branches: branches.rows.map(branchFrom),
+  };
+}
+
+export async function readBranch(db: Client, staff: Staff, branchId: string): Promise<BranchDetail | null> {
+  const [found, roster] = await db.batch([
+    { sql: visibleBranches + " AND b.id=?", args: [staff.id, branchId] },
+    {
+      sql: `SELECT target.staff_id,target.display_name,COALESCE(a.active,0) AS assigned
+        ${membership}
+        JOIN branches b ON b.organization_id=so.organization_id AND b.id=?
+        JOIN staff_organizations target ON target.organization_id=so.organization_id
+        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1 AND cashier.role='cashier'
+        LEFT JOIN staff_branch_assignments a ON a.staff_id=target.staff_id AND a.branch_id=b.id
+        WHERE so.staff_id=? AND s.role='admin'
+        ORDER BY target.display_name,target.staff_id`,
+      args: [branchId, staff.id],
+    },
+  ], "read");
+  if (!found.rows.length) return null;
+  return {
+    branch: branchFrom(found.rows[0]),
+    cashiers: roster.rows.map((row) => ({
+      id: String(row.staff_id), name: String(row.display_name), assigned: row.assigned === 1,
+    })),
+  };
+}
+
+export async function canUseLegacyPos(db: Pick<Client, "execute">, staff: Staff) {
+  const result = await db.execute({
+    sql: visibleBranches + " AND b.id=? AND b.active=1",
+    args: [staff.id, legacyBranchId],
+  });
+  return result.rows.length > 0;
+}
+
+export async function setBranchAssignment(db: Client, actor: Staff, branchId: string, staffId: string, active: boolean) {
+  const tx = await db.transaction("write");
+  try {
+    const { rows: allowed } = await tx.execute({
+      sql: `SELECT b.organization_id
+        ${membership}
+        JOIN branches b ON b.organization_id=so.organization_id AND b.id=? AND b.active=1
+        JOIN staff_organizations target ON target.organization_id=so.organization_id AND target.staff_id=?
+        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1 AND cashier.role='cashier'
+        WHERE so.staff_id=? AND s.role='admin'`,
+      args: [branchId, staffId, actor.id],
+    });
+    if (!allowed.length) {
+      await tx.rollback();
+      return false;
+    }
+    const organization = allowed[0].organization_id;
+    const desired = Number(active);
+    const result = await tx.execute({
+      sql: `INSERT INTO staff_branch_assignments(staff_id,branch_id,organization_id,active,updated_by)
+        SELECT ?,?,?,?,? WHERE ?=1 OR EXISTS (
+          SELECT 1 FROM staff_branch_assignments WHERE staff_id=? AND branch_id=?
+        )
+        ON CONFLICT(staff_id,branch_id) DO UPDATE SET
+          active=excluded.active, updated_by=excluded.updated_by, updated_at=CURRENT_TIMESTAMP
+        WHERE staff_branch_assignments.active<>excluded.active`,
+      args: [staffId, branchId, organization, desired, actor.id, desired, staffId, branchId],
+    });
+    if (result.rowsAffected > 0) {
+      await tx.execute({
+        sql: `INSERT INTO branch_assignment_events(id,staff_id,branch_id,organization_id,actor_id,active)
+          VALUES (?,?,?,?,?,?)`,
+        args: [randomUUID(), staffId, branchId, organization, actor.id, desired],
+      });
+    }
+
+    await tx.commit();
+    return true;
+  } catch (error) {
+    if (!tx.closed) await tx.rollback();
+    throw error;
+  }
+}

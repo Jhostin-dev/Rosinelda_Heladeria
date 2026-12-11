@@ -1,0 +1,44 @@
+.branches-page { padding-block: 3rem 5rem; }
+.branches-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1.35rem; border-bottom: 1px solid var(--line); }
+.branches-header h1 { font-size: 2.45rem; font-weight: 800; letter-spacing: -.035em; line-height: 1.1; }
+.branches-header p, .branches-sidebar p, .branch-title p, .branch-staff p { color: var(--muted); margin-top: .35rem; }
+.branches-toolbar { display: flex; flex-wrap: wrap; gap: .6rem; }
+.branches-main { display: grid; grid-template-columns: minmax(14rem, .7fr) minmax(0, 2fr); gap: 1.3rem; align-items: start; margin-top: 1.35rem; }
+.branches-sidebar, .branch-content, .branches-message { padding: 1.2rem; border: 1px solid var(--line); border-radius: .9rem; }
+.branches-sidebar { background: var(--sand-surface); }
+.branch-content, .branches-message { background: var(--paper); }
+.branch-identity, .branch-title { display: flex; align-items: center; gap: .75rem; }
+.branch-identity svg, .branch-title svg, .branch-nav-button svg { flex: none; }
+.branch-identity { border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+.branch-identity p, .branch-title p, .branch-staff p { font-size: .9rem; }
+.branches-sidebar nav h2 { font-size: 1rem; font-weight: 750; margin: .9rem 0 .5rem; }
+.branch-nav-button { display: flex; align-items: center; gap: .55rem; min-height: 3rem; width: 100%; margin-top: .45rem; padding: .45rem .58rem; border: 1px solid transparent; border-radius: .6rem; text-align: start; cursor: pointer; transition: background-color .16s ease-out, border-color .16s ease-out; }
+.branch-nav-button span { flex: 1; }
+.branch-nav-button small { display: block; color: var(--muted); }
+.branch-nav-button[aria-pressed="true"] { background: var(--paper); border-color: var(--control-line); }
+.branch-nav-button:not(:disabled):hover { background: var(--paper); }
+.branch-nav-button:disabled { cursor: wait; }
+.branch-title { padding-bottom: .9rem; border-bottom: 1px solid var(--line); }
+.branch-title h2 { font-weight: 800; font-size: 1.6rem; }
+.branch-title > svg { color: var(--action); }
+.branch-staff { margin-top: 1.2rem; }
+.branch-staff h3 { font-weight: 750; margin-bottom: .6rem; }
+.branch-staff li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .7rem; padding-block: .7rem; border-top: 1px solid var(--line); }
+.branch-access, .branch-error, .branch-feedback { margin-top: .85rem; padding: .65rem .8rem; border-radius: .6rem; background: var(--sky-surface); }
+.branch-access { display: flex; align-items: center; gap: .55rem; }
+.branch-error { background: var(--action-surface); color: var(--action); }
+.branches-message { display: grid; gap: .8rem; justify-items: start; margin-top: 1.2rem; }
+.branches-auth { max-width: 29rem; }
+.branches-auth h2 { font-weight: 750; font-size: 1.25rem; }
+.branches-auth form { display: grid; gap: .6rem; width: 100%; }
+.branches-auth label { font-weight: 650; }
+.branches-auth input { min-height: 2.85rem; padding: .45rem .6rem; border: 1px solid var(--control-line); border-radius: .5rem; }
+.branches-auth button { justify-self: start; }
+@media (max-width: 700px) {
+  .branches-page { padding-block: 2rem 3.5rem; }
+  .branches-header h1 { font-size: 2rem; }
+  .branches-main { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .branch-nav-button { transition: none; }
+}
