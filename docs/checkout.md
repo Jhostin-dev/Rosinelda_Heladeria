@@ -52,6 +52,15 @@ Un cliente no puede cambiar el estado. La caja valida la transición y la sucurs
 - Un pedido entregado no se puede cancelar.
 - Los pedidos públicos se gestionan en `/caja/pedidos`; no se vuelven a descontar al pasar por el checkout de caja.
 
+## Fidelización
+
+- Cuando la caja confirma un pedido de un cliente registrado, se acredita **un sello** en `public_order_loyalty_entries`.
+- El sello aparece en `/mis-recompensas` como “Compra en línea”.
+- La cancelación de un pedido confirmado inserta la reversión del sello.
+- Un pedido de invitado no genera sello.
+- La vista `loyalty_available_balances` suma los sellos de caja, los de pedidos en línea y resta los canjes confirmados.
+- La migración `010_public_order_loyalty.sql` agrega esta integración.
+
 ## Identidad
 
 - Cliente registrado: se usa la sesión del servidor. El navegador no envía `customer_id`.
@@ -100,6 +109,8 @@ La prueba verifica:
 - idempotencia del pedido;
 - confirmación y transiciones;
 - consumo de inventario;
+- sello acreditado al confirmar un pedido registrado;
+- reversión del sello al cancelar;
 - aislamiento de cajero por sucursal;
 - cancelación de pedido confirmado con restauración;
 - historial del cliente y aislamiento entre clientes;
