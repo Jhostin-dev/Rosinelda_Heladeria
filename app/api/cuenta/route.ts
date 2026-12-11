@@ -85,7 +85,10 @@ export async function POST(request: NextRequest) {
       if (typeof input.name !== "string" || typeof input.email !== "string" || typeof input.password !== "string") {
         return json({ error: "Revisa tu nombre, correo y contraseña." }, 400);
       }
-      const result = await createAccount(db, { name: input.name, email: input.email, password: input.password });
+      const result = await createAccount(db, {
+        name: input.name, email: input.email, password: input.password,
+        ip: clientIp(request) || undefined,
+      });
       const response = json({ ok: true, customer: result.customer });
       response.cookies.set(customerCookie, result.token, cookieOptions(request));
       return response;

@@ -30,6 +30,7 @@ try {
   assert(migrations.some((migration) => migration.name === "006_customer_accounts.sql"));
   assert(migrations.some((migration) => migration.name === "007_loyalty_redemption.sql"));
   assert(migrations.some((migration) => migration.name === "008_public_checkout.sql"));
+  assert(migrations.some((migration) => migration.name === "009_registration_limits.sql"));
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");
   assert.equal(broken.length, 0);
   const { rows: [seed] } = await db.execute(`SELECT
@@ -76,6 +77,9 @@ try {
     const session = "INSERT INTO customer_sessions(token_hash,customer_id,expires_at) VALUES (?,?,?)";
     await exec(session, ["c".repeat(64), customer, "9999-12-31T00:00:00Z"]);
     await rejects("sesión de cliente duplicada", session, ["c".repeat(64), customer, "9999-12-31T00:00:00Z"]);
+    const registrationAttempt = "INSERT INTO customer_registration_attempts(id,email_hash,ip_hash,successful) VALUES (?,?,?,1)";
+    await exec(registrationAttempt, [runId + "-registration", "email-hash", "ip-hash"]);
+    await rejects("intento de registro duplicado", registrationAttempt, [runId + "-registration", "email-hash", "ip-hash"]);
     const redemptionRequest = `INSERT INTO loyalty_redemption_requests
       (id,code,request_key,customer_id,reward_id,reward_cost,branch_id,status)
       VALUES (?,?,?,?,?,?,?,'pending')`;

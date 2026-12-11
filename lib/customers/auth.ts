@@ -64,7 +64,7 @@ async function insertSession(db: Executor, token: string, customerId: string) {
   });
 }
 
-export async function createAccount(db: Client, input: { name: string; email: string; password: string }): Promise<SessionResult> {
+export async function createAccount(db: Client, input: { name: string; email: string; password: string; ip?: string }): Promise<SessionResult> {
   const name = input.name.trim();
   const email = normalizeEmail(input.email);
   const nameIssue = nameProblem(name);
@@ -72,6 +72,19 @@ export async function createAccount(db: Client, input: { name: string; email: st
   if (!validEmail(email)) throw new CustomerError("Escribe un correo electrónico válido.");
   const passwordIssue = passwordProblem(input.password);
   if (passwordIssue) throw new CustomerError(passwordIssue);
+
+  const emailHash = hashEmail(email);
+  const ipHash = input.ip ? hashIp(input.ip) : null;
+  if (ipHash) {
+    const attempts = await db.execute({
+      sql: `SELECT COUNT(*) AS count FROM customer_registration_attempts
+        WHERE ip_hash=? AND created_at > datetime('now','-15 minutes')`,
+      args: [ipHash],
+    });
+    if (Number(attempts.rows[0]?.count ?? 0) >= 20) {
+      throw new CustomerError("Demasiados registros desde esta conexión. Espera 15 minutos.", 429);
+    }
+  }
 
   const passwordHash = await hashPassword(input.password);
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -86,6 +99,14 @@ export async function createAccount(db: Client, input: { name: string; email: st
         args: [id, email, name, passwordHash],
       });
       await insertSession(tx, token, id);
+      await tx.execute({
+        sql: "INSERT INTO customer_registration_attempts(id,email_hash,ip_hash,successful) VALUES (?,?,?,1)",
+        args: [randomUUID(), emailHash, ipHash],
+      });
+      await tx.execute({
+        sql: "DELETE FROM customer_registration_attempts WHERE created_at < datetime('now','-7 days')",
+        args: [],
+      });
       await tx.commit();
       return {
         token,
