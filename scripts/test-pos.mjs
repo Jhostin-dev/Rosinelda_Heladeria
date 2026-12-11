@@ -129,7 +129,7 @@ try {
   stage = "búsqueda de factura por número";
   await page.getByRole("link", { name: "Volver a caja" }).click();
   await page.getByLabel("Número de factura").fill(invoiceLabel);
-  await page.getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("region", { name: "Ventas del día" }).getByRole("button", { name: "Buscar" }).click();
   await invoiceHeading.waitFor();
   await page.getByRole("link", { name: "Volver a caja" }).click();
   await page.getByRole("heading", { name: "Ventas del día" }).waitFor();
