@@ -1,5 +1,7 @@
 # Rosinelda Smart
 
+[![CI](https://github.com/Jhostin-dev/Rosinelda_Heladeria/actions/workflows/ci.yml/badge.svg)](https://github.com/Jhostin-dev/Rosinelda_Heladeria/actions/workflows/ci.yml)
+
 Página pública y tienda inicial de La Rosinelda, heladería de Ibarra, Ecuador. El catálogo, el constructor y el carrito consultan Turso Cloud desde el servidor de Next.js.
 
 ## Ejecutar en PowerShell
@@ -29,6 +31,20 @@ npm.cmd run dev
 ```
 
 Abre la URL que imprima Next.js, normalmente [http://localhost:3000](http://localhost:3000). La aplicación usa Turso Cloud también cuando Next.js se ejecuta en tu equipo. Sin las variables de Turso puede mostrar la landing y los estados vacíos, y rechaza las escrituras del carrito.
+
+## Integración continua
+
+El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada Pull Request hacia `main` y en cada push a `main`. Comprueba:
+
+- instalación reproducible con `npm ci`;
+- ESLint;
+- TypeScript;
+- pruebas unitarias;
+- build de producción.
+
+Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
+
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:builder-ui`, `test:integration` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. No se ejecutan en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
