@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validBranchIdentifier } from "@/lib/branches/model";
-import { canUseBranch } from "@/lib/branches/repository";
+import { canUseBranch, listBranches } from "@/lib/branches/repository";
+import { identityDigest } from "@/lib/customers/identity";
 import { validMembershipCode } from "@/lib/customers/model";
 import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
@@ -33,6 +34,8 @@ export async function GET(request: NextRequest) {
 
     const memberCode = request.nextUrl.searchParams.get("cliente");
     if (memberCode !== null) {
+      const scope = branchId ?? (await listBranches(db, staff))?.branches.find((branch) => branch.active)?.id;
+      if (!scope || !await canUseBranch(db, staff, scope)) return json({ error: "Sucursal no autorizada." }, 403);
       if (!validMembershipCode(memberCode)) return json({ error: "Código de membresía inválido." }, 400);
       const member = await findMemberForPos(db, memberCode);
       return member ? json({ member }) : json({ error: "No se encontró un cliente del club con ese código." }, 404);
@@ -95,6 +98,22 @@ export async function POST(request: NextRequest) {
 
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (input.action === "member-lookup") {
+      if (typeof input.branchId !== "string" || !validBranchIdentifier(input.branchId)
+        || !await canUseBranch(db, staff, input.branchId)) return json({ error: "Sucursal no autorizada." }, 403);
+      const quota = await db.execute({
+        sql: "INSERT INTO customer_identity_lookups(staff_id,branch_id) SELECT ?,? WHERE (SELECT COUNT(*) FROM customer_identity_lookups WHERE staff_id=? AND created_at>datetime('now','-10 minutes'))<20",
+        args: [staff.id, input.branchId, staff.id],
+      });
+      if (!quota.rowsAffected) return json({ error: "Espera antes de repetir la búsqueda." }, 429);
+      const digest = typeof input.identity === "string" ? identityDigest(input.identity) : null;
+      const member = digest ? await findMemberForPos(db, digest, true)
+        : typeof input.memberCode === "string" && validMembershipCode(input.memberCode)
+          ? await findMemberForPos(db, input.memberCode) : null;
+      if (!member) return json({ error: "No se encontró una membresía activa." }, 404);
+      const { name, accountCode, stamps, freeRewards } = member;
+      return json({ member: { name, accountCode, stamps, freeRewards, active: true } });
+    }
     if (input.action === "checkout") {
       const requested = typeof input.branchId === "string" ? input.branchId
         : typeof input.branch_id === "string" ? input.branch_id : undefined;

@@ -31,6 +31,8 @@ export function PosCheckout() {
   const [reference, setReference] = useState("");
   const [scenario, setScenario] = useState<"approve" | "decline">("approve");
   const [customer, setCustomer] = useState<CustomerChoice>("final");
+  const [confirmedMember, setConfirmedMember] = useState("");
+  const [lookupBy, setLookupBy] = useState<"membership" | "identity">("membership");
   const [memberCode, setMemberCode] = useState("");
   const [member, setMember] = useState<PosMember | null>(null);
   const [memberError, setMemberError] = useState("");
@@ -84,14 +86,17 @@ export function PosCheckout() {
   async function lookupMember() {
     setMemberError("");
     setMember(null);
+    setConfirmedMember("");
     const code = memberCode.trim().toUpperCase();
-    if (!/^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(code)) {
-      setMemberError("Escribe un código de membresía válido.");
+    if (!(lookupBy === "identity" ? /^[0-9]{10}$/.test(code) : /^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(code))) {
+      setMemberError("Revisa el identificador de la membresía.");
       return;
     }
     setMemberBusy(true);
     try {
-      const data = await posRequest<{ member: PosMember }>("?cliente=" + encodeURIComponent(code));
+      const data = await posRequest<{ member: PosMember }>("", lookupBy === "identity"
+        ? { action: "member-lookup", identity: code, branchId: view?.branchId }
+        : { action: "member-lookup", memberCode: code, branchId: view?.branchId });
       setMember(data.member);
       setMemberCode(data.member.accountCode);
     } catch (failure) {
@@ -169,7 +174,7 @@ export function PosCheckout() {
   const amount = totals(subtotal, validDiscount ? discountCents : 0, view.taxBps);
   const cash = toCents(tendered);
   const memberReady = customer !== "member"
-    || Boolean(member && member.accountCode === memberCode.trim().toUpperCase());
+    || Boolean(member && confirmedMember === view.branchId + ":" + member.accountCode && member.accountCode === memberCode.trim().toUpperCase());
   const canPay = lines.length > 0 && validDiscount && memberReady && (method !== "cash" || cash !== null)
     && (method !== "transfer" || /^[A-Za-z][A-Za-z0-9-]{5,31}$/.test(reference.trim()));
 
@@ -250,8 +255,10 @@ export function PosCheckout() {
               <option value="demo">Cliente ficticio</option>
             </select></label>
             {customer === "member" && <div className="pos-member">
-              <label>Código de membresía<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX"
+              <label>Buscar por<select value={lookupBy} onChange={(e) => { setLookupBy(e.target.value === "identity" ? "identity" : "membership"); setMemberCode(""); setMember(null); setConfirmedMember(""); }}><option value="membership">Código de membresía</option><option value="identity">Cédula</option></select></label>
+              <label>{lookupBy === "identity" ? "Cédula" : "Código de membresía"}<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX o 10 dígitos"
                 onChange={(event) => { setMemberCode(event.target.value.toUpperCase()); setMember(null); setMemberError(""); }} /></label>
+              {member && <label><input type="checkbox" checked={confirmedMember === view.branchId + ":" + member.accountCode && memberCode === member.accountCode} onChange={(e) => setConfirmedMember(e.target.checked ? view.branchId + ":" + member.accountCode : "")} /> Confirmé la membresía con el cliente</label>}
               <Button type="button" variant="outline" disabled={memberBusy} onClick={() => void lookupMember()}>
                 {memberBusy ? "Consultando…" : "Consultar"}
               </Button>

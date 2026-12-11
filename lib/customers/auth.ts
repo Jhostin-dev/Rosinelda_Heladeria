@@ -1,4 +1,5 @@
 import "server-only";
+import { identityDigest } from "./identity";
 import { createHash, randomBytes, randomInt, randomUUID } from "node:crypto";
 import type { Client, Transaction } from "@libsql/client/web";
 import {
@@ -64,7 +65,9 @@ async function insertSession(db: Executor, token: string, customerId: string) {
   });
 }
 
-export async function createAccount(db: Client, input: { name: string; email: string; password: string; ip?: string }): Promise<SessionResult> {
+export async function createAccount(db: Client, input: { name: string; email: string; password: string; identity: string; ip?: string }): Promise<SessionResult> {
+  const digest = identityDigest(input.identity);
+  if (!digest) throw new CustomerError("Escribe una cédula ecuatoriana válida.");
   const name = input.name.trim();
   const email = normalizeEmail(input.email);
   const nameIssue = nameProblem(name);
@@ -95,8 +98,8 @@ export async function createAccount(db: Client, input: { name: string; email: st
       const token = newToken();
       await tx.execute({ sql: "INSERT INTO customers(id,account_code) VALUES (?,?)", args: [id, accountCode] });
       await tx.execute({
-        sql: "INSERT INTO customer_accounts(customer_id,email,display_name,password_hash) VALUES (?,?,?,?)",
-        args: [id, email, name, passwordHash],
+        sql: "INSERT INTO customer_accounts(customer_id,email,display_name,password_hash,identity_digest) VALUES (?,?,?,?,?)",
+        args: [id, email, name, passwordHash, digest],
       });
       await insertSession(tx, token, id);
       await tx.execute({
@@ -116,9 +119,9 @@ export async function createAccount(db: Client, input: { name: string; email: st
       if (!tx.closed) await tx.rollback();
       const { code, message } = errorDetails(error);
       if (/UNIQUE/i.test(code) || /UNIQUE constraint failed/i.test(message)) {
-        if (message.includes("customer_accounts.email")) throw new CustomerError("Ya existe una cuenta con ese correo.", 409);
+        if (message.includes("customer_accounts.email")) throw new CustomerError("No se pudo registrar la cuenta con esos datos.", 409);
         if (message.includes("customers.account_code") && attempt < 4) continue;
-        throw new CustomerError("Ya existe una cuenta con ese correo.", 409);
+        throw new CustomerError("No se pudo registrar la cuenta con esos datos.", 409);
       }
       throw error;
     }

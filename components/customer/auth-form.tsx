@@ -1,5 +1,6 @@
 "use client";
 
+import { validIdentity } from "@/lib/customers/identity-format";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -13,6 +14,7 @@ type AuthFormProps = {
 };
 
 export function AuthForm({ mode, next }: AuthFormProps) {
+  const [identity, setIdentity] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -29,6 +31,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (register && !validIdentity(identity, true)) { setError("Escribe una cédula válida de 10 dígitos."); return; }
     if (register && password !== confirmation) {
       setError("Las contraseñas no coinciden.");
       return;
@@ -39,7 +42,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(register
-          ? { action: "register", name, email, password }
+          ? { action: "register", name, email, password, identity }
           : { action: "login", email, password }),
       });
       const data = await response.json().catch(() => ({}));
@@ -82,6 +85,7 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         </span>
       </label>
 
+      {register && <label>Cédula ecuatoriana<input inputMode="numeric" pattern="[0-9]{10}" maxLength={10} required value={identity} onChange={(event) => setIdentity(event.target.value)} /><small>Se usa para localizar tu membresía al comprar presencialmente.</small></label>}
       <label>
         <span>Contraseña</span>
         <span className="input-with-icon">
