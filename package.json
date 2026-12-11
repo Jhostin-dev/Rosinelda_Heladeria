@@ -15,6 +15,7 @@
     "db:verify": "node scripts/verify-schema.mjs",
     "test:pos": "node scripts/test-pos.mjs",
     "test:builder-ui": "node scripts/test-builder-ui.mjs",
+    "test:customer": "node scripts/test-customer.mjs",
     "test:branches": "node scripts/test-branches.mjs"
   },
   "engines": {

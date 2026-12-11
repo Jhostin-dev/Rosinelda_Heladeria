@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { legacyBranchId } from "@/lib/branches/model";
 import { canUseLegacyPos } from "@/lib/branches/repository";
+import { validMembershipCode } from "@/lib/customers/model";
+import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
 import { authenticate, login, posCookie, sessionSeconds } from "@/lib/pos/auth";
 import { parseCheckout, validKey } from "@/lib/pos/model";
@@ -25,6 +27,13 @@ export async function GET(request: NextRequest) {
     const requested = ["branchId", "branch_id"].flatMap((key) => request.nextUrl.searchParams.getAll(key));
     if (requested.some((id) => id !== legacyBranchId) || !await canUseLegacyPos(db, staff)) {
       return json({ error: "La caja actual solo está disponible para personal autorizado en Local 1." }, 403);
+    }
+
+    const memberCode = request.nextUrl.searchParams.get("cliente");
+    if (memberCode !== null) {
+      if (!validMembershipCode(memberCode)) return json({ error: "Código de membresía inválido." }, 400);
+      const member = await findMemberForPos(db, memberCode);
+      return member ? json({ member }) : json({ error: "No se encontró un cliente del club con ese código." }, 404);
     }
 
     const id = request.nextUrl.searchParams.get("factura");

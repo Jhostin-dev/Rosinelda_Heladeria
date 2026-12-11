@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Minus, Plus, RefreshCw, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
-import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type Method, type Payment, type PosView, type SaleResult } from "@/lib/pos/model";
+import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
 import { messageOf, posRequest, PosRequestError } from "./client";
 import { PosDashboard } from "./dashboard";
 
@@ -29,7 +29,11 @@ export function PosCheckout() {
   const [tendered, setTendered] = useState("");
   const [reference, setReference] = useState("");
   const [scenario, setScenario] = useState<"approve" | "decline">("approve");
-  const [customer, setCustomer] = useState<"final" | "demo">("final");
+  const [customer, setCustomer] = useState<CustomerChoice>("final");
+  const [memberCode, setMemberCode] = useState("");
+  const [member, setMember] = useState<PosMember | null>(null);
+  const [memberError, setMemberError] = useState("");
+  const [memberBusy, setMemberBusy] = useState(false);
   const [method, setMethod] = useState<Method>("cash");
   const [result, setResult] = useState<SaleResult | null>(null);
   const [error, setError] = useState("");
@@ -63,6 +67,26 @@ export function PosCheckout() {
     setCart((current) => ({ ...current, [id]: Math.max(0, Math.min(99, (current[id] ?? 0) + delta)) }));
   }
 
+  async function lookupMember() {
+    setMemberError("");
+    setMember(null);
+    const code = memberCode.trim().toUpperCase();
+    if (!/^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(code)) {
+      setMemberError("Escribe un código de membresía válido.");
+      return;
+    }
+    setMemberBusy(true);
+    try {
+      const data = await posRequest<{ member: PosMember }>("?cliente=" + encodeURIComponent(code));
+      setMember(data.member);
+      setMemberCode(data.member.accountCode);
+    } catch (failure) {
+      setMemberError(messageOf(failure));
+    } finally {
+      setMemberBusy(false);
+    }
+  }
+
   async function send(sale: Checkout) {
     setBusy(true);
     setResult(null);
@@ -79,6 +103,10 @@ export function PosCheckout() {
         setDiscount("0");
         setTendered("");
         setReference("");
+        setCustomer("final");
+        setMemberCode("");
+        setMember(null);
+        setMemberError("");
       }
       await refresh();
     } catch (failure) {
@@ -126,7 +154,9 @@ export function PosCheckout() {
   const validDiscount = discountCents !== null && discountCents <= subtotal;
   const amount = totals(subtotal, validDiscount ? discountCents : 0, view.taxBps);
   const cash = toCents(tendered);
-  const canPay = lines.length > 0 && validDiscount && (method !== "cash" || cash !== null)
+  const memberReady = customer !== "member"
+    || Boolean(member && member.accountCode === memberCode.trim().toUpperCase());
+  const canPay = lines.length > 0 && validDiscount && memberReady && (method !== "cash" || cash !== null)
     && (method !== "transfer" || /^[A-Za-z][A-Za-z0-9-]{5,31}$/.test(reference.trim()));
 
   return <>
@@ -181,12 +211,34 @@ export function PosCheckout() {
           const payment: Payment = method === "cash" ? { method, tendered: cash! }
             : method === "card" ? { method, scenario } : { method, reference: reference.trim().toUpperCase() };
           void send({ key: crypto.randomUUID(), lines: lines.map(({ id, quantity }) => ({ id, quantity })),
-            discount: amount.discount, expectedTotal: amount.total, customer, payment });
+            discount: amount.discount, expectedTotal: amount.total, customer,
+            ...(customer === "member" ? { customerCode: memberCode.trim().toUpperCase() } : {}), payment });
         }}>
           <fieldset className="pos-fields" disabled={busy || Boolean(unconfirmed)}>
-            <label>Cliente<select aria-label="Cliente" value={customer} onChange={(event) => setCustomer(event.target.value as "final" | "demo")}>
-              <option value="final">Consumidor final</option><option value="demo">Cliente ficticio</option>
+            <label>Cliente<select aria-label="Cliente" value={customer} onChange={(event) => {
+              const next = event.target.value as CustomerChoice;
+              setCustomer(next);
+              setMember(null);
+              setMemberError("");
+              if (next !== "member") setMemberCode("");
+            }}>
+              <option value="final">Consumidor final</option>
+              <option value="member">Cliente del club</option>
+              <option value="demo">Cliente ficticio</option>
             </select></label>
+            {customer === "member" && <div className="pos-member">
+              <label>Código de membresía<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX"
+                onChange={(event) => { setMemberCode(event.target.value.toUpperCase()); setMember(null); setMemberError(""); }} /></label>
+              <Button type="button" variant="outline" disabled={memberBusy} onClick={() => void lookupMember()}>
+                {memberBusy ? "Consultando…" : "Consultar"}
+              </Button>
+              {member && <p className="pos-member-info" role="status">
+                <strong>{member.name}</strong>
+                <span>{member.points} {member.points === 1 ? "sello" : "sellos"}</span>
+                <span>{member.freeRewards} {member.freeRewards === 1 ? "recompensa" : "recompensas"}</span>
+              </p>}
+              {memberError && <p className="pos-error">{memberError}</p>}
+            </div>}
             <label>Descuento en USD<input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label>
             {!validDiscount && <p className="pos-error">El descuento debe estar entre cero y el subtotal.</p>}
             <label>Forma de pago<select aria-label="Forma de pago" value={method} onChange={(event) => setMethod(event.target.value as Method)}>

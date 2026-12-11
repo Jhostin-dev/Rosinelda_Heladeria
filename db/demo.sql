@@ -100,3 +100,12 @@ ON CONFLICT(staff_id) DO NOTHING;
 INSERT INTO staff_branch_assignments(staff_id, branch_id, organization_id, updated_by)
 VALUES ('demo-pos-cashier', 'demo-local-1', 'demo-rosinelda', 'demo-pos-admin')
 ON CONFLICT(staff_id, branch_id) DO NOTHING;
+
+INSERT INTO customer_accounts(customer_id, email, display_name, password_hash)
+VALUES ('demo-pos-cliente', 'cliente@demo.rosinelda', 'Cliente de demostración',
+  'scrypt$16384$8$1$2daf49642029f16f049d2f4c2ceb9f53$8773ca610d95460c950a8acd7903630e30ad694ff514d0f3eb829d2e453f8a6f68062908de4bdf7d011f8debe667627da9587327cadbc60f1c25d2c7e95839c3')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO loyalty_rewards(id, name, points_required, product_id)
+VALUES ('demo-recompensa-helado', 'Helado gratis del Club Rosinelda', 10, 'demo-copa-rosinelda')
+ON CONFLICT(id) DO NOTHING;

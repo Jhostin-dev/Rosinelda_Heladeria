@@ -1,3 +1,5 @@
+import { normalizeMembershipCode, validMembershipCode } from "@/lib/customers/model";
+
 export const paymentLabels = { cash: "Efectivo", card: "Tarjeta simulada", transfer: "Transferencia simulada" } as const;
 export type Method = keyof typeof paymentLabels;
 export type StaffRole = "admin" | "cashier";
@@ -22,12 +24,22 @@ export type Payment =
   | { method: "cash"; tendered: number }
   | { method: "card"; scenario: "approve" | "decline" }
   | { method: "transfer"; reference: string };
+export type CustomerChoice = "final" | "demo" | "member";
+export type PosMember = {
+  id: string;
+  name: string;
+  accountCode: string;
+  points: number;
+  stamps: number;
+  freeRewards: number;
+};
 export type Checkout = {
   key: string;
   lines: { id: string; quantity: number }[];
   discount: number;
   expectedTotal: number;
-  customer: "final" | "demo";
+  customer: CustomerChoice;
+  customerCode?: string;
   payment: Payment;
 };
 
@@ -72,8 +84,14 @@ function readPayment(value: unknown): Payment | null {
 export function parseCheckout(input: Record<string, unknown>): Checkout | null {
   const payment = readPayment(input.payment);
   if (!payment || !validKey(input.key) || !cents(input.discount) || !cents(input.expectedTotal) ||
-    (input.customer !== "final" && input.customer !== "demo") || !Array.isArray(input.lines) ||
-    input.lines.length < 1 || input.lines.length > 30) return null;
+    (input.customer !== "final" && input.customer !== "demo" && input.customer !== "member") ||
+    !Array.isArray(input.lines) || input.lines.length < 1 || input.lines.length > 30) return null;
+
+  let customerCode: string | undefined;
+  if (input.customer === "member") {
+    if (typeof input.customerCode !== "string" || !validMembershipCode(input.customerCode)) return null;
+    customerCode = normalizeMembershipCode(input.customerCode);
+  }
 
   const lines: Checkout["lines"] = [];
   for (const line of input.lines) {
@@ -85,6 +103,6 @@ export function parseCheckout(input: Record<string, unknown>): Checkout | null {
 
   return {
     key: input.key, lines: lines.sort((a, b) => a.id.localeCompare(b.id)), discount: input.discount,
-    expectedTotal: input.expectedTotal, payment, customer: input.customer,
+    expectedTotal: input.expectedTotal, payment, customer: input.customer, ...(customerCode && { customerCode }),
   };
 }

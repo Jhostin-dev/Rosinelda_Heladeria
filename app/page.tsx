@@ -12,7 +12,6 @@ import {
   Sparkles,
   Utensils,
 } from "lucide-react";
-import { Availability } from "@/components/availability";
 import { FeaturedCatalog } from "@/components/featured-catalog";
 import { PromotionsSection } from "@/components/promotions-section";
 import { PwaInstallButton } from "@/components/pwa-install-button";
@@ -153,10 +152,15 @@ export default function Home() {
             <p className="intro">
               Por cada diez compras válidas, el cliente obtiene una recompensa.
             </p>
-            <Availability
-              label="Únete al club"
-              description="El registro de cuentas del Club Rosinelda estará disponible en una próxima etapa."
-            />
+            <div className="button-row club-actions">
+              <Button asChild>
+                <Link href="/registro">Únete al club <ArrowRight size={17} aria-hidden /></Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/iniciar-sesion">Ya tengo cuenta</Link>
+              </Button>
+            </div>
+            <p className="club-note">Registro ficticio para la demostración. Tus sellos y compras se consultan en Mi cuenta.</p>
           </div>
           <figure className="loyalty-card">
             <div className="loyalty-heading">
@@ -174,7 +178,7 @@ export default function Home() {
                 </span>
               ))}
             </div>
-            <figcaption>Tarjeta ilustrativa · No representa puntos reales</figcaption>
+            <figcaption>Tarjeta ilustrativa · Tus sellos reales aparecen en Mi cuenta</figcaption>
           </figure>
         </div>
       </section>
