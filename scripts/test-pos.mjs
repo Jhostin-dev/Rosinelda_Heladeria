@@ -23,7 +23,8 @@ let stage = "preparación";
 
 const query = async (sql, args = []) => (await db.execute({ sql, args })).rows;
 const stock = async () => Object.fromEntries((await query(`SELECT ingredient_id,available_quantity
-  FROM inventory_balances WHERE ingredient_id IN ('demo-vaso','demo-vainilla','demo-salsa') ORDER BY ingredient_id`))
+  FROM branch_inventory_balances WHERE branch_id='demo-local-1'
+    AND ingredient_id IN ('demo-vaso','demo-vainilla','demo-salsa') ORDER BY ingredient_id`))
   .map((row) => [row.ingredient_id, row.available_quantity]));
 const findSale = async (key) => (await query(`SELECT o.status,o.total_cents,i.id AS invoice_id,
   pd.method,pd.outcome,pd.change_cents,pd.transfer_reference

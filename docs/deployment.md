@@ -47,7 +47,7 @@ El build de Vercel es `npm run build`. No se ejecuta `db:migrate` automáticamen
 - El cliente de Turso no se expone al navegador.
 - Las migraciones se aplican con `npm run db:migrate` desde un entorno autorizado.
 - El seed `npm run db:seed -- --demo` solo se ejecuta en una base de demostración.
-- No renombrar migraciones ya aplicadas. Las nuevas usan el siguiente número disponible (`010_*` o posterior).
+- No renombrar migraciones ya aplicadas. Las nuevas usan el siguiente número disponible (`012_*` o posterior).
 - No ejecutar operaciones destructivas ni borrar datos de producción.
 
 ## Vercel Blob e imágenes
@@ -67,6 +67,7 @@ El build de Vercel es `npm run build`. No se ejecuta `db:migrate` automáticamen
 - Login de clientes: 5 fallos por correo o 20 por IP en 15 minutos.
 - Registro de clientes: límite por IP en `customer_registration_attempts`.
 - La caja y los canjes validan la sucursal autorizada.
+- Finanzas y gastos verifican el rol administrador en el servidor; los turnos y reportes validan la sucursal de la organización.
 - Encabezados de seguridad en `next.config.ts`: `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy` y HSTS.
 - `poweredByHeader: false`.
 - No se exponen tokens en mensajes de error ni logs.
@@ -97,10 +98,12 @@ El build de Vercel es `npm run build`. No se ejecuta `db:migrate` automáticamen
 6. `/pedido/[code]` muestra seguimiento.
 7. `/registro` e `/iniciar-sesion` funcionan.
 8. `/mi-cuenta`, `/mis-pedidos` y `/mis-recompensas` cargan datos propios.
-9. `/caja` permite caja de Local 1 y `/caja/pedidos` gestiona pedidos.
+9. `/caja` permite elegir una sucursal autorizada y `/caja/pedidos` gestiona pedidos.
 10. `/sucursales` valida permisos.
 11. Un canje `REC-XXXXXXXX` se confirma y descuenta inventario.
-12. `/robots.txt` no indexa rutas privadas.
+12. `/caja/turno` abre y cierra un turno con efectivo esperado y diferencia.
+13. `/admin/finanzas` muestra comparación por sucursal y exporta CSV/PDF.
+14. `/robots.txt` no indexa rutas privadas.
 
 ## Comandos de verificación
 
@@ -124,6 +127,7 @@ npm.cmd run test:builder-ui -- <URL>
 npm.cmd run test:integration -- --demo <URL>
 npm.cmd run test:redemption -- --demo <URL>
 npm.cmd run test:checkout -- --demo <URL>
+npm.cmd run test:finance -- --demo <URL>
 ```
 
 ## Limitaciones conocidas
@@ -133,4 +137,4 @@ npm.cmd run test:checkout -- --demo <URL>
 - La entrega a domicilio es declarativa en la demostración.
 - No se emiten facturas tributarias del SRI.
 - No se integran pagos reales.
-- La atribución completa de ventas e inventario por sucursal corresponde a la fase B.
+- Los reportes financieros son administrativos y de demostración; no sustituyen una declaración tributaria.

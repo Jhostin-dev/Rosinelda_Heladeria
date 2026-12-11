@@ -48,7 +48,7 @@ La migración `007_loyalty_redemption.sql` agrega:
 | `branch_inventory_balances` | Vista de existencias por sucursal e ingrediente. |
 | `loyalty_available_balances` | Sellos ganados menos sellos consumidos por canjes confirmados. |
 
-`stock_movements` incorpora `branch_id`. Los movimientos heredados se asignan a Local 1 en la migración; el seed agrega existencias iniciales para Local 2. La atribución completa de ventas e inventario por sucursal sigue perteneciendo a la fase B.
+`stock_movements` incorpora `branch_id`. Los movimientos heredados se asignan a Local 1 en la migración; el seed agrega existencias iniciales para Local 2. La caja ya atribuye ventas e inventario a la sucursal autorizada con `orders.branch_id`.
 
 ## Garantías transaccionales
 
@@ -127,6 +127,6 @@ La prueba limpia la cuenta y las solicitudes de `recompensa.prueba@demo.rosineld
 ## Pendientes
 
 - Administración visual del catálogo de recompensas; por ahora se configura en la base y el seed.
-- Atribución completa de ventas, inventario y cierres por sucursal en la fase B.
+- Los turnos de caja y reportes financieros se documentan en la [guía financiera](finance.md).
 - El checkout público y el seguimiento están implementados en `/checkout`, `/mis-pedidos` y `/pedido/[code]`; consulta la [guía de checkout](checkout.md).
 - Las capturas de canje se pueden generar con `REDEMPTION_SCREENSHOTS_DIR`.

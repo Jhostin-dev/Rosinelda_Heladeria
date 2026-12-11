@@ -44,7 +44,7 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:builder-ui`, `test:integration` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. No se ejecutan en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:builder-ui`, `test:integration` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. No se ejecutan en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
@@ -92,6 +92,7 @@ npx.cmd playwright install chromium
 npm.cmd run test:customer -- --demo http://localhost:3000
 npm.cmd run test:redemption -- --demo http://localhost:3000
 npm.cmd run test:checkout -- --demo http://localhost:3000
+npm.cmd run test:finance -- --demo http://localhost:3000
 ```
 
 La prueba de clientes elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta por cajero, factura, inventario, historial, recompensas, anulación por administración, aislamiento entre clientes y vista móvil. La prueba de canje usa `recompensa.prueba@demo.rosinelda`, verifica solicitud, cancelación, aislamiento de sucursal, confirmación por cajero, idempotencia, doble canje, stock insuficiente y rollback. Consulta la [guía de cuentas y fidelización](docs/customers.md) y la [guía de canje](docs/redemption.md).
@@ -113,6 +114,23 @@ La prueba de checkout recorre pedido registrado, invitado, precio recalculado, s
 [Checkout confirmado](docs/capturas/checkout-confirmacion.webp) · [Pedidos del cliente](docs/capturas/checkout-mis-pedidos.webp) · [Panel de caja](docs/capturas/checkout-pedidos-caja.webp) · [Seguimiento móvil](docs/capturas/checkout-seguimiento-movil.webp)
 
 [Canje en escritorio](docs/capturas/recompensas-cliente.webp) · [Canje en móvil](docs/capturas/recompensas-cliente-movil.webp) · [Confirmación en caja](docs/capturas/recompensas-caja.webp)
+
+## Finanzas, sucursales y turnos de caja
+
+- `/caja` permite elegir una sucursal autorizada. Cada venta guarda `orders.branch_id`, descuenta inventario de esa sucursal y usa su propio dashboard de facturas.
+- `/caja/turno` abre y cierra turnos con fondo inicial, efectivo esperado y efectivo contado. El cierre registra la diferencia y queda auditado.
+- `/admin/finanzas` es exclusivo de administración. Reúne ventas de caja y pedidos en línea válidos, IVA, descuentos, anulaciones, gastos, turnos, comparación Local 1/Local 2 y resúmenes diarios y mensuales.
+- Los gastos son administrativos, se limitan a una sucursal y se anulan con motivo. Nunca se borran: `expense_audit_events` conserva creación y anulación.
+- La exportación CSV y PDF se genera en `/api/finanzas/export`. Son reportes administrativos de demostración y no una declaración oficial al SRI.
+- Las migraciones `011_branch_sales.sql` y `012_shifts_expenses.sql` agregan la atribución de ventas, los turnos y los gastos auditados.
+
+```powershell
+npm.cmd run test:finance -- --demo http://localhost:3000
+```
+
+La prueba de finanzas verifica permisos, aislamiento por sucursal, apertura y cierre de turno, venta en Local 2, gasto en efectivo, efectivo esperado, diferencia, anulaciones auditadas, exportación CSV/PDF, ausencia de duplicación con pedidos públicos y la interfaz administrativa. Consulta la [guía financiera](docs/finance.md).
+
+[Reporte en escritorio](docs/capturas/finanzas-escritorio.png) · [Reporte en móvil](docs/capturas/finanzas-movil.png) · [Turno de caja en móvil](docs/capturas/turno-caja-movil.png)
 
 ## Prueba visual del constructor
 
@@ -136,13 +154,14 @@ La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movim
 - `lib/customers/` implementa cuentas, sesiones en Turso, contraseñas con scrypt, consultas de pedidos y fidelización. La caja resuelve el cliente por su código de membresía dentro de la transacción de venta.
 - `lib/loyalty/` gestiona solicitudes y confirmación de canjes. Las tablas de canje y la vista `loyalty_available_balances` mantienen separados los sellos disponibles de los canjeados.
 - `lib/public-orders/` registra pedidos públicos, reprecios del carrito, transiciones de estado y consumo/restauración de inventario. `/caja/pedidos` usa una sesión de personal y valida la sucursal.
-- `stock_movements.branch_id` y `branch_inventory_balances` permiten verificar existencias por sucursal para el canje. Las ventas de la caja heredada se atribuyen a Local 1; la atribución completa de ventas por sucursal queda para la fase B.
+- `stock_movements.branch_id` y `branch_inventory_balances` permiten verificar existencias por sucursal para el canje y para las ventas de caja. `orders.branch_id` atribuye cada cobro a la sucursal autorizada y `orders.shift_id` lo enlaza al turno abierto.
+- `lib/finance/` combina ventas de caja, pedidos en línea, gastos y turnos en reportes administrativos. `lib/cash/` abre y cierra turnos con auditoría e idempotencia.
 - `components/brand-logo.tsx` presenta el SVG oficial de La Rosinelda. El recurso se reemplaza en `public/images/rosinelda-logo.svg`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
 
 Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir las migraciones, ver los resultados de Turso y revisar el diseño de las transacciones de venta.
 
-La tienda pública conserva el catálogo, el constructor y el carrito. Para las ventas presenciales, consulta la [guía de caja, pagos simulados y facturas internas](docs/pos.md).
+La tienda pública conserva el catálogo, el constructor y el carrito. Para las ventas presenciales, consulta la [guía de caja, pagos simulados y facturas internas](docs/pos.md) y la [guía de finanzas y turnos](docs/finance.md).
 
 [Captura de escritorio](docs/capturas/fase2-escritorio.webp) · [Captura móvil](docs/capturas/fase2-movil.webp)
 

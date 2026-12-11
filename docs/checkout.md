@@ -126,4 +126,4 @@ Limpia la cuenta `checkout.prueba@demo.rosinelda`, el invitado `invitado.checkou
 - Entrega a domicilio real; en la demostración es una modalidad declarativa.
 - Facturación tributaria; el comprobante es interno.
 - Integración de pagos reales, prohibida por las bases de la competencia.
-- Atribución completa de ventas e inventario por sucursal en la fase B.
+- La caja atribuye ventas e inventario por sucursal; los pedidos en línea ya guardan su sucursal.

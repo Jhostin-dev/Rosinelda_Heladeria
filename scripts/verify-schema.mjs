@@ -32,6 +32,14 @@ try {
   assert(migrations.some((migration) => migration.name === "008_public_checkout.sql"));
   assert(migrations.some((migration) => migration.name === "009_registration_limits.sql"));
   assert(migrations.some((migration) => migration.name === "010_public_order_loyalty.sql"));
+  assert(migrations.some((migration) => migration.name === "011_branch_sales.sql"));
+  assert(migrations.some((migration) => migration.name === "012_shifts_expenses.sql"));
+  const names = new Set(objects.map((object) => object.name));
+  for (const table of ["cash_shifts", "cash_shift_events", "expenses", "expense_audit_events"]) {
+    assert(names.has(table), "Falta la tabla " + table);
+  }
+  const { rows: branchColumn } = await db.execute("SELECT name FROM pragma_table_info('orders') WHERE name = 'branch_id'");
+  assert.equal(branchColumn.length, 1);
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");
   assert.equal(broken.length, 0);
   const { rows: [seed] } = await db.execute(`SELECT
@@ -81,6 +89,14 @@ try {
     const registrationAttempt = "INSERT INTO customer_registration_attempts(id,email_hash,ip_hash,successful) VALUES (?,?,?,1)";
     await exec(registrationAttempt, [runId + "-registration", "email-hash", "ip-hash"]);
     await rejects("intento de registro duplicado", registrationAttempt, [runId + "-registration", "email-hash", "ip-hash"]);
+    const shift = `INSERT INTO cash_shifts(id,open_key,branch_id,staff_id,status,opening_cash_cents)
+      VALUES (?,?,'demo-local-1',?,'open',1000)`;
+    await exec(shift, [runId + "-shift", runId + "-shift", staff]);
+    await rejects("turno abierto duplicado", shift, [runId + "-shift2", runId + "-shift2", staff]);
+    const expense = `INSERT INTO expenses(id,expense_key,branch_id,category,description,amount_cents,payment_method,expense_date,created_by)
+      VALUES (?,?,'demo-local-1','Prueba','Gasto de prueba',100,'cash',date('now'),?)`;
+    await exec(expense, [runId + "-expense", runId + "-expense", staff]);
+    await rejects("gasto duplicado", expense, [runId + "-expense2", runId + "-expense", staff]);
     const redemptionRequest = `INSERT INTO loyalty_redemption_requests
       (id,code,request_key,customer_id,reward_id,reward_cost,branch_id,status)
       VALUES (?,?,?,?,?,?,?,'pending')`;

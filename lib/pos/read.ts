@@ -1,41 +1,65 @@
 import "server-only";
 import type { Client } from "@libsql/client/web";
 import { legacyBranchId } from "@/lib/branches/model";
+import { canUseBranch, listBranches } from "@/lib/branches/repository";
 import type { Staff } from "./auth";
 import { invoiceNumber, type Invoice, type Method, type PosView } from "./model";
-import { currentTax, rows } from "./sales";
+import { currentTax, SaleError, rows } from "./sales";
 
 const paymentMethod = "COALESCE(pd.method, CASE p.method WHEN 'simulated_cash' THEN 'cash' ELSE 'card' END)";
 const today = `o.created_at >= datetime(date('now','-5 hours'),'+5 hours')
   AND o.created_at < datetime(date('now','-5 hours'),'+29 hours')`;
 
-export async function readPos(db: Client, staff: Staff): Promise<PosView> {
+export async function readPos(db: Client, staff: Staff, requested?: string): Promise<PosView> {
+  const access = await listBranches(db, staff);
+  if (!access) throw new SaleError("Tu cuenta no pertenece a una organización activa.", 403);
+  const branches = access.branches.filter((branch) => branch.active);
+  const branchId = requested
+    ?? (branches.some((branch) => branch.id === legacyBranchId) ? legacyBranchId : branches[0]?.id);
+  if (!branchId || !await canUseBranch(db, staff, branchId)) throw new SaleError("No tienes acceso a esta sucursal.", 403);
   const rate = await currentTax(db);
   const [products, totals, best, methods, low, recent] = await db.batch([
     `SELECT p.id,p.name,p.price_cents FROM products p
       JOIN categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.name,p.id`,
-    `SELECT COUNT(*) AS count,COALESCE(SUM(o.total_cents),0) AS total
-      FROM orders o WHERE o.status='paid' AND ${today}`,
-    `SELECT oi.name,SUM(oi.quantity) AS quantity FROM order_items oi
-      JOIN orders o ON o.id=oi.order_id WHERE o.status='paid' AND ${today}
-      GROUP BY oi.product_id,oi.name ORDER BY quantity DESC,oi.name LIMIT 8`,
-    `SELECT ${paymentMethod} AS method,SUM(p.amount_cents) AS total
-      FROM payments p JOIN orders o ON o.id=p.order_id LEFT JOIN pos_payment_details pd ON pd.attempt_id=p.attempt_id
-      WHERE o.status='paid' AND ${today} GROUP BY ${paymentMethod}`,
+    {
+      sql: `SELECT COUNT(*) AS count,COALESCE(SUM(o.total_cents),0) AS total
+        FROM orders o WHERE o.status='paid' AND o.branch_id=? AND ${today}`,
+      args: [branchId],
+    },
+    {
+      sql: `SELECT oi.name,SUM(oi.quantity) AS quantity FROM order_items oi
+        JOIN orders o ON o.id=oi.order_id WHERE o.status='paid' AND o.branch_id=? AND ${today}
+        GROUP BY oi.product_id,oi.name ORDER BY quantity DESC,oi.name LIMIT 8`,
+      args: [branchId],
+    },
+    {
+      sql: `SELECT ${paymentMethod} AS method,SUM(p.amount_cents) AS total
+        FROM payments p JOIN orders o ON o.id=p.order_id LEFT JOIN pos_payment_details pd ON pd.attempt_id=p.attempt_id
+        WHERE o.status='paid' AND o.branch_id=? AND ${today} GROUP BY ${paymentMethod}`,
+      args: [branchId],
+    },
     {
       sql: `SELECT i.name,b.unit,b.available_quantity FROM branch_inventory_balances b
         JOIN ingredients i ON i.id=b.ingredient_id
         WHERE b.branch_id=? AND b.available_quantity <= CASE WHEN b.unit='g' THEN 100 ELSE 5 END
         ORDER BY b.available_quantity,i.name LIMIT 12`,
-      args: [legacyBranchId],
+      args: [branchId],
     },
-    `SELECT i.id,i.series_code,i.number,i.total_cents,v.invoice_id AS voided
-      FROM invoices i LEFT JOIN invoice_voids v ON v.invoice_id=i.id
-      ORDER BY i.issued_at DESC,i.rowid DESC LIMIT 12`,
+    {
+      sql: `SELECT i.id,i.series_code,i.number,i.total_cents,v.invoice_id AS voided
+        FROM invoices i JOIN orders o ON o.id=i.order_id
+        LEFT JOIN invoice_voids v ON v.invoice_id=i.id
+        WHERE o.branch_id=?
+        ORDER BY i.issued_at DESC,i.rowid DESC LIMIT 12`,
+      args: [branchId],
+    },
   ], "read");
 
   return {
     role: staff.role,
+    branchId,
+    branchName: branches.find((branch) => branch.id === branchId)?.name ?? branchId,
+    branches: branches.map((branch) => ({ id: branch.id, code: branch.code, name: branch.name })),
     products: products.rows.map((p) => ({ id: String(p.id), name: String(p.name), price: Number(p.price_cents) })),
     taxBps: rate.bps,
     dashboard: {
@@ -57,9 +81,10 @@ export async function findInvoice(db: Client, series: string, number: number) {
 export async function readInvoice(db: Client, id: string): Promise<Invoice | null> {
   const [header, detail] = await db.batch([
     {
-      sql: `SELECT i.*,o.subtotal_cents,o.discount_cents,o.tax_bps,o.tax_cents,
+      sql: `SELECT i.*,o.subtotal_cents,o.discount_cents,o.tax_bps,o.tax_cents,o.branch_id,b.name AS branch_name,
         c.account_code,v.reason,${paymentMethod} AS method,pd.tendered_cents,pd.change_cents,pd.transfer_reference
         FROM invoices i JOIN orders o ON o.id=i.order_id JOIN payments p ON p.order_id=o.id
+        JOIN branches b ON b.id=o.branch_id
         LEFT JOIN pos_payment_details pd ON pd.attempt_id=p.attempt_id
         LEFT JOIN customers c ON c.id=o.customer_id LEFT JOIN invoice_voids v ON v.invoice_id=i.id WHERE i.id=?`,
       args: [id],
@@ -75,6 +100,7 @@ export async function readInvoice(db: Client, id: string): Promise<Invoice | nul
   return {
     id, series: String(row.series_code), number: Number(row.number), issuedAt: String(row.issued_at),
     customer: row.account_code ? String(row.account_code) : "Consumidor final",
+    branchId: String(row.branch_id), branchName: String(row.branch_name),
     method: row.method as Method, subtotal: Number(row.subtotal_cents), discount: Number(row.discount_cents),
     tax: Number(row.tax_cents), taxBps: Number(row.tax_bps), total: Number(row.total_cents),
     change: row.change_cents === null ? null : Number(row.change_cents),

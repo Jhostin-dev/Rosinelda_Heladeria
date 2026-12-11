@@ -1,6 +1,6 @@
 # Caja de Rosinelda Smart
 
-La caja de demostración usa Turso Cloud y está disponible en `/caja`. Las facturas internas se consultan desde el dashboard por número o desde el resultado de cada cobro.
+La caja de demostración usa Turso Cloud y está disponible en `/caja`. Las facturas internas se consultan desde el dashboard por número o desde el resultado de cada cobro. La caja permite operar cualquier sucursal activa asignada al personal; un administrador puede elegir entre todas las sucursales de su organización.
 
 ## Configurar la caja
 
@@ -38,6 +38,27 @@ La caja enlaza a `/caja/pedidos`, donde el personal autorizado confirma pedidos 
 
 La caja incluye un panel para buscar solicitudes `REC-XXXXXXXX`. El cajero solo puede confirmar solicitudes de sucursales autorizadas. La confirmación descuenta la receta del inventario de la sucursal, consume los sellos una sola vez y no crea un pago ni una factura ficticia. Consulta la [guía de canje](redemption.md).
 
+## Sucursales, inventario y atribución
+
+El selector de sucursal de la caja consulta `GET /api/caja?branchId=...`. El servidor valida la sucursal con `canUseBranch` y no confía en el identificador del navegador. Cada cobro guarda `orders.branch_id`, descuenta `branch_inventory_balances` de esa sucursal y registra el movimiento de stock con el mismo `branch_id`. La anulación compensa el inventario de la sucursal de la factura.
+
+Si el cliente no envía `branchId`, la caja conserva la compatibilidad con Local 1. Las facturas y el dashboard diario solo muestran la sucursal activa. Los cajeros únicamente ven las sucursales activas que tienen asignadas; un intento de operar otra responde `403`.
+
+## Turnos de caja
+
+`/caja/turno` permite abrir y cerrar un turno. Solo puede existir un turno abierto por sucursal y cajero. La apertura exige un fondo inicial y una clave idempotente. El cierre calcula:
+
+```
+efectivo esperado = fondo inicial + ventas en efectivo del turno − gastos en efectivo del turno
+diferencia = efectivo contado − efectivo esperado
+```
+
+Las ventas cobradas mientras el turno está abierto guardan `orders.shift_id`. Si no hay turno abierto, la venta se atribuye igualmente a la sucursal, pero no a un turno. El cierre registra `cash_shift_events` y no se puede repetir con otra clave. Los administradores pueden cerrar turnos de su organización; un cajero solo cierra el propio.
+
+## Reportes financieros
+
+`/admin/finanzas` es exclusivo de administración. Combina ventas pagadas de caja y pedidos en línea válidos, y muestra por separado las facturas anuladas. Incluye IVA, descuentos, formas de pago, gastos auditados, turnos y comparación entre sucursales. Las exportaciones CSV y PDF usan `GET /api/finanzas/export` y son reportes administrativos de demostración, no declaraciones oficiales al SRI. Consulta la [guía financiera](finance.md).
+
 ## Pruebas reproducibles
 
 Con la aplicación activa contra datos de demostración:
@@ -45,6 +66,7 @@ Con la aplicación activa contra datos de demostración:
 ```powershell
 npx.cmd playwright install chromium
 npm.cmd run test:pos -- --demo http://localhost:3000
+npm.cmd run test:finance -- --demo http://localhost:3000
 ```
 
 Si prefieres usar Edge instalado, define `POS_BROWSER_CHANNEL=msedge` en el entorno de la prueba. `POS_SCREENSHOTS_DIR` permite guardar las capturas. La prueba genera ventas y facturas de demostración, verifica los intentos y el inventario directamente en Turso y anula las ventas de prueba. Los eventos y las facturas anuladas se conservan en el historial.

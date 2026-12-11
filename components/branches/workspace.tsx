@@ -83,6 +83,7 @@ export function BranchWorkspace() {
     <header className="branches-header">
       <div><h1>Sucursales</h1>{access && state === "ready" && <p>{access.organization}</p>}</div>
       {access && state === "ready" && <div className="branches-toolbar">
+        {access.role === "admin" && <Button asChild variant="outline"><Link href="/admin/finanzas">Dashboard financiero</Link></Button>}
         {access.branches.some((branch) => branch.id === legacyBranchId && branch.active) &&
           <Button asChild variant="outline"><Link href="/caja">Ir a caja</Link></Button>}
         <Button type="button" variant="outline" disabled={busy} onClick={async () => {

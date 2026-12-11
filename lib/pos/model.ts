@@ -1,3 +1,4 @@
+import { validBranchIdentifier } from "@/lib/branches/model";
 import { normalizeMembershipCode, validMembershipCode } from "@/lib/customers/model";
 
 export const paymentLabels = { cash: "Efectivo", card: "Tarjeta simulada", transfer: "Transferencia simulada" } as const;
@@ -7,6 +8,7 @@ export type SaleProduct = { id: string; name: string; price: number };
 export type Totals = { subtotal: number; discount: number; tax: number; total: number; taxBps: number };
 export type Invoice = Totals & {
   id: string; series: string; number: number; issuedAt: string; customer: string; method: Method;
+  branchId: string; branchName: string;
   change: number | null; tendered: number | null; reference: string | null; voidReason: string | null;
   lines: { name: string; quantity: number; unitPrice: number; subtotal: number }[];
 };
@@ -18,7 +20,16 @@ export type Dashboard = {
   lowStock: { name: string; unit: string; stock: number }[];
   invoices: { id: string; label: string; total: number; voided: boolean }[];
 };
-export type PosView = { role: StaffRole; products: SaleProduct[]; taxBps: number; dashboard: Dashboard };
+export type PosBranch = { id: string; code: string; name: string };
+export type PosView = {
+  role: StaffRole;
+  branchId: string;
+  branchName: string;
+  branches: PosBranch[];
+  products: SaleProduct[];
+  taxBps: number;
+  dashboard: Dashboard;
+};
 
 export type Payment =
   | { method: "cash"; tendered: number }
@@ -40,6 +51,7 @@ export type Checkout = {
   expectedTotal: number;
   customer: CustomerChoice;
   customerCode?: string;
+  branchId?: string;
   payment: Payment;
 };
 
@@ -92,6 +104,7 @@ export function parseCheckout(input: Record<string, unknown>): Checkout | null {
     if (typeof input.customerCode !== "string" || !validMembershipCode(input.customerCode)) return null;
     customerCode = normalizeMembershipCode(input.customerCode);
   }
+  if (input.branchId !== undefined && !validBranchIdentifier(input.branchId)) return null;
 
   const lines: Checkout["lines"] = [];
   for (const line of input.lines) {
@@ -103,6 +116,8 @@ export function parseCheckout(input: Record<string, unknown>): Checkout | null {
 
   return {
     key: input.key, lines: lines.sort((a, b) => a.id.localeCompare(b.id)), discount: input.discount,
-    expectedTotal: input.expectedTotal, payment, customer: input.customer, ...(customerCode && { customerCode }),
+    expectedTotal: input.expectedTotal, payment, customer: input.customer,
+    ...(customerCode && { customerCode }),
+    ...(typeof input.branchId === "string" && { branchId: input.branchId }),
   };
 }
