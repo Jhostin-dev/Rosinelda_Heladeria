@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { notFound, redirect } from "next/navigation";
+import { InvoiceDocument } from "@/components/pos/invoice";
+import { getDatabase } from "@/lib/db/client";
+import { authenticate, posCookie } from "@/lib/pos/auth";
+import { readInvoice } from "@/lib/pos/read";
+import { validKey } from "@/lib/pos/model";
+import "../../pos.css";
+
+export const metadata: Metadata = { title: "Factura interna | La Rosinelda" };
+
+export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const cookie = (await cookies()).get(posCookie)?.value;
+  const db = getDatabase();
+  const staff = db && await authenticate(db, cookie);
+  if (!db || !staff) redirect("/caja");
+  const { id } = await params;
+  if (!validKey(id)) notFound();
+  const invoice = await readInvoice(db, id);
+  if (!invoice) notFound();
+  return <main id="contenido" tabIndex={-1} className="shell section pos-page invoice-page">
+    <InvoiceDocument initial={invoice} role={staff.role} />
+  </main>;
+}

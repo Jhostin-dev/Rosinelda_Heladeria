@@ -51,7 +51,7 @@ erDiagram
 
 ## Transacciones de ventas
 
-El esquema protege unicidad y referencias. El futuro servicio de caja debe ejecutar las siguientes operaciones en una transacción de escritura de Turso por caso de uso. El flujo todavía no está conectado a un endpoint de venta.
+El esquema protege unicidad y referencias. El servicio de caja aplica este flujo en transacciones de escritura de Turso. La ruta de demostración usa descuentos de caja, acredita un punto al cliente ficticio y conserva el contrato para canjes y promociones. Consulta la [guía de caja](pos.md) para reproducir la prueba.
 
 1. **Crear pedido.** Validar el rol activo de cajero o administrador. Buscar primero `checkout_key` para hacer el reintento idempotente. Recalcular desde el catálogo los precios, los descuentos aplicables, el IVA vigente y las recetas. Guardar la copia del detalle y referencias de recetas. Comprobar que el subtotal coincide con sus líneas y que el descuento coincide con las promociones aplicadas.
 2. **Confirmar pago simulado.** Leer el pedido dentro de la transacción y comprobar que sigue pendiente. Un intento rechazado registra su propia clave sin modificar inventario ni facturación. Para uno aprobado, comprobar existencias y saldo de puntos dentro de la misma transacción antes de insertar los movimientos. Insertar intento y pago, registrar consumos por ingrediente, acreditar o canjear puntos, actualizar el pedido a pagado y registrar auditoría. Guardar únicamente método y resultado simulados. Los códigos de cliente y las referencias de autenticación del personal son identificadores opacos.
@@ -73,7 +73,7 @@ npm.cmd run db:verify
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
 
-### Resultados en Turso Cloud
+### Resultados de las tres primeras migraciones en Turso Cloud
 
 - Migraciones registradas `001_initial.sql`, `002_sales.sql` y `003_promotions_loyalty_audit.sql`.
 - 31 tablas, incluida `schema_migrations`, y 2 vistas. `PRAGMA foreign_key_check` devolvió 0 violaciones.
