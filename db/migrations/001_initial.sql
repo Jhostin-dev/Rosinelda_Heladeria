@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS products (
   category_id TEXT NOT NULL REFERENCES categories(id),
   name TEXT NOT NULL,
   description TEXT NOT NULL,
-  price_cents INTEGER NOT NULL CHECK (price_cents BETWEEN 0 AND 1000000),
+  price_cents INTEGER NOT NULL CHECK (typeof(price_cents) = 'integer' AND price_cents BETWEEN 0 AND 1000000),
   active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
   featured INTEGER NOT NULL DEFAULT 0 CHECK (featured IN (0, 1)),
   is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))
@@ -58,7 +58,7 @@ CREATE TABLE IF NOT EXISTS builder_options (
   id TEXT PRIMARY KEY NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('presentation', 'flavor', 'topping')),
   name TEXT NOT NULL,
-  price_cents INTEGER NOT NULL CHECK (price_cents BETWEEN 0 AND 1000000),
+  price_cents INTEGER NOT NULL CHECK (typeof(price_cents) = 'integer' AND price_cents BETWEEN 0 AND 1000000),
   recipe_id TEXT NOT NULL REFERENCES recipes(id),
   active INTEGER NOT NULL DEFAULT 0 CHECK (active IN (0, 1)),
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -79,8 +79,8 @@ CREATE TABLE IF NOT EXISTS cart_items (
   configuration TEXT CHECK (configuration IS NULL OR json_valid(configuration)),
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
-  unit_price_cents INTEGER NOT NULL CHECK (unit_price_cents >= 0),
-  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
+  unit_price_cents INTEGER NOT NULL CHECK (typeof(unit_price_cents) = 'integer' AND unit_price_cents >= 0),
+  quantity INTEGER NOT NULL CHECK (typeof(quantity) = 'integer' AND quantity BETWEEN 1 AND 99),
   is_demo INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1)),
   CHECK ((product_id IS NULL) <> (configuration IS NULL)),
   PRIMARY KEY (cart_id, line_key)

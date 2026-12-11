@@ -1,5 +1,5 @@
 import "server-only";
-import type { Row } from "@libsql/client";
+import type { Row } from "@tursodatabase/serverless/compat";
 import { getDatabase } from "@/lib/db/client";
 
 export type CatalogProduct = {

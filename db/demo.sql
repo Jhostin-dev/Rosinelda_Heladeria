@@ -43,3 +43,13 @@ INSERT INTO builder_options(id, kind, name, price_cents, recipe_id, active, sort
   ('demo-chispas', 'topping', 'Chispas', 50, 'demo-rec-chispas', 1, 1, 1),
   ('demo-salsa', 'topping', 'Salsa de fresa', 75, 'demo-rec-salsa', 1, 2, 1)
 ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipes(id, name, product_id)
+VALUES ('demo-rec-producto', 'Copa Rosinelda de demostración', 'demo-copa-rosinelda')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO recipe_items(recipe_id, ingredient_id, quantity) VALUES
+  ('demo-rec-producto', 'demo-vaso', 1),
+  ('demo-rec-producto', 'demo-vainilla', 80),
+  ('demo-rec-producto', 'demo-salsa', 12)
+ON CONFLICT(recipe_id, ingredient_id) DO NOTHING;
