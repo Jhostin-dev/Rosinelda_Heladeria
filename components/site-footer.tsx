@@ -29,6 +29,7 @@ export function SiteFooter() {
             ))}
             <Link href="/carrito">Tu carrito</Link>
             <Link href="/caja">Acceso a caja</Link>
+            <Link href="/sucursales">Sucursales</Link>
           </div>
         </nav>
 
