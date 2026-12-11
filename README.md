@@ -56,6 +56,6 @@ Para la prueba de integración, deja el servidor activo en otra terminal y verif
 
 Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir las migraciones, ver los resultados de Turso y revisar el diseño de las transacciones de venta.
 
-La disponibilidad de esta fase se basa en la publicación de productos, opciones y recetas. Quedan pendientes las reservas de inventario, la conversión del carrito a pedido, el pago y la facturación.
+La tienda pública conserva el catálogo, el constructor y el carrito. Para las ventas presenciales, consulta la [guía de caja, pagos simulados y facturas internas](docs/pos.md).
 
 [Captura de escritorio](docs/capturas/fase2-escritorio.webp) · [Captura móvil](docs/capturas/fase2-movil.webp)
