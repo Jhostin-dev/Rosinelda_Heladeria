@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/money";
 import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
 import { messageOf, posRequest, PosRequestError } from "./client";
 import { PosDashboard } from "./dashboard";
+import { PosRedemptions } from "./redemptions";
 
 const checkoutStorage = "rosinelda-awaiting-checkout";
 
@@ -273,5 +274,6 @@ export function PosCheckout() {
       </section>
     </div>
     <PosDashboard data={view.dashboard} />
+    <PosRedemptions />
   </>;
 }

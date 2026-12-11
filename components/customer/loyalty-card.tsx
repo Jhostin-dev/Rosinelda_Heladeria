@@ -15,7 +15,7 @@ export function LoyaltyCard({ points, accountCode, compact = false }: LoyaltyCar
       <IceCreamCone size={30} aria-hidden />
     </div>
     <div className="loyalty-stamps" role="img"
-      aria-label={`${stamps} de ${stampsPerReward} sellos completados. ${freeRewards} recompensas disponibles.`}>
+      aria-label={`${stamps} de ${stampsPerReward} sellos completados. ${freeRewards} ${freeRewards === 1 ? "recompensa disponible" : "recompensas disponibles"}.`}>
       {Array.from({ length: stampsPerReward }, (_, index) => <span
         key={index}
         className={index < stamps ? "is-filled" : undefined}
