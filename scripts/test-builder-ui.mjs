@@ -45,7 +45,7 @@ try {
 
   step = "preview inicial y teclado";
   await page.goto("/");
-  await page.getByRole("heading", { level: 1, name: /Endulza/ }).waitFor();
+  await page.getByRole("heading", { level: 1, name: /Cada momento sabe mejor/ }).waitFor();
   await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Crea tu helado" }).click();
   await stage.locator("[data-base='cup']").waitFor({ state: "attached" });
   assert.equal(await flavor("Copa").isChecked(), true);
