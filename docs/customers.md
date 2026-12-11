@@ -39,7 +39,8 @@ erDiagram
 - Token de sesión de 32 bytes aleatorios. En la base se guarda únicamente su hash; la cookie es `HttpOnly`, `SameSite=Lax`, `Path=/` y `Secure` en HTTPS o Vercel.
 - Las rutas `POST` validan origen, `Content-Type`, tamaño y sesión. El cliente nunca envía su identificador para autorizar una consulta.
 - El detalle de una compra se consulta con `WHERE o.id=? AND o.customer_id=?`; otra cuenta recibe 404.
-- Límite de intentos: 5 fallos por correo o 20 por IP en 15 minutos. Los correos e IP se guardan hasheados.
+- Límite de intentos de acceso: 5 fallos por correo o 20 por IP en 15 minutos. Los correos e IP se guardan hasheados.
+- Límite de registros por IP en `customer_registration_attempts`; la migración `009_registration_limits.sql` evita altas masivas.
 - La búsqueda de caja exige una sesión de personal activa. Devuelve nombre, código, sellos y recompensas, sin datos de contacto.
 
 ## Fidelización
@@ -104,7 +105,8 @@ Son datos ficticios y solo existen en la base de demostración. No deben reutili
 - `npm run lint`: sin errores.
 - `npm run typecheck`: sin errores.
 - `npm run build`: compilación correcta con las rutas `/registro`, `/iniciar-sesion`, `/mi-cuenta`, `/mis-pedidos`, `/mis-pedidos/[id]`, `/mis-recompensas`, `/api/cuenta/recompensas` y `/api/caja/recompensas`.
-- `npm run test`: 14 pruebas unitarias aprobadas, incluidas contraseña, validaciones y códigos de canje.
-- `npm run db:verify`: 45 tablas, 4 vistas, 0 violaciones de claves foráneas y 22 restricciones inválidas rechazadas.
+- `npm run test`: 19 pruebas unitarias aprobadas, incluidas contraseña, validaciones, canjes y pedidos públicos.
+- `npm run db:verify`: 52 tablas, 4 vistas, 0 violaciones de claves foráneas y 23 restricciones inválidas rechazadas.
 - `npm run test:customer -- --demo http://localhost:3000`: recorrido completo aprobado contra Turso Cloud.
 - `npm run test:redemption -- --demo http://localhost:3000`: solicitud, cancelación, canje por cajero, idempotencia, stock, auditoría y rollback aprobados.
+- `npm run test:checkout -- --demo http://localhost:3000`: pedidos públicos, stock y aislamiento aprobados.

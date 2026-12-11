@@ -37,6 +37,7 @@ Abre la URL que imprima Next.js, normalmente [http://localhost:3000](http://loca
 3. Agrégala y abre `/carrito`. El subtotal de los dos ítems es **USD 7,75**, antes del IVA configurado. Cambia la cantidad, elimina un ítem y recarga para comprobar que el carrito se conserva en la misma sesión.
 
 ```powershell
+npm.cmd run env:check
 npm.cmd run lint
 npm.cmd run build
 npm.cmd run typecheck
@@ -127,6 +128,21 @@ Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir 
 La tienda pública conserva el catálogo, el constructor y el carrito. Para las ventas presenciales, consulta la [guía de caja, pagos simulados y facturas internas](docs/pos.md).
 
 [Captura de escritorio](docs/capturas/fase2-escritorio.webp) · [Captura móvil](docs/capturas/fase2-movil.webp)
+
+## Despliegue en Vercel
+
+La aplicación está preparada para Vercel + Turso Cloud + Vercel Blob. El build no ejecuta migraciones ni escribe en producción.
+
+- Configura las variables privadas por entorno: Turso, códigos de caja y, opcionalmente, Vercel Blob.
+- No uses `NEXT_PUBLIC_` para secretos.
+- Aplica migraciones manualmente contra staging.
+- Revisa la [guía de despliegue](docs/deployment.md) para variables, migraciones, Blob, seguridad, PWA, rendimiento y pruebas de humo.
+
+```powershell
+npm.cmd run env:check
+```
+
+La aplicación envía encabezados de seguridad, no expone el header de Next.js y aplica límites de intentos en login y registro de clientes.
 
 ## Identidad visual
 

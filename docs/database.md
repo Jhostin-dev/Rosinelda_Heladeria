@@ -86,6 +86,7 @@ La migración `006_customer_accounts.sql` agrega tres tablas aditivas:
 - `customer_accounts`: una fila por cuenta, con correo único `COLLATE NOCASE`, nombre visible, hash `scrypt` y fecha del último acceso. La cuenta se enlaza a `customers` y conserva `account_code` como código de membresía.
 - `customer_sessions`: token hash SHA-256, cliente, creación y vencimiento. La cookie HttpOnly contiene el token, nunca el identificador del cliente. El índice por cliente y vencimiento permite limpiar sesiones caducadas.
 - `customer_login_attempts`: correo e IP seudonimizados con SHA-256, resultado y fecha. El servicio bloquea temporalmente tras cinco fallos por correo o veinte por IP en quince minutos.
+- `customer_registration_attempts`: intentos de alta por correo e IP seudonimizados. La migración `009_registration_limits.sql` limita los registros por IP en una ventana de quince minutos.
 
 La fidelización reutiliza `loyalty_entries` y sus índices únicos. Una venta pagada inserta un solo `earn` de 1 sello. Un pago rechazado no llega a pedido pagado. La anulación inserta un `reverse` con el delta opuesto. El saldo disponible se lee de `loyalty_available_balances`.
 
@@ -124,13 +125,13 @@ npm.cmd run db:verify
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
 
-### Resultados con las migraciones 004 a 008
+### Resultados con las migraciones 004 a 009
 
-- Migraciones registradas `001` a `008` en la base de demostración.
-- 51 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente, canje de recompensas y checkout público.
+- Migraciones registradas `001` a `009` en la base de demostración.
+- 52 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente, canje de recompensas, checkout público y límites de registro.
 - `PRAGMA foreign_key_check` devolvió 0 violaciones.
 - El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos, existencias iniciales para Local 1 y Local 2 y la asignación de caja de demostración.
-- La verificación rechazó 22 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
+- La verificación rechazó 23 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, intento de registro duplicado, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
 
 ### Resultados de las tres primeras migraciones en Turso Cloud
 
