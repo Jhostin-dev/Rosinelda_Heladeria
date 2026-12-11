@@ -1,14 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
-import { loadEnvFile } from "node:process";
+import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
-
-for (const file of [".env.local", ".env"]) {
-  try {
-    loadEnvFile(file);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-}
 
 const mode = process.argv[2];
 if (!["migrate", "seed"].includes(mode)) throw new Error("Elige migrate o seed.");
