@@ -1,11 +1,24 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
+import "@fontsource-variable/open-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "La Rosinelda | Heladería en Ibarra",
-  description: "Descubre La Rosinelda, heladería de Ibarra, Ecuador, y conoce el Club Rosinelda.",
+  title: {
+    default: "La Rosinelda | Heladería en Ibarra, Ecuador",
+    template: "%s | La Rosinelda",
+  },
+  description:
+    "Descubre nuestros sabores, crea tu helado favorito en línea y conoce el Club Rosinelda en Ibarra, Ecuador.",
+  openGraph: {
+    title: "La Rosinelda | Heladería en Ibarra, Ecuador",
+    description:
+      "Descubre nuestros sabores, crea tu helado favorito y disfruta una experiencia llena de dulzura.",
+    locale: "es_EC",
+    type: "website",
+    siteName: "La Rosinelda",
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
