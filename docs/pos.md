@@ -30,6 +30,10 @@ Cada cobro se identifica por una clave idempotente y un resumen de la solicitud.
 
 El dashboard filtra ventas vigentes del día en hora de Ecuador continental. Las alertas iniciales se activan a 100 g o menos para gramos y a 5 unidades o menos para las demás unidades del seed.
 
+## Pedidos en línea
+
+La caja enlaza a `/caja/pedidos`, donde el personal autorizado confirma pedidos públicos, los pasa a preparación, los marca listos, los entrega o los cancela. La confirmación consume inventario de la sucursal y la cancelación lo restaura. Consulta la [guía de checkout](checkout.md).
+
 ## Canje de recompensas
 
 La caja incluye un panel para buscar solicitudes `REC-XXXXXXXX`. El cajero solo puede confirmar solicitudes de sucursales autorizadas. La confirmación descuenta la receta del inventario de la sucursal, consume los sellos una sola vez y no crea un pago ni una factura ficticia. Consulta la [guía de canje](redemption.md).

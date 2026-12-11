@@ -16,7 +16,7 @@ import { readCustomerRedemptions, readCustomerRewards } from "@/lib/loyalty/serv
 export const metadata: Metadata = { title: "Mis recompensas | La Rosinelda" };
 
 function entryLabel(entry: LoyaltyEntry) {
-  if (entry.kind === "earn") return "Compra válida";
+  if (entry.kind === "earn") return entry.invoice ? "Compra válida" : "Compra en línea";
   if (entry.kind === "redeem") return "Recompensa canjeada";
   return "Ajuste por anulación";
 }

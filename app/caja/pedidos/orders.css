@@ -1,0 +1,26 @@
+.pos-orders-page { min-height: 60vh; }
+.pos-orders-toolbar { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+.pos-order-list { list-style: none; padding: 0; margin: 1.25rem 0 0; display: grid; gap: .9rem; }
+.pos-order { display: grid; gap: .65rem; padding: 1.1rem 1.2rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--paper); }
+.pos-order.status-pending { border-color: color-mix(in srgb, var(--brand-yellow) 70%, var(--line)); background: var(--sun-surface); }
+.pos-order-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.pos-order-code { font-weight: 850; letter-spacing: .06em; font-size: 1.02rem; }
+.pos-order-top p:not(.pos-order-code) { color: var(--muted); font-size: .84rem; margin-top: .15rem; }
+.pos-order-items { color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.pos-order-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; color: var(--muted); font-size: .84rem; }
+.pos-order-meta span { display: inline-flex; align-items: center; gap: .3rem; }
+.pos-order-meta strong { margin-left: auto; color: var(--ink); font-size: 1.1rem; }
+.pos-order-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.pos-order-actions .button { min-height: 2.5rem; padding: .45rem .9rem; font-size: .83rem; }
+.pos-orders-page .status-badge { display: inline-flex; align-items: center; padding: .28rem .65rem; border-radius: 99px; font-size: .76rem; font-weight: 800; white-space: nowrap; background: var(--sand-surface); color: var(--brand-brown); }
+.pos-orders-page .status-badge.status-pending { background: var(--brand-yellow); color: var(--brand-brown); }
+.pos-orders-page .status-badge.status-confirmed,
+.pos-orders-page .status-badge.status-preparing,
+.pos-orders-page .status-badge.status-ready { background: var(--sky-surface); color: var(--brand-brown); }
+.pos-orders-page .status-badge.status-delivered { background: color-mix(in srgb, #1d6b3d 12%, var(--paper)); color: #1d6b3d; }
+.pos-orders-page .status-badge.status-cancelled { background: var(--action-surface); color: var(--action); }
+@media (max-width: 600px) {
+  .pos-order-top { flex-direction: column; }
+  .pos-order-meta strong { margin-left: 0; }
+  .pos-order-actions .button { flex: 1 1 auto; }
+}

@@ -454,3 +454,9 @@
   .redemption-form .button { width: 100%; }
   .redemption-pending { flex-direction: column; }
 }
+
+.public-order-items { color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.status-badge.status-confirmed,
+.status-badge.status-preparing,
+.status-badge.status-ready { background: var(--sky-surface); color: var(--brand-brown); }
+.status-badge.status-delivered { background: color-mix(in srgb, #1d6b3d 12%, var(--paper)); color: #1d6b3d; }

@@ -19,7 +19,7 @@ Completa `.env.local` con las variables de una base remota de Turso. Las mismas 
 | --- | --- |
 | `TURSO_DATABASE_URL` | URL de Turso Cloud, como `libsql://nombre-organizacion.turso.io`. |
 | `TURSO_AUTH_TOKEN` | Token de esa base, con permisos de escritura para el carrito y para los comandos de administración que se ejecuten con él. |
-| `CART_TAX_BPS` | IVA en puntos básicos. Por ejemplo, `1500` representa 15 %. El valor predeterminado es `0`. Configura el aplicable antes de usar importes reales. |
+| `CART_TAX_BPS` | Respaldo de IVA en puntos básicos para una base sin `tax_rates`. La tienda y la caja usan la tasa vigente de `tax_rates`; el seed configura 15 %. |
 
 Aplica las migraciones a cada entorno antes de habilitar la tienda. Ejecuta el seed únicamente contra la base de demostración.
 
@@ -90,11 +90,26 @@ Con el servidor activo y `POS_ADMIN_CODE` y `POS_CASHIER_CODE` configurados:
 npx.cmd playwright install chromium
 npm.cmd run test:customer -- --demo http://localhost:3000
 npm.cmd run test:redemption -- --demo http://localhost:3000
+npm.cmd run test:checkout -- --demo http://localhost:3000
 ```
 
 La prueba de clientes elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta por cajero, factura, inventario, historial, recompensas, anulación por administración, aislamiento entre clientes y vista móvil. La prueba de canje usa `recompensa.prueba@demo.rosinelda`, verifica solicitud, cancelación, aislamiento de sucursal, confirmación por cajero, idempotencia, doble canje, stock insuficiente y rollback. Consulta la [guía de cuentas y fidelización](docs/customers.md) y la [guía de canje](docs/redemption.md).
 
+## Checkout público y pedidos
+
+- `/checkout` reutiliza el carrito, vuelve a validar precios y recetas en el servidor y permite comprar como cliente registrado o invitado.
+- El cliente elige sucursal, retiro o entrega y pago simulado. Recibe un código `PED-XXXXXXXX`.
+- `/pedido/[code]` muestra el seguimiento por código.
+- `/caja/pedidos` permite a la caja confirmar, preparar, entregar o cancelar pedidos de sus sucursales autorizadas.
+- La creación del pedido no descuenta inventario; la confirmación en caja lo consume una sola vez. La cancelación de un pedido confirmado lo restaura.
+- Un pedido confirmado de un cliente registrado suma un sello; la cancelación lo revierte. Los invitados no acumulan sellos.
+- La migración `008_public_checkout.sql` agrega las tablas de pedidos, ítems, recetas, pagos simulados, movimientos y eventos. `010_public_order_loyalty.sql` integra la fidelización de pedidos en línea.
+
+La prueba de checkout recorre pedido registrado, invitado, precio recalculado, stock insuficiente, idempotencia, transiciones, aislamiento de sucursal, cancelación con restauración, panel de caja y móvil. Consulta la [guía de checkout](docs/checkout.md).
+
 [Mi cuenta en escritorio](docs/capturas/clientes-escritorio.webp) · [Mi cuenta en móvil](docs/capturas/clientes-movil.webp)
+
+[Checkout confirmado](docs/capturas/checkout-confirmacion.webp) · [Pedidos del cliente](docs/capturas/checkout-mis-pedidos.webp) · [Panel de caja](docs/capturas/checkout-pedidos-caja.webp) · [Seguimiento móvil](docs/capturas/checkout-seguimiento-movil.webp)
 
 [Canje en escritorio](docs/capturas/recompensas-cliente.webp) · [Canje en móvil](docs/capturas/recompensas-cliente-movil.webp) · [Confirmación en caja](docs/capturas/recompensas-caja.webp)
 
@@ -119,6 +134,7 @@ La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movim
 - `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
 - `lib/customers/` implementa cuentas, sesiones en Turso, contraseñas con scrypt, consultas de pedidos y fidelización. La caja resuelve el cliente por su código de membresía dentro de la transacción de venta.
 - `lib/loyalty/` gestiona solicitudes y confirmación de canjes. Las tablas de canje y la vista `loyalty_available_balances` mantienen separados los sellos disponibles de los canjeados.
+- `lib/public-orders/` registra pedidos públicos, reprecios del carrito, transiciones de estado y consumo/restauración de inventario. `/caja/pedidos` usa una sesión de personal y valida la sucursal.
 - `stock_movements.branch_id` y `branch_inventory_balances` permiten verificar existencias por sucursal para el canje. Las ventas de la caja heredada se atribuyen a Local 1; la atribución completa de ventas por sucursal queda para la fase B.
 - `components/brand-logo.tsx` presenta el SVG oficial de La Rosinelda. El recurso se reemplaza en `public/images/rosinelda-logo.svg`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.

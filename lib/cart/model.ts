@@ -1,5 +1,7 @@
 import { maxQuantity, maxToppings, type Selection } from "@/lib/builder/model";
 
+export const cartCookie = "rosinelda_cart";
+
 export type CartLine = {
   key: string;
   name: string;

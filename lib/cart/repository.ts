@@ -10,7 +10,7 @@ const maxLines = 100;
 
 export class CartConflict extends Error {}
 
-function taxBps() {
+function fallbackTaxBps() {
   const value = process.env.CART_TAX_BPS?.trim() || "0";
   if (!/^\d{1,5}$/.test(value) || Number(value) > 10_000) {
     throw new Error("CART_TAX_BPS debe ser un entero entre 0 y 10000.");
@@ -18,8 +18,20 @@ function taxBps() {
   return Number(value);
 }
 
+async function currentTaxBps(database: Client | null) {
+  if (!database) return fallbackTaxBps();
+  const now = new Date().toISOString();
+  const result = await database.execute({
+    sql: `SELECT rate_bps FROM tax_rates
+      WHERE effective_from <= ? AND (effective_until IS NULL OR effective_until > ?)
+      ORDER BY effective_from DESC LIMIT 1`,
+    args: [now, now],
+  });
+  return result.rows.length ? Number(result.rows[0].rate_bps) : fallbackTaxBps();
+}
+
 export async function getCart(database: Client | null, cartId?: string) {
-  const rate = taxBps();
+  const rate = await currentTaxBps(database);
   if (!database || !cartId) return cartTotals([], rate);
 
   const { rows } = await database.execute({
@@ -63,7 +75,7 @@ async function resolveLine(mutation: AddItem) {
 }
 
 export async function changeCart(database: Client, cartId: string, mutation: CartMutation) {
-  taxBps();
+  await currentTaxBps(database);
 
   if (mutation.action === "remove") {
     const result = await database.execute({
