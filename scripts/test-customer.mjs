@@ -193,9 +193,11 @@ try {
   assert(initialStock["demo-vaso"] >= 1 && initialStock["demo-vainilla"] >= 80);
   await posPage.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();
   await posPage.getByLabel("Cliente", { exact: true }).selectOption("member");
-  await posPage.getByLabel("Código de membresía").fill(membershipCode);
+  await posPage.getByLabel("Buscar por").selectOption("identity");
+  await posPage.getByLabel("Cédula", { exact: true }).fill(syntheticNumber);
   await posPage.getByRole("button", { name: "Consultar" }).click();
   await posPage.locator(".pos-member-info").getByText(testName, { exact: true }).waitFor();
+  await posPage.getByRole("checkbox", { name: "Confirmé la membresía con el cliente" }).check();
   await posPage.getByLabel("Efectivo recibido en USD").fill("10");
   const completed = posPage.waitForResponse((response) => response.url().endsWith("/api/caja")
     && response.request().method() === "POST" && response.request().postDataJSON()?.action === "checkout");
