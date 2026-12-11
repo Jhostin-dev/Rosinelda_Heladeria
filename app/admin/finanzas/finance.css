@@ -14,6 +14,7 @@
 .finance-kpis .finance-result { background: var(--brand-brown); color: var(--brand-white); }
 .finance-kpis .finance-result .eyebrow, .finance-kpis .finance-result span { color: color-mix(in srgb, var(--brand-white) 82%, transparent); }
 .finance-kpis .finance-result strong { color: var(--brand-yellow); }
+.finance-dashboard h2 svg { display: inline-block; vertical-align: -0.18em; margin-right: .35rem; }
 .finance-payments, .finance-section { margin-top: clamp(2rem, 5vw, 3rem); }
 .finance-payment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem; }
 .finance-payment-grid > div { display: grid; grid-template-columns: auto 1fr; gap: .2rem .55rem; align-items: center; padding: .9rem 1rem; border: 1px solid var(--line); border-radius: .85rem; background: var(--paper); }

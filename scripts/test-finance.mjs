@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
@@ -15,8 +17,12 @@ assert(db, "Configura Turso Cloud antes de ejecutar la prueba.");
 
 const local2 = "demo-local-2";
 const emptyBranch = "demo-local-empty-finance";
+const screenshots = process.env.FINANCE_SCREENSHOTS_DIR;
 const query = async (sql, args = []) => (await db.execute({ sql, args })).rows;
 const slots = (count) => new Array(count).fill("?").join(",");
+const local2Stock = async () => Object.fromEntries((await query(`SELECT ingredient_id,available_quantity
+  FROM branch_inventory_balances WHERE branch_id=? AND ingredient_id IN ('demo-vaso','demo-vainilla','demo-salsa')
+  ORDER BY ingredient_id`, [local2])).map((row) => [row.ingredient_id, row.available_quantity]));
 const today = String((await query("SELECT date('now','-5 hours') AS day"))[0].day);
 const shiftKeys = [randomUUID()];
 const saleKeys = new Set();
@@ -27,6 +33,9 @@ let cashier;
 let shiftId = null;
 let invoiceId = null;
 let expenseId = null;
+let publicOrderId = null;
+let publicTotal = 0;
+let publicTax = 0;
 let step = "preparación";
 
 async function json(context, path, status, data) {
@@ -47,6 +56,12 @@ function branch(reportData, id) {
 
 function delta(after, before, key) {
   return after[key] - before[key];
+}
+
+async function screen(page, file) {
+  if (!screenshots) return;
+  await mkdir(screenshots, { recursive: true });
+  await page.screenshot({ path: join(screenshots, file), fullPage: true, animations: "disabled" });
 }
 
 async function cleanup() {
@@ -81,6 +96,10 @@ async function cleanup() {
       const list = slots(expenseIds.length);
       await tx.execute({ sql: `DELETE FROM expense_audit_events WHERE expense_id IN (${list})`, args: expenseIds });
       await tx.execute({ sql: `DELETE FROM expenses WHERE id IN (${list})`, args: expenseIds });
+    }
+    if (publicOrderId) {
+      await tx.execute({ sql: "DELETE FROM public_order_payments WHERE order_id=?", args: [publicOrderId] });
+      await tx.execute({ sql: "DELETE FROM public_orders WHERE id=?", args: [publicOrderId] });
     }
     await tx.commit();
   } catch (error) {
@@ -122,25 +141,6 @@ try {
   assert.equal(replay.shift.id, shiftId);
   assert.equal((await query("SELECT COUNT(*) AS count FROM cash_shifts WHERE open_key=?", [shiftKeys[0]]))[0].count, 1);
 
-  step = "interfaz administrativa y turno en Local 2";
-  const financePage = await admin.newPage();
-  financePage.setDefaultTimeout(12000);
-  await financePage.goto("/admin/finanzas");
-  await financePage.getByRole("heading", { name: "Dashboard financiero", exact: true }).waitFor();
-  await financePage.getByRole("heading", { name: /Comparación por sucursal/ }).waitFor();
-  await financePage.getByRole("heading", { name: /Gastos auditados/ }).waitFor();
-  await financePage.setViewportSize({ width: 390, height: 844 });
-  assert(await financePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await financePage.goto("/caja/turno");
-  await financePage.getByRole("heading", { name: "Turno de caja", exact: true }).waitFor();
-  await financePage.getByText("Turno abierto", { exact: true }).waitFor();
-  assert(await financePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const forbidden = await cashier.newPage();
-  await forbidden.goto("/admin/finanzas");
-  await forbidden.waitForURL(/\/caja$/);
-  await forbidden.close();
-  await financePage.close();
-
   step = "venta en efectivo atribuida a Local 2 y a su turno";
   const view = await json(admin, "/api/caja?branchId=" + local2, 200);
   assert.equal(view.branchId, local2);
@@ -149,6 +149,7 @@ try {
   const discount = 50;
   const baseAmount = product.price - discount;
   const expectedTotal = baseAmount + Math.floor((baseAmount * view.taxBps + 5000) / 10000);
+  const stockBefore = await local2Stock();
   const saleKey = randomUUID();
   saleKeys.add(saleKey);
   const sale = await json(admin, "/api/caja", 200, {
@@ -163,6 +164,10 @@ try {
   assert.equal(savedSale.branch_id, local2);
   assert.equal(savedSale.shift_id, shiftId);
   assert.equal(savedSale.status, "paid");
+  const stockAfterSale = await local2Stock();
+  assert.equal(stockAfterSale["demo-vaso"], stockBefore["demo-vaso"] - 1);
+  assert.equal(stockAfterSale["demo-vainilla"], stockBefore["demo-vainilla"] - 80);
+  assert.equal(stockAfterSale["demo-salsa"], stockBefore["demo-salsa"] - 12);
   const invoice = (await json(admin, "/api/caja?factura=" + invoiceId, 200)).invoice;
   assert.equal(invoice.branchId, local2);
   assert.equal(invoice.total, expectedTotal);
@@ -199,25 +204,48 @@ try {
     action: "void", id: concurrentExpense.id, key: randomUUID(), reason: "Cierre de prueba concurrente",
   });
 
-  step = "dashboard con ventas, IVA, descuentos, gastos y turno";
+  step = "pedido público sin duplicar ingresos de caja";
+  publicOrderId = "finance-public-" + randomUUID();
+  const publicOrderKey = randomUUID();
+  const publicCode = "PED-FIN-" + randomUUID().slice(0, 8).toUpperCase();
+  const publicSubtotal = 500;
+  publicTax = Math.floor((publicSubtotal * view.taxBps + 5000) / 10000);
+  publicTotal = publicSubtotal + publicTax;
+  await db.execute({
+    sql: `INSERT INTO public_orders(id,order_key,code,guest_name,branch_id,fulfillment,status,payment_method,payment_status,
+      tax_bps,subtotal_cents,tax_cents,total_cents,inventory_state)
+      VALUES (?,?,?,?,?,'pickup','confirmed','cash','pending',?,?,?,?,'none')`,
+    args: [publicOrderId, publicOrderKey, publicCode, "Invitado Finanzas", local2, view.taxBps, publicSubtotal, publicTax, publicTotal],
+  });
+  await db.execute({
+    sql: "INSERT INTO public_order_payments(order_id,amount_cents,method,status) VALUES (?,?,'cash','pending')",
+    args: [publicOrderId, publicTotal],
+  });
+  const [posDuplicate] = await query("SELECT COUNT(*) AS count FROM orders WHERE checkout_key=? OR id=?", [publicOrderKey, publicOrderId]);
+  assert.equal(posDuplicate.count, 0, "El pedido público no debe crear una venta de caja paralela.");
+
+  step = "dashboard con ventas, IVA, descuentos, gastos, pedido público y turno";
   const afterSale = await report(admin);
   const afterBranch = branch(afterSale, local2);
   const initialBranch = branch(initial, local2);
   assert.equal(delta(afterBranch, initialBranch, "paidCount"), 1);
-  assert.equal(delta(afterBranch, initialBranch, "net"), expectedTotal);
+  assert.equal(delta(afterBranch, initialBranch, "onlineCount"), 1);
+  assert.equal(delta(afterBranch, initialBranch, "net"), expectedTotal + publicTotal);
   assert.equal(delta(afterBranch, initialBranch, "paidTax"), invoice.tax);
+  assert.equal(delta(afterBranch, initialBranch, "onlineTax"), publicTax);
   assert.equal(delta(afterBranch, initialBranch, "paidDiscount"), discount);
   assert.equal(delta(afterBranch, initialBranch, "expenses"), 1000);
-  assert.equal(delta(afterBranch, initialBranch, "operatingResult"), expectedTotal - invoice.tax - 1000);
-  assert.equal(delta(afterSale.totals, initial.totals, "net"), expectedTotal);
-  assert.equal(delta(afterSale.totals.payments, initial.totals.payments, "cash"), expectedTotal);
+  assert.equal(delta(afterBranch, initialBranch, "operatingResult"), expectedTotal - invoice.tax - 1000 + publicTotal - publicTax);
+  assert.equal(delta(afterSale.totals, initial.totals, "net"), expectedTotal + publicTotal);
+  assert.equal(delta(afterSale.totals, initial.totals, "onlineCount"), 1);
+  assert.equal(delta(afterSale.totals.payments, initial.totals.payments, "cash"), expectedTotal + publicTotal);
   const day = afterSale.daily.find((item) => item.period === today && item.id === local2);
   assert(day, "El dashboard debe incluir el día y la sucursal.");
-  assert.equal(day.net - (initial.daily.find((item) => item.period === today && item.id === local2)?.net ?? 0), expectedTotal);
+  assert.equal(day.net - (initial.daily.find((item) => item.period === today && item.id === local2)?.net ?? 0), expectedTotal + publicTotal);
   const monthKey = today.slice(0, 7);
   const month = afterSale.monthly.find((item) => item.period === monthKey && item.id === local2);
   assert(month, "El dashboard debe incluir el mes y la sucursal.");
-  assert.equal(month.net - (initial.monthly.find((item) => item.period === monthKey && item.id === local2)?.net ?? 0), expectedTotal);
+  assert.equal(month.net - (initial.monthly.find((item) => item.period === monthKey && item.id === local2)?.net ?? 0), expectedTotal + publicTotal);
   const shiftView = afterSale.shifts.find((item) => item.id === shiftId);
   assert.equal(shiftView.status, "open");
   assert.equal(afterSale.expenses.some((item) => item.id === expenseId), true);
@@ -235,7 +263,31 @@ try {
   assert.equal((await pdf.body()).subarray(0, 4).toString(), "%PDF");
   await json(cashier, "/api/finanzas/export?format=csv", 403);
 
+  step = "interfaz administrativa y turno en Local 2";
+  const financePage = await admin.newPage();
+  financePage.setDefaultTimeout(12000);
+  await financePage.setViewportSize({ width: 1440, height: 1000 });
+  await financePage.goto("/admin/finanzas");
+  await financePage.getByRole("heading", { name: "Dashboard financiero", exact: true }).waitFor();
+  await financePage.getByRole("heading", { name: /Comparación por sucursal/ }).waitFor();
+  await financePage.getByRole("heading", { name: /Gastos auditados/ }).waitFor();
+  await screen(financePage, "finanzas-escritorio.png");
+  await financePage.setViewportSize({ width: 390, height: 844 });
+  assert(await financePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await screen(financePage, "finanzas-movil.png");
+  await financePage.goto("/caja/turno");
+  await financePage.getByRole("heading", { name: "Turno de caja", exact: true }).waitFor();
+  await financePage.getByText("Turno abierto", { exact: true }).waitFor();
+  assert(await financePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await screen(financePage, "turno-caja-movil.png");
+  const forbidden = await cashier.newPage();
+  await forbidden.goto("/admin/finanzas");
+  await forbidden.waitForURL(/\/caja$/);
+  await forbidden.close();
+  await financePage.close();
+
   step = "cierre de turno con efectivo esperado y diferencia";
+  // El pedido público en efectivo se reporta una sola vez, pero no pertenece al turno de caja.
   const expectedCash = 10000 + expectedTotal - 1000;
   const closeKey = randomUUID();
   const closed = await json(admin, "/api/caja/turno", 200, {
@@ -254,8 +306,16 @@ try {
   const closedReport = await report(admin);
   assert.equal(closedReport.shifts.find((item) => item.id === shiftId).difference, 0);
 
+  await db.execute({ sql: "DELETE FROM public_order_payments WHERE order_id=?", args: [publicOrderId] });
+  await db.execute({ sql: "DELETE FROM public_orders WHERE id=?", args: [publicOrderId] });
+  publicOrderId = null;
+  const afterPublicRemoval = await report(admin);
+  assert.equal(delta(branch(afterPublicRemoval, local2), initialBranch, "net"), expectedTotal);
+  assert.equal(delta(branch(afterPublicRemoval, local2), initialBranch, "onlineCount"), 0);
+
   step = "anulación de venta y gasto con auditoría";
   await json(admin, "/api/caja", 200, { action: "void", invoiceId, key: randomUUID(), reason: "Anulación de prueba financiera" });
+  assert.deepEqual(await local2Stock(), stockBefore);
   const afterVoid = await report(admin);
   const voidBranch = branch(afterVoid, local2);
   assert.equal(delta(voidBranch, initialBranch, "net"), 0);

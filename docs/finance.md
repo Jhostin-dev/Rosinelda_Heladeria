@@ -20,6 +20,16 @@ Todas las rutas usan la sesión de caja existente (`rosinelda_pos`). La administ
 - El reporte no consulta una sucursal enviada por el navegador sin autorización.
 - Las ventas de caja usan `orders.branch_id`; los pedidos en línea usan `public_orders.branch_id`.
 
+## Duplicación y datos históricos
+
+- Los pedidos públicos viven en `public_orders` y `public_order_payments`; la caja usa `orders` y `payments`. Confirmar un pedido público no crea una venta de caja paralela. El reporte suma cada pedido público una sola vez y usa su pago únicamente para el desglose por forma de pago.
+- Un pedido público en efectivo se incluye en las ventas netas cuando su estado es válido, pero **no** entra en el efectivo esperado de un turno: el turno solo suma pagos de caja. Si ese efectivo se cobra en mostrador, debe registrarse por el flujo de caja o conciliarse manualmente; el sistema no crea un pago doble.
+- Las ventas de caja anteriores a `011_branch_sales.sql` no tienen una sucursal histórica verificable. La migración las asigna a Local 1. No es posible reconstruir si pertenecieron a Local 2.
+- Los movimientos de inventario anteriores a `007_loyalty_redemption.sql` pueden no tener `branch_id`; siguen en el saldo global, pero no en `branch_inventory_balances`. El histórico por sucursal anterior a esa migración puede no cuadrar.
+- No existen turnos históricos. `expected_cash_cents` solo se calcula para turnos abiertos después de `012_shifts_expenses.sql`.
+- Las facturas anuladas se muestran por separado y conservan su número y auditoría. No se reinterpretan como ingresos vigentes.
+- Las fechas se agrupan con la zona de Ecuador continental (`-5 horas`). No son periodos fiscales ni una declaración al SRI.
+
 ## Qué suma el reporte
 
 - **Ventas de caja pagadas:** `orders.status='paid'`.
@@ -89,6 +99,8 @@ La prueba comprueba:
 - aislamiento de una sucursal inexistente;
 - apertura idempotente del turno en Local 2;
 - venta en efectivo con descuento, atribuida a Local 2 y al turno;
+- descuento y restauración del inventario de Local 2 al anular la venta;
+- pedido público reportado una sola vez, sin venta de caja paralela ni efectivo de turno;
 - gasto en efectivo idempotente y auditado;
 - totales, IVA, descuentos, gastos, resultado y efectivo esperado;
 - exportación CSV y PDF;
@@ -97,4 +109,13 @@ La prueba comprueba:
 - interfaz administrativa en escritorio y móvil;
 - redirección del cajero fuera de `/admin/finanzas`.
 
-La prueba elimina únicamente sus propios turnos, gastos y eventos al finalizar. Las facturas anuladas de prueba se conservan como historial, igual que en las pruebas existentes de caja.
+La prueba elimina únicamente sus propios turnos, gastos, pedido público y eventos al finalizar. Las facturas anuladas de prueba se conservan como historial, igual que en las pruebas existentes de caja.
+
+Para generar las capturas reproducibles:
+
+```powershell
+$env:FINANCE_SCREENSHOTS_DIR="docs\capturas"
+npm.cmd run test:finance -- --demo http://localhost:3000
+```
+
+[Reporte en escritorio](capturas/finanzas-escritorio.png) · [Reporte en móvil](capturas/finanzas-movil.png) · [Turno de caja en móvil](capturas/turno-caja-movil.png)

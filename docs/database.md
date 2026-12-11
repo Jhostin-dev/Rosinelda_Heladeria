@@ -125,7 +125,7 @@ La migración `010_public_order_loyalty.sql` agrega `public_order_loyalty_entrie
 
 ## Sucursales, turnos y finanzas
 
-La migración `011_branch_sales.sql` agrega `orders.branch_id` con índice por sucursal. Las ventas existentes se asignan a Local 1, la única sucursal que operaba la caja antes de esta fase. El servicio de caja valida la sucursal con `canUseBranch`, guarda la atribución en el pedido y descuenta inventario de `branch_inventory_balances`.
+La migración `011_branch_sales.sql` agrega `orders.branch_id` con índice por sucursal. Las ventas existentes se asignan a Local 1, la única sucursal que operaba la caja antes de esta fase; esa atribución histórica es una aproximación y no permite reconstruir ventas de Local 2. El servicio de caja valida la sucursal con `canUseBranch`, guarda la atribución en el pedido y descuenta inventario de `branch_inventory_balances`. Los pedidos públicos mantienen su propia tabla y no generan una venta de caja paralela.
 
 La migración `012_shifts_expenses.sql` agrega:
 

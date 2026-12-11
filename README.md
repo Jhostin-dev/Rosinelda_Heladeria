@@ -128,7 +128,9 @@ La prueba de checkout recorre pedido registrado, invitado, precio recalculado, s
 npm.cmd run test:finance -- --demo http://localhost:3000
 ```
 
-La prueba de finanzas verifica permisos, aislamiento por sucursal, apertura y cierre de turno, venta en Local 2, gasto en efectivo, efectivo esperado, diferencia, anulaciones auditadas, exportación CSV/PDF y la interfaz administrativa. Consulta la [guía financiera](docs/finance.md).
+La prueba de finanzas verifica permisos, aislamiento por sucursal, apertura y cierre de turno, venta en Local 2, gasto en efectivo, efectivo esperado, diferencia, anulaciones auditadas, exportación CSV/PDF, ausencia de duplicación con pedidos públicos y la interfaz administrativa. Consulta la [guía financiera](docs/finance.md).
+
+[Reporte en escritorio](docs/capturas/finanzas-escritorio.png) · [Reporte en móvil](docs/capturas/finanzas-movil.png) · [Turno de caja en móvil](docs/capturas/turno-caja-movil.png)
 
 ## Prueba visual del constructor
 
