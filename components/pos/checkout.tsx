@@ -184,17 +184,17 @@ export function PosCheckout() {
             discount: amount.discount, expectedTotal: amount.total, customer, payment });
         }}>
           <fieldset className="pos-fields" disabled={busy || Boolean(unconfirmed)}>
-            <label>Cliente<select value={customer} onChange={(event) => setCustomer(event.target.value as "final" | "demo")}>
+            <label>Cliente<select aria-label="Cliente" value={customer} onChange={(event) => setCustomer(event.target.value as "final" | "demo")}>
               <option value="final">Consumidor final</option><option value="demo">Cliente ficticio</option>
             </select></label>
             <label>Descuento en USD<input inputMode="decimal" value={discount} onChange={(event) => setDiscount(event.target.value)} /></label>
             {!validDiscount && <p className="pos-error">El descuento debe estar entre cero y el subtotal.</p>}
-            <label>Forma de pago<select value={method} onChange={(event) => setMethod(event.target.value as Method)}>
+            <label>Forma de pago<select aria-label="Forma de pago" value={method} onChange={(event) => setMethod(event.target.value as Method)}>
               {Object.entries(paymentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select></label>
             {method === "cash" && <label>Efectivo recibido en USD<input inputMode="decimal" value={tendered}
               onChange={(event) => setTendered(event.target.value)} /></label>}
-            {method === "card" && <label>Resultado de prueba<select value={scenario} onChange={(event) => setScenario(event.target.value as "approve" | "decline")}>
+            {method === "card" && <label>Resultado de prueba<select aria-label="Resultado de prueba" value={scenario} onChange={(event) => setScenario(event.target.value as "approve" | "decline")}>
               <option value="approve">Aprobar tarjeta</option><option value="decline">Rechazar tarjeta</option>
             </select></label>}
             {method === "transfer" && <label>Referencia de transferencia<input value={reference} maxLength={32} placeholder="REF-0001"
