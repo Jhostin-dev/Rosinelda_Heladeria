@@ -1,0 +1,27 @@
+.tracking-page { min-height: 60vh; }
+.tracking-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.5rem; }
+.tracking-header h1 { font: 800 clamp(2rem, 5vw, 3.6rem)/1.02 var(--display); letter-spacing: -.03em; margin-block: .4rem .3rem; }
+.tracking-header p:not(.eyebrow) { color: var(--muted); }
+.tracking-alert { margin-bottom: 1rem; padding: .85rem 1rem; border-radius: .8rem; background: var(--action-surface); color: var(--action); font-weight: 650; }
+.tracking-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(18rem, .8fr); gap: 1.25rem; align-items: start; }
+.tracking-details { display: grid; gap: .1rem; margin: 0; }
+.tracking-details > div { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px dashed var(--line); }
+.tracking-details dt { display: flex; align-items: center; gap: .3rem; color: var(--muted); font-size: .86rem; }
+.tracking-details dd { margin: 0; text-align: right; font-weight: 700; font-size: .9rem; }
+.tracking-events-title { display: flex; align-items: center; gap: .4rem; font: 750 1.05rem/1.2 var(--display); margin-top: 1.2rem; }
+.tracking-events { list-style: none; padding: 0; margin: .7rem 0 0; display: grid; gap: .1rem; }
+.tracking-events li { display: flex; gap: .6rem; padding: .55rem 0; border-bottom: 1px dashed var(--line); }
+.tracking-events li:last-child { border-bottom: 0; }
+.tracking-dot { display: grid; place-items: center; flex: none; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--sky-surface); color: var(--brand-brown); }
+.tracking-events strong { font-size: .88rem; }
+.tracking-events p { margin-top: .1rem; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.tracking-grid .button-row { margin-top: 1rem; }
+@media (max-width: 820px) { .tracking-grid { grid-template-columns: 1fr; } .tracking-header { flex-direction: column; } }
+
+.tracking-page .status-badge { display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: 99px; font-size: .78rem; font-weight: 800; white-space: nowrap; background: var(--sand-surface); color: var(--brand-brown); }
+.tracking-page .status-badge.status-pending { background: var(--sun-surface); color: var(--brand-brown); }
+.tracking-page .status-badge.status-confirmed,
+.tracking-page .status-badge.status-preparing,
+.tracking-page .status-badge.status-ready { background: var(--sky-surface); color: var(--brand-brown); }
+.tracking-page .status-badge.status-delivered { background: color-mix(in srgb, #1d6b3d 12%, var(--paper)); color: #1d6b3d; }
+.tracking-page .status-badge.status-cancelled { background: var(--action-surface); color: var(--action); }

@@ -164,6 +164,7 @@ export function PosCheckout() {
     <div className="pos-toolbar">
       <span>{view.role === "admin" ? "Administración" : "Cajero"} · Pagos de demostración</span>
       <div>
+        <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos en línea</Link></Button>
         <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(); }} disabled={busy}>
           <RefreshCw size={16} aria-hidden /> Actualizar
         </Button>

@@ -95,6 +95,7 @@ export function CartView() {
           <div className="summary-row"><dt>IVA ({cart.taxBps / 100} %)</dt><dd>{formatPrice(cart.tax)}</dd></div>
           <div className="summary-row summary-total"><dt>Total</dt><dd>{formatPrice(cart.total)}</dd></div>
         </dl>
+        <Button asChild><Link href="/checkout">Continuar al checkout</Link></Button>
       </section>
     </div>}
   </>;
