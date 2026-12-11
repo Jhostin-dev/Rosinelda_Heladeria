@@ -64,3 +64,18 @@ SELECT 'demo-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'd
 FROM ingredients
 WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-chispas', 'demo-salsa')
 ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO staff_users(id, auth_subject, role) VALUES
+  ('demo-pos-admin', 'demo:pos:admin', 'admin'),
+  ('demo-pos-cashier', 'demo:pos:cashier', 'cashier')
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO invoice_series(code) VALUES ('DEMO') ON CONFLICT(code) DO NOTHING;
+
+INSERT INTO tax_rates(id, name, rate_bps, effective_from)
+SELECT 'demo-pos-iva', 'IVA de demostración', 1500, '2026-01-01T00:00:00Z'
+WHERE NOT EXISTS (SELECT 1 FROM tax_rates)
+ON CONFLICT(id) DO NOTHING;
+
+INSERT INTO customers(id, account_code) VALUES ('demo-pos-cliente', 'DEMO-CLIENTE')
+ON CONFLICT(id) DO NOTHING;
