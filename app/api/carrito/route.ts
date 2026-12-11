@@ -1,13 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { parseCartMutation } from "@/lib/cart/model";
+import { cartCookie, parseCartMutation } from "@/lib/cart/model";
 import { CartConflict, changeCart, getCart } from "@/lib/cart/repository";
 import { getDatabase } from "@/lib/db/client";
 
-const cookieName = "rosinelda_cart";
-
 function cartId(request: NextRequest) {
-  const value = request.cookies.get(cookieName)?.value;
+  const value = request.cookies.get(cartCookie)?.value;
   return value && /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/.test(value) ? value : undefined;
 }
 
@@ -55,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     const id = currentId ?? randomUUID();
     const response = respond(await changeCart(database, id, mutation));
-    if (!currentId) response.cookies.set(cookieName, id, {
+    if (!currentId) response.cookies.set(cartCookie, id, {
       httpOnly: true, sameSite: "lax", secure: request.nextUrl.protocol === "https:" || process.env.VERCEL === "1",
       path: "/", maxAge: 60 * 60 * 24 * 30,
     });
