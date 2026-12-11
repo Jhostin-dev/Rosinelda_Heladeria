@@ -12,7 +12,8 @@
     "db:seed": "node scripts/database.mjs seed",
     "test:integration": "node scripts/test-turso.mjs",
     "test": "tsx --test tests/*.test.ts",
-    "db:verify": "node scripts/verify-schema.mjs"
+    "db:verify": "node scripts/verify-schema.mjs",
+    "test:pos": "node scripts/test-pos.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -36,6 +37,7 @@
     "@types/react-dom": "^19.0.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.5.1",
+    "playwright": "^1.66.0",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.23.15",
     "typescript": "^5.9.0"
