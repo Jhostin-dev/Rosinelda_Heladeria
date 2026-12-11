@@ -51,10 +51,9 @@ async function resolveLine(mutation: AddItem) {
   const selected = selectedOptions(options, mutation);
   if (!selected) throw new CartConflict("Alguna opción dejó de estar disponible. Actualiza el constructor.");
 
-  const byId = new Map(options.map((option) => [option.id, option.recipeId]));
   return {
     productId: null,
-    configuration: JSON.stringify(selected.map((option) => ({ id: option.id, kind: option.kind, recipeId: byId.get(option.id) })).sort((a, b) => a.id.localeCompare(b.id))),
+    configuration: JSON.stringify(selected.map((option) => ({ id: option.id, kind: option.kind, recipeId: option.recipeId })).sort((a, b) => a.id.localeCompare(b.id))),
     name: "Helado personalizado",
     description: selected.map((option) => option.name).join(" · "),
     price: optionTotal(selected),

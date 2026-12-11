@@ -13,7 +13,7 @@ export type BuilderOption = {
 
 export type Selection = { presentation: string; flavor: string; toppings: string[] };
 
-export function selectedOptions(options: readonly BuilderOption[], selection: Selection) {
+export function selectedOptions<T extends BuilderOption>(options: readonly T[], selection: Selection) {
   const presentation = options.find((option) => option.kind === "presentation" && option.id === selection.presentation);
   const flavor = options.find((option) => option.kind === "flavor" && option.id === selection.flavor);
   const toppingIds = new Set(selection.toppings);
