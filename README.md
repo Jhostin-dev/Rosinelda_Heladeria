@@ -24,6 +24,7 @@ Aplica las migraciones a cada entorno antes de habilitar la tienda. Ejecuta el s
 ```powershell
 npm.cmd run db:migrate
 npm.cmd run db:seed -- --demo
+npm.cmd run db:verify
 npm.cmd run dev
 ```
 
@@ -52,6 +53,8 @@ Para la prueba de integración, deja el servidor activo en otra terminal y verif
 - `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
 - `components/brand-logo.tsx` centraliza la versión horizontal del logo. El recurso se reemplaza en `public/images/rosinelda-marca.webp`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
+
+Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir las migraciones, ver los resultados de Turso y revisar el diseño de las transacciones de venta.
 
 La disponibilidad de esta fase se basa en la publicación de productos, opciones y recetas. Quedan pendientes las reservas de inventario, la conversión del carrito a pedido, el pago y la facturación.
 

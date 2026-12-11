@@ -1,0 +1,83 @@
+# Esquema de Rosinelda Smart
+
+El almacenamiento es Turso Cloud. La aplicación y los scripts administrativos leen las credenciales únicamente del entorno del servidor. La configuración sigue los requisitos del reto entregados en el proyecto. La [convocatoria pública de VibeThon 2026](https://utn-web-ieeesb.vercel.app/eventos) no publica el detalle técnico del reto.
+
+## Mapa de relaciones
+
+```mermaid
+erDiagram
+  CATEGORIES ||--o{ PRODUCTS : agrupa
+  PRODUCTS ||--o| PRODUCT_IMAGES : portada
+  PRODUCTS ||--o{ PRODUCT_GALLERY_IMAGES : galeria
+  PRODUCTS ||--o{ PRODUCT_PRICE_HISTORY : historial
+  PRODUCTS o|--o| RECIPES : receta_base
+  RECIPES ||--o{ BUILDER_OPTIONS : define
+  RECIPES ||--o{ RECIPE_ITEMS : compone
+  INGREDIENTS ||--o{ RECIPE_ITEMS : ingrediente
+  INGREDIENTS ||--o{ STOCK_MOVEMENTS : movimiento
+  CARTS ||--o{ CART_ITEMS : contiene
+  PRODUCTS o|--o{ CART_ITEMS : producto
+  CARTS o|--o| ORDERS : convierte
+  CUSTOMERS o|--o{ ORDERS : cliente
+  STAFF_USERS ||--o{ ORDERS : registra
+  TAX_RATES ||--o{ ORDERS : tasa_aplicada
+  ORDERS ||--o{ ORDER_ITEMS : contiene
+  PRODUCTS o|--o{ ORDER_ITEMS : producto
+  ORDER_ITEMS ||--o{ ORDER_ITEM_RECIPES : conserva
+  RECIPES ||--o{ ORDER_ITEM_RECIPES : referencia
+  ORDERS ||--o{ PAYMENT_ATTEMPTS : intenta
+  PAYMENT_ATTEMPTS ||--o| PAYMENTS : confirma
+  PAYMENTS ||--o| INVOICES : factura
+  INVOICE_SERIES ||--o{ INVOICES : numera
+  INVOICES ||--o| INVOICE_VOIDS : anula
+  STAFF_USERS ||--o{ INVOICE_VOIDS : autoriza
+  PROMOTIONS ||--o{ PROMOTION_PRODUCTS : alcance
+  PRODUCTS ||--o{ PROMOTION_PRODUCTS : producto
+  PROMOTIONS ||--o{ ORDER_PROMOTIONS : aplica
+  ORDERS ||--o{ ORDER_PROMOTIONS : descuento
+  PRODUCTS ||--o{ LOYALTY_REWARDS : recompensa
+  CUSTOMERS ||--o{ LOYALTY_ENTRIES : titular
+  ORDERS ||--o{ LOYALTY_ENTRIES : origen
+  LOYALTY_REWARDS o|--o{ LOYALTY_ENTRIES : canje
+  LOYALTY_ENTRIES o|--o| LOYALTY_ENTRIES : revierte
+  ORDERS ||--o{ ORDER_STOCK_MOVEMENTS : cambia
+  INGREDIENTS ||--o{ ORDER_STOCK_MOVEMENTS : ingrediente
+  STOCK_MOVEMENTS ||--o| ORDER_STOCK_MOVEMENTS : enlaza
+  ORDERS ||--o{ ORDER_AUDIT_EVENTS : registra
+  STAFF_USERS ||--o{ ORDER_AUDIT_EVENTS : actor
+```
+
+`inventory_balances` suma cantidades por ingrediente en su unidad base. `loyalty_balances` suma los puntos ganados, canjeados y revertidos por cuenta. `schema_migrations` registra cada archivo aplicado. Las presentaciones, sabores y toppings se distinguen por `builder_options.kind`. El catálogo existente sirve el precio activo desde `products.price_cents`, y `product_price_history` conserva su vigencia. Las imágenes de portada y galería guardan URL, texto alternativo y dimensiones.
+
+## Transacciones de ventas
+
+El esquema protege unicidad y referencias. El futuro servicio de caja debe ejecutar las siguientes operaciones en una transacción de escritura de Turso por caso de uso. El flujo todavía no está conectado a un endpoint de venta.
+
+1. **Crear pedido.** Validar el rol activo de cajero o administrador. Buscar primero `checkout_key` para hacer el reintento idempotente. Recalcular desde el catálogo los precios, los descuentos aplicables, el IVA vigente y las recetas. Guardar la copia del detalle y referencias de recetas. Comprobar que el subtotal coincide con sus líneas y que el descuento coincide con las promociones aplicadas.
+2. **Confirmar pago simulado.** Leer el pedido dentro de la transacción y comprobar que sigue pendiente. Un intento rechazado registra su propia clave sin modificar inventario ni facturación. Para uno aprobado, comprobar existencias y saldo de puntos dentro de la misma transacción antes de insertar los movimientos. Insertar intento y pago, registrar consumos por ingrediente, acreditar o canjear puntos, actualizar el pedido a pagado y registrar auditoría. Guardar únicamente método y resultado simulados. Los códigos de cliente y las referencias de autenticación del personal son identificadores opacos.
+3. **Asignar factura.** En la misma transacción que confirma la venta, actualizar la fila de la serie con `UPDATE invoice_series SET next_number = next_number + 1 WHERE code = ? RETURNING next_number - 1 AS number` e insertar la factura. Si falla cualquier paso, revertir también la asignación. Usar la factura ya emitida cuando se repita una venta completada. El esquema impide repetir número por serie y emitir una segunda factura para el mismo pedido.
+4. **Anular.** Validar el administrador y la clave idempotente. Insertar una fila de anulación sin borrar factura, pago ni pedido. Registrar movimientos de inventario con signo contrario y una reversión con delta opuesto por cada entrada de puntos. Actualizar el estado a anulado y añadir el evento de auditoría en la misma transacción. La numeración emitida se conserva.
+
+Los importes se expresan en USD y en centavos enteros. Para un pedido, se redondea una sola vez el IVA sobre el subtotal menos descuentos. La tasa se guarda en puntos básicos junto con la referencia a su vigencia. El servicio debe evitar intervalos históricos solapados al cambiar el IVA o el precio de un producto y actualizar dicho precio actual dentro de la misma transacción. Una promoción sin filas en `promotion_products` aplica al pedido según las reglas del servicio. Los puntos se validan contra el saldo en la transacción de canje y solo se aplica un canje por pedido. Para cumplir la recompensa de fidelización mostrada en la landing, la política prevista puede acreditar un punto por compra válida y exigir diez puntos para el helado; las recompensas se configuran en `loyalty_rewards`.
+
+## Reproducción y verificación
+
+Configura `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` de una base de demostración con permisos de escritura. En Vercel configura las variables privadas del entorno correspondiente. Ejecuta desde PowerShell:
+
+```powershell
+npm.cmd ci
+npm.cmd run db:migrate
+npm.cmd run db:seed -- --demo
+npm.cmd run db:verify
+```
+
+El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
+
+### Resultados en Turso Cloud
+
+- Migraciones registradas `001_initial.sql`, `002_sales.sql` y `003_promotions_loyalty_audit.sql`.
+- 31 tablas, incluida `schema_migrations`, y 2 vistas. `PRAGMA foreign_key_check` devolvió 0 violaciones.
+- El seed ejecutado dos veces dejó 1 producto destacado, 6 opciones, 7 recetas, 9 relaciones receta–ingrediente, 1 precio histórico y 6 movimientos de apertura.
+- Copa, vainilla y chispas devolvieron 325 centavos y 3 recetas.
+- Turso rechazó 17 operaciones inválidas, incluidas referencias inexistentes, montos fraccionarios, IVA incoherente, pagos y facturas duplicados, canjes repetidos y una segunda anulación.
+- La serie de prueba asignó 1 y 2. La comprobación posterior al rollback devolvió 0 filas de la transacción de prueba.
