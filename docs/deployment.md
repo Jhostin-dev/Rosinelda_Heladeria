@@ -1,5 +1,7 @@
 # Preparación para Vercel
 
+Para una Preview aislada paso a paso, consulta la [guía de Preview y auditoría final](preview.md).
+
 ## Principio
 
 La aplicación se despliega en Vercel con Turso Cloud y Vercel Blob. El build no ejecuta migraciones ni escribe en producción. Las migraciones se aplican de forma explícita contra una base de staging o producción autorizada.
@@ -114,6 +116,8 @@ npm.cmd run lint
 npm.cmd run typecheck
 npm.cmd test
 npm.cmd run build
+npm.cmd run check:client-secrets
+npm.cmd run db:verify-fresh
 npm.cmd run db:verify
 ```
 
