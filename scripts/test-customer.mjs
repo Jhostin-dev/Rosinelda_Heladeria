@@ -38,6 +38,7 @@ async function cleanup() {
   const emailHash = createHash("sha256").update("rosinelda-customer-login:" + testEmail.toLowerCase()).digest("hex");
   if (!customer) {
     await db.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
+    await db.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
     return;
   }
 
@@ -82,6 +83,7 @@ async function cleanup() {
     await tx.execute({ sql: "DELETE FROM customer_accounts WHERE customer_id=?", args: [customerId] });
     await tx.execute({ sql: "DELETE FROM customers WHERE id=?", args: [customerId] });
     await tx.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
+    await tx.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
     await tx.commit();
   } catch (error) {
     if (!tx.closed) await tx.rollback();

@@ -39,6 +39,7 @@ async function cleanup() {
   if (!customer) {
     await db.execute({ sql: "DELETE FROM branches WHERE id=?", args: [tempBranch] });
     await db.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
+    await db.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
     return;
   }
   const customerId = String(customer.id);
@@ -79,6 +80,7 @@ async function cleanup() {
     await tx.execute({ sql: "DELETE FROM customers WHERE id=?", args: [customerId] });
     await tx.execute({ sql: "DELETE FROM branches WHERE id=?", args: [tempBranch] });
     await tx.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
+    await tx.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
     await tx.commit();
   } catch (error) {
     if (!tx.closed) await tx.rollback();
