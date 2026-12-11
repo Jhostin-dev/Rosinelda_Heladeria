@@ -59,14 +59,14 @@ En la caja, el cajero elige **Cliente del club**, consulta el código y ve los s
 
 Cuenta de demostración (solo base de demostración): `cliente@demo.rosinelda` / `Rosinelda2026!`, código `DEMO-CLIENTE`.
 
-Con el servidor activo y `POS_ADMIN_CODE` configurado:
+Con el servidor activo y `POS_ADMIN_CODE` y `POS_CASHIER_CODE` configurados:
 
 ```powershell
 npx.cmd playwright install chromium
 npm.cmd run test:customer -- --demo http://localhost:3000
 ```
 
-La prueba elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta asociada, historial, recompensas, aislamiento entre clientes, anulación y vista móvil. Consulta la [guía de cuentas y fidelización](docs/customers.md) para el modelo, la seguridad y los pendientes.
+La prueba elimina al inicio y al final únicamente los datos de `cliente.prueba@demo.rosinelda`, y recorre registro, sesión, venta por cajero, factura, inventario, historial, recompensas, anulación por administración, aislamiento entre clientes y vista móvil. Consulta la [guía de cuentas y fidelización](docs/customers.md) para el modelo, la seguridad y los pendientes.
 
 [Mi cuenta en escritorio](docs/capturas/clientes-escritorio.webp) · [Mi cuenta en móvil](docs/capturas/clientes-movil.webp)
 

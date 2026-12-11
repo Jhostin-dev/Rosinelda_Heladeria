@@ -54,7 +54,7 @@ El canje en línea no se implementó porque exige una transacción de pedido, pa
 
 ## Reproducir y probar
 
-Con Turso Cloud configurado, `POS_ADMIN_CODE` de demostración y Next.js activo:
+Con Turso Cloud configurado, `POS_ADMIN_CODE` y `POS_CASHIER_CODE` de demostración y Next.js activo:
 
 ```powershell
 npm.cmd run db:migrate
@@ -76,10 +76,10 @@ La prueba usa la cuenta fija `cliente.prueba@demo.rosinelda`, la elimina al inic
 - registro, cierre y reapertura de sesión;
 - rechazo de correos duplicados y contraseñas incorrectas;
 - código de membresía y búsqueda en caja;
-- venta real con pago simulado, factura, inventario y sello;
+- venta real por el cajero con pago simulado, factura, inventario y sello;
+- anulación por administración con reversión de inventario y sellos;
 - historial, detalle, tarjeta y movimientos;
 - aislamiento entre dos clientes;
-- anulación con reversión de inventario y sellos;
 - diseño móvil a 390 px sin desbordamiento horizontal.
 
 Si defines `CUSTOMER_SCREENSHOTS_DIR`, la prueba guarda capturas de escritorio y móvil. Las capturas de referencia están en [escritorio](capturas/clientes-escritorio.webp) y [móvil](capturas/clientes-movil.webp).
