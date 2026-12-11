@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ShoppingBag } from "lucide-react";
+import { Check, ShoppingBag } from "lucide-react";
 import type { AddItem } from "@/lib/cart/model";
 import { Button } from "@/components/ui/button";
 import { mutateCart } from "./cart-client";
@@ -31,8 +31,9 @@ export function AddToCart({ item }: { item: AddItem | null }) {
 
   return <div className="add-control">
     <Button type="button" disabled={!item || pending} onClick={add}>
-      <ShoppingBag size={17} aria-hidden /> {pending ? "Agregando…" : "Agregar al carrito"}
+      {added ? <Check size={17} aria-hidden /> : <ShoppingBag size={17} aria-hidden />}
+      {pending ? "Agregando…" : added ? "Agregado" : "Agregar al carrito"}
     </Button>
-    <p role="status">{message} {added && <Link className="text-link" href="/carrito">Ver carrito</Link>}</p>
+    <p role="status" aria-live="polite">{message} {added && <Link className="text-link" href="/carrito">Ver carrito</Link>}</p>
   </div>;
 }

@@ -1,5 +1,13 @@
 import type { Cart, CartMutation } from "@/lib/cart/model";
 
+export const CART_UPDATED_EVENT = "rosinelda-cart-updated";
+
+function notifyCartUpdated(cart: Cart) {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent<Cart>(CART_UPDATED_EVENT, { detail: cart }));
+  }
+}
+
 async function requestCart(options: RequestInit) {
   const response = await fetch("/api/carrito", { ...options, cache: "no-store" });
   const data: Cart | { error: string } = await response.json();
@@ -13,7 +21,10 @@ async function requestCart(options: RequestInit) {
 let pending: Promise<unknown> = Promise.resolve();
 
 export function readCart(signal?: AbortSignal) {
-  return pending.then(() => requestCart({ signal }));
+  return pending.then(() => requestCart({ signal })).then((cart) => {
+    notifyCartUpdated(cart);
+    return cart;
+  });
 }
 
 export function mutateCart(mutation: CartMutation) {
@@ -22,7 +33,10 @@ export function mutateCart(mutation: CartMutation) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(mutation),
-  }));
+  })).then((cart) => {
+    notifyCartUpdated(cart);
+    return cart;
+  });
 
   pending = request.catch(() => undefined);
   return request;
