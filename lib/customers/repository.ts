@@ -64,7 +64,7 @@ function limitOf(value: number) {
 
 export async function getCustomerPoints(db: Client, customerId: string) {
   const result = await db.execute({
-    sql: "SELECT COALESCE(points,0) AS points FROM loyalty_balances WHERE customer_id=?",
+    sql: "SELECT COALESCE(points,0) AS points FROM loyalty_available_balances WHERE customer_id=?",
     args: [customerId],
   });
   return Number(result.rows[0]?.points ?? 0);
@@ -177,7 +177,7 @@ export async function findMemberForPos(db: Client, code: string) {
     sql: `SELECT c.id,c.account_code,a.display_name,COALESCE(b.points,0) AS points
       FROM customers c
       JOIN customer_accounts a ON a.customer_id=c.id
-      LEFT JOIN loyalty_balances b ON b.customer_id=c.id
+      LEFT JOIN loyalty_available_balances b ON b.customer_id=c.id
       WHERE c.account_code=? AND c.active=1`,
     args: [normalized],
   });
