@@ -162,3 +162,18 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: syst
 @media (max-width: 720px) {
   .builder-layout, .cart-layout { grid-template-columns: 1fr; }
 }
+
+.button:disabled { opacity: .65; cursor: default; }
+.add-control p[role="status"]:empty, .cart-feedback:empty { margin: 0; }
+.add-control p[role="status"]:not(:empty), .cart-feedback:not(:empty) { margin-top: .65rem; color: var(--action); }
+.builder-summary .button { margin-top: 0; }
+.builder-summary .add-control { margin-top: 1.1rem; }
+.cart-lines { display: grid; gap: .8rem; }
+.cart-line { display: grid; gap: .7rem; background: var(--paper); padding: clamp(1rem, 3vw, 1.65rem); border: 1px solid var(--line); border-radius: 1rem; }
+.cart-line-heading { display: flex; justify-content: space-between; gap: .75rem; }
+.cart-line-heading h2 { font: 700 1.15rem/1.3 system-ui, sans-serif; letter-spacing: normal; }
+.cart-line-heading strong { white-space: nowrap; }
+.cart-line p { color: var(--muted); font-size: .93rem; }
+.cart-line .demo-label { display: inline-block; margin-top: .35rem; }
+.cart-actions, .cart-actions form { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
+.summary-total { border-top: 1px solid #cd9ba0; padding-top: .9rem; font-weight: 750; }

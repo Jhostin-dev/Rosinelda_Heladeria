@@ -4,6 +4,7 @@ import { useState } from "react";
 import { IceCreamCone } from "lucide-react";
 import { maxQuantity, maxToppings, optionTotal, selectedOptions, type BuilderOption, type OptionKind, type Selection } from "@/lib/builder/model";
 import { formatPrice } from "@/lib/money";
+import { AddToCart } from "./add-to-cart";
 
 function ChoiceGroup({ kind, title, options, value, onChange }: {
   kind: OptionKind;
@@ -68,6 +69,7 @@ export function Builder({ options }: { options: readonly BuilderOption[] }) {
         <span>Subtotal</span>
         <output aria-live="polite">{total === null ? "—" : formatPrice(total)}</output>
       </div>
+      <AddToCart item={total === null ? null : { action: "add-custom", quantity: count, ...selection }} />
     </aside>
   </div>;
 }

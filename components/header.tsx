@@ -34,9 +34,9 @@ export function Header() {
       </nav>
       <div className="header-actions">
         <Availability className="desktop-login" label="Iniciar sesión" variant="outline" description="El acceso a cuentas estará disponible en una próxima etapa." />
-        <Availability label="Carrito" variant="icon" description="El carrito estará disponible cuando habilitemos los pedidos en línea.">
-          <ShoppingBag size={21} aria-hidden />
-        </Availability>
+        <Button asChild variant="icon">
+          <Link href="/carrito" aria-label="Carrito"><ShoppingBag size={21} aria-hidden /></Link>
+        </Button>
         <Button ref={toggle} type="button" variant="icon" className="menu-toggle" aria-label={open ? "Cerrar menú" : "Abrir menú"} aria-expanded={open} aria-controls="site-navigation" onClick={() => setOpen(!open)}>
           {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
         </Button>
