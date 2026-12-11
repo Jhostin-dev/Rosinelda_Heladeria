@@ -30,7 +30,7 @@ export function InvoiceDocument({ initial, role }: { initial: Invoice; role: Sta
         <p>Cliente: <strong>{invoice.customer}</strong></p>
         {invoice.voidReason && <p className="pos-error" role="status"><strong>Factura anulada</strong> · {invoice.voidReason}</p>}
       </header>
-      <div className="invoice-table-wrap">
+      <div className="invoice-table-wrap" role="region" aria-label="Detalle de la factura" tabIndex={0}>
         <table>
           <thead><tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Subtotal</th></tr></thead>
           <tbody>{invoice.lines.map((line, index) => <tr key={line.name + index}>

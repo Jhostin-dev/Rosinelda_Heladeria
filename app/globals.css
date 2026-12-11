@@ -21,7 +21,7 @@
   --sun-surface: color-mix(in srgb, var(--brand-yellow) 26%, var(--brand-white));
   --action-surface: color-mix(in srgb, var(--brand-red) 8%, var(--brand-white));
   --depth: color-mix(in srgb, var(--brand-brown) 15%, transparent);
-  --display: var(--font-open-sans), "Open Sans Variable", "Open Sans", system-ui, sans-serif;
+  --display: "Open Sans Variable", "Open Sans", system-ui, sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);

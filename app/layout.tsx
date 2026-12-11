@@ -1,14 +1,8 @@
 import type { Metadata } from "next";
-import { Open_Sans } from "next/font/google";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
+import "@fontsource-variable/open-sans";
 import "./globals.css";
-
-const openSans = Open_Sans({
-  subsets: ["latin"],
-  variable: "--font-open-sans",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: {
@@ -28,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es" className={openSans.variable}><body>
+  return <html lang="es"><body>
     <a className="skip-link" href="#contenido">Ir al contenido</a>
     <Header />
     {children}

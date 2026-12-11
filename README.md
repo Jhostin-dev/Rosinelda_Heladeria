@@ -64,7 +64,7 @@ La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movim
 - `lib/db/` crea el cliente remoto. Las credenciales se leen exclusivamente en el servidor y en los scripts administrativos.
 - `db/migrations/` contiene migraciones SQL ordenadas por versión. La tabla `schema_migrations` registra su aplicación. `db/demo.sql` inserta datos ficticios de forma idempotente con conflictos ignorados.
 - `lib/catalog.ts`, `lib/builder/` y `lib/cart/` consultan disponibilidad y mantienen los importes en centavos enteros. El carrito guarda referencias a las recetas y un precio por ítem validado en el servidor.
-- `components/brand-logo.tsx` centraliza la versión horizontal del logo. El recurso se reemplaza en `public/images/rosinelda-marca.webp`.
+- `components/brand-logo.tsx` presenta el SVG oficial de La Rosinelda. El recurso se reemplaza en `public/images/rosinelda-logo.svg`.
 - `product_images.src` acepta imágenes locales bajo `/images/` o URLs públicas de Vercel Blob. La administración de imágenes sigue pendiente.
 
 Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir las migraciones, ver los resultados de Turso y revisar el diseño de las transacciones de venta.
@@ -72,3 +72,9 @@ Consulta el [esquema y el mapa de relaciones](docs/database.md) para reproducir 
 La tienda pública conserva el catálogo, el constructor y el carrito. Para las ventas presenciales, consulta la [guía de caja, pagos simulados y facturas internas](docs/pos.md).
 
 [Captura de escritorio](docs/capturas/fase2-escritorio.webp) · [Captura móvil](docs/capturas/fase2-movil.webp)
+
+## Identidad visual
+
+La aplicación utiliza el SVG oficial, las siete variables de color de la guía y Open Sans Variable servido con el sitio.
+
+[Comparación en escritorio](docs/capturas/marca-antes-despues-desktop.webp) · [Comparación en móvil](docs/capturas/marca-antes-despues-mobile.webp)
