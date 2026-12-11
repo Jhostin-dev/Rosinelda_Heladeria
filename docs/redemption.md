@@ -128,5 +128,5 @@ La prueba limpia la cuenta y las solicitudes de `recompensa.prueba@demo.rosineld
 
 - Administración visual del catálogo de recompensas; por ahora se configura en la base y el seed.
 - Atribución completa de ventas, inventario y cierres por sucursal en la fase B.
-- Checkout público y seguimiento de pedidos.
+- El checkout público y el seguimiento están implementados en `/checkout`, `/mis-pedidos` y `/pedido/[code]`; consulta la [guía de checkout](checkout.md).
 - Las capturas de canje se pueden generar con `REDEMPTION_SCREENSHOTS_DIR`.

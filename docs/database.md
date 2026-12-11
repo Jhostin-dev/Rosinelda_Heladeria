@@ -52,6 +52,13 @@ erDiagram
   LOYALTY_REDEMPTIONS ||--o{ LOYALTY_REDEMPTION_MOVEMENTS : consume
   INGREDIENTS ||--o{ LOYALTY_REDEMPTION_MOVEMENTS : ingrediente
   LOYALTY_REDEMPTION_REQUESTS ||--o{ LOYALTY_REDEMPTION_AUDIT : audita
+  CUSTOMERS ||--o{ PUBLIC_ORDERS : realiza
+  BRANCHES ||--o{ PUBLIC_ORDERS : atiende
+  PUBLIC_ORDERS ||--o{ PUBLIC_ORDER_ITEMS : contiene
+  PUBLIC_ORDER_ITEMS ||--o{ PUBLIC_ORDER_ITEM_RECIPES : conserva
+  PUBLIC_ORDERS ||--o| PUBLIC_ORDER_PAYMENTS : pago
+  PUBLIC_ORDERS ||--o{ PUBLIC_ORDER_STOCK_MOVEMENTS : inventario
+  PUBLIC_ORDERS ||--o{ PUBLIC_ORDER_EVENTS : historial
   ORDERS ||--o{ ORDER_STOCK_MOVEMENTS : cambia
   INGREDIENTS ||--o{ ORDER_STOCK_MOVEMENTS : ingrediente
   STOCK_MOVEMENTS ||--o| ORDER_STOCK_MOVEMENTS : enlaza
@@ -92,6 +99,18 @@ La migración `007_loyalty_redemption.sql` agrega `loyalty_redemption_requests`,
 - El canje no crea pagos ni facturas ficticias; se registra como movimiento promocional de demostración.
 - La guía completa está en [Canje real de recompensas](redemption.md).
 
+## Checkout público
+
+La migración `008_public_checkout.sql` agrega:
+
+- `public_orders`: pedido, código, cliente o invitado, sucursal, modalidad, estado, pago simulado y totales.
+- `public_order_items` y `public_order_item_recipes`: detalle copiado y recetas para el consumo de inventario.
+- `public_order_payments`: pago simulado separado de las tablas de caja.
+- `public_order_stock_movements`: enlace entre el pedido y los movimientos de inventario de consumo o restauración.
+- `public_order_events`: historial de estados y pago.
+
+La creación deja el pedido en `pending` sin descontar inventario. La confirmación en caja valida la sucursal, comprueba existencias y consume la receta. La cancelación de un pedido confirmado restaura los movimientos. La guía completa está en [Checkout público](checkout.md).
+
 ## Reproducción y verificación
 
 Configura `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` de una base de demostración con permisos de escritura. En Vercel configura las variables privadas del entorno correspondiente. Ejecuta desde PowerShell:
@@ -105,10 +124,10 @@ npm.cmd run db:verify
 
 El migrador ejecuta en un lote de escritura cada archivo SQL y su registro de aplicación. Usa un único proceso migrador por base. El seed usa claves reservadas `demo-*` y omite los conflictos con datos ya sembrados. La prueba usa una transacción de escritura con identificadores únicos. Revierte las ventas ficticias de prueba y comprueba desde otra consulta que no dejaron filas.
 
-### Resultados con las migraciones 004 a 007
+### Resultados con las migraciones 004 a 008
 
-- Migraciones registradas `001` a `007` en la base de demostración.
-- 45 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente y canje de recompensas.
+- Migraciones registradas `001` a `008` en la base de demostración.
+- 51 tablas y 4 vistas, incluidas las tablas de sucursales, cuentas de cliente, canje de recompensas y checkout público.
 - `PRAGMA foreign_key_check` devolvió 0 violaciones.
 - El seed dejó una cuenta ficticia (`cliente@demo.rosinelda`), una recompensa de diez sellos, existencias iniciales para Local 1 y Local 2 y la asignación de caja de demostración.
 - La verificación rechazó 22 operaciones inválidas, entre ellas correo de cliente duplicado, sesión duplicada, solicitud pendiente duplicada, canje duplicado, IVA incoherente, pagos duplicados y anulaciones repetidas.
