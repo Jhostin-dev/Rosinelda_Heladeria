@@ -30,12 +30,12 @@ try {
   assert.equal(broken.length, 0);
   const { rows: [seed] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM products WHERE id = 'demo-copa-rosinelda' AND active = 1 AND featured = 1 AND is_demo = 1) AS products,
-    (SELECT COUNT(*) FROM builder_options WHERE id IN ('demo-copa','demo-cono','demo-vainilla','demo-chocolate','demo-chispas','demo-salsa') AND is_demo = 1 AND active = 1) AS options,
-    (SELECT COUNT(*) FROM recipes WHERE id IN ('demo-rec-copa','demo-rec-cono','demo-rec-vainilla','demo-rec-chocolate','demo-rec-chispas','demo-rec-salsa','demo-rec-producto')) AS recipes,
-    (SELECT COUNT(*) FROM recipe_items WHERE recipe_id IN ('demo-rec-copa','demo-rec-cono','demo-rec-vainilla','demo-rec-chocolate','demo-rec-chispas','demo-rec-salsa','demo-rec-producto')) AS recipe_items,
+    (SELECT COUNT(*) FROM builder_options WHERE id IN ('demo-copa','demo-cono','demo-vainilla','demo-chocolate','demo-fresa','demo-chispas','demo-salsa') AND is_demo = 1 AND active = 1) AS options,
+    (SELECT COUNT(*) FROM recipes WHERE id IN ('demo-rec-copa','demo-rec-cono','demo-rec-vainilla','demo-rec-chocolate','demo-rec-fresa','demo-rec-chispas','demo-rec-salsa','demo-rec-producto')) AS recipes,
+    (SELECT COUNT(*) FROM recipe_items WHERE recipe_id IN ('demo-rec-copa','demo-rec-cono','demo-rec-vainilla','demo-rec-chocolate','demo-rec-fresa','demo-rec-chispas','demo-rec-salsa','demo-rec-producto')) AS recipe_items,
     (SELECT COUNT(*) FROM product_price_history WHERE product_id = 'demo-copa-rosinelda') AS historical_prices,
     (SELECT COUNT(*) FROM stock_movements WHERE id LIKE 'demo-opening-%') AS opening_movements`);
-  assert.deepEqual({ ...seed }, { products: 1, options: 6, recipes: 7, recipe_items: 9, historical_prices: 1, opening_movements: 6 });
+  assert.deepEqual({ ...seed }, { products: 1, options: 7, recipes: 8, recipe_items: 10, historical_prices: 1, opening_movements: 7 });
 
   const { rows: [combo] } = await db.execute(`SELECT SUM(o.price_cents) AS cents, COUNT(*) AS recipes
     FROM builder_options o JOIN recipe_items r ON r.recipe_id = o.recipe_id

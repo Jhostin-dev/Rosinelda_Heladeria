@@ -13,6 +13,7 @@ INSERT INTO ingredients(id, name, unit) VALUES
   ('demo-cono', 'Cono', 'unidad'),
   ('demo-vainilla', 'Helado de vainilla', 'g'),
   ('demo-chocolate', 'Helado de chocolate', 'g'),
+  ('demo-helado-fresa', 'Helado de fresa', 'g'),
   ('demo-chispas', 'Chispas', 'g'),
   ('demo-salsa', 'Salsa de fresa', 'g')
 ON CONFLICT(id) DO NOTHING;
@@ -22,6 +23,7 @@ INSERT INTO recipes(id, name) VALUES
   ('demo-rec-cono', 'Servir en cono'),
   ('demo-rec-vainilla', 'Porción de vainilla'),
   ('demo-rec-chocolate', 'Porción de chocolate'),
+  ('demo-rec-fresa', 'Porción de fresa'),
   ('demo-rec-chispas', 'Porción de chispas'),
   ('demo-rec-salsa', 'Porción de salsa de fresa')
 ON CONFLICT(id) DO NOTHING;
@@ -31,6 +33,7 @@ INSERT INTO recipe_items(recipe_id, ingredient_id, quantity) VALUES
   ('demo-rec-cono', 'demo-cono', 1),
   ('demo-rec-vainilla', 'demo-vainilla', 80),
   ('demo-rec-chocolate', 'demo-chocolate', 80),
+  ('demo-rec-fresa', 'demo-helado-fresa', 80),
   ('demo-rec-chispas', 'demo-chispas', 8),
   ('demo-rec-salsa', 'demo-salsa', 12)
 ON CONFLICT(recipe_id, ingredient_id) DO NOTHING;
@@ -40,6 +43,7 @@ INSERT INTO builder_options(id, kind, name, price_cents, recipe_id, active, sort
   ('demo-cono', 'presentation', 'Cono', 100, 'demo-rec-cono', 1, 2, 1),
   ('demo-vainilla', 'flavor', 'Vainilla', 150, 'demo-rec-vainilla', 1, 1, 1),
   ('demo-chocolate', 'flavor', 'Chocolate', 175, 'demo-rec-chocolate', 1, 2, 1),
+  ('demo-fresa', 'flavor', 'Fresa', 160, 'demo-rec-fresa', 1, 3, 1),
   ('demo-chispas', 'topping', 'Chispas', 50, 'demo-rec-chispas', 1, 1, 1),
   ('demo-salsa', 'topping', 'Salsa de fresa', 75, 'demo-rec-salsa', 1, 2, 1)
 ON CONFLICT(id) DO NOTHING;
@@ -62,7 +66,7 @@ ON CONFLICT(product_id, valid_from) DO NOTHING;
 INSERT INTO stock_movements(id, ingredient_id, quantity_delta, reason)
 SELECT 'demo-opening-' || id, id, CASE WHEN unit = 'g' THEN 2500 ELSE 50 END, 'demo_opening'
 FROM ingredients
-WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-chispas', 'demo-salsa')
+WHERE id IN ('demo-vaso', 'demo-cono', 'demo-vainilla', 'demo-chocolate', 'demo-helado-fresa', 'demo-chispas', 'demo-salsa')
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO staff_users(id, auth_subject, role) VALUES

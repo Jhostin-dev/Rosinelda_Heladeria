@@ -45,6 +45,19 @@ npm.cmd run test:integration -- --demo http://localhost:3000
 
 Para la prueba de integración, deja el servidor activo en otra terminal y verifica que la aplicación y la prueba apunten a la misma base de demostración. También puedes indicar la URL HTTPS de un Preview accesible. La prueba comprueba las recetas guardadas, rechaza opciones inválidas y verifica que los importes enviados por el navegador no alteren el precio del servidor.
 
+## Prueba visual del constructor
+
+Con Turso Cloud configurado y el seed de demostración aplicado, ejecuta Next.js y abre el constructor en /constructor. Con el servidor activo, usa:
+
+```powershell
+npx.cmd playwright install chromium
+npm.cmd run test:builder-ui -- http://localhost:3000
+```
+
+La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movimiento reducido, subtotal y carrito real. Las ilustraciones se asignan por ID o nombre. La combinación, los precios y las recetas se consultan en Turso.
+
+[Escritorio](docs/capturas/constructor-escritorio.webp) · [Móvil](docs/capturas/constructor-movil.webp) · [Cono de fresa](docs/capturas/constructor-cono-fresa.webp)
+
 ## Estructura e integración
 
 - `app/` contiene la landing, `/catalogo`, `/constructor`, `/carrito` y su API.
