@@ -1,5 +1,6 @@
 import "server-only";
 import type { Client } from "@libsql/client/web";
+import { legacyBranchId } from "@/lib/branches/model";
 import type { Staff } from "./auth";
 import { invoiceNumber, type Invoice, type Method, type PosView } from "./model";
 import { currentTax, rows } from "./sales";
@@ -21,10 +22,13 @@ export async function readPos(db: Client, staff: Staff): Promise<PosView> {
     `SELECT ${paymentMethod} AS method,SUM(p.amount_cents) AS total
       FROM payments p JOIN orders o ON o.id=p.order_id LEFT JOIN pos_payment_details pd ON pd.attempt_id=p.attempt_id
       WHERE o.status='paid' AND ${today} GROUP BY ${paymentMethod}`,
-    `SELECT i.name,b.unit,b.available_quantity FROM inventory_balances b
-      JOIN ingredients i ON i.id=b.ingredient_id
-      WHERE b.available_quantity <= CASE WHEN b.unit='g' THEN 100 ELSE 5 END
-      ORDER BY b.available_quantity,i.name LIMIT 12`,
+    {
+      sql: `SELECT i.name,b.unit,b.available_quantity FROM branch_inventory_balances b
+        JOIN ingredients i ON i.id=b.ingredient_id
+        WHERE b.branch_id=? AND b.available_quantity <= CASE WHEN b.unit='g' THEN 100 ELSE 5 END
+        ORDER BY b.available_quantity,i.name LIMIT 12`,
+      args: [legacyBranchId],
+    },
     `SELECT i.id,i.series_code,i.number,i.total_cents,v.invoice_id AS voided
       FROM invoices i LEFT JOIN invoice_voids v ON v.invoice_id=i.id
       ORDER BY i.issued_at DESC,i.rowid DESC LIMIT 12`,

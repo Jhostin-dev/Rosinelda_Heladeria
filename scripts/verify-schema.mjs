@@ -26,7 +26,9 @@ try {
   const { rows: objects } = await db.execute("SELECT type, name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite_%' ORDER BY type, name");
   const { rows: migrations } = await db.execute("SELECT name FROM schema_migrations ORDER BY name");
   assert(migrations.some((migration) => migration.name === "003_promotions_loyalty_audit.sql"));
+  assert(migrations.some((migration) => migration.name === "005_branches.sql"));
   assert(migrations.some((migration) => migration.name === "006_customer_accounts.sql"));
+  assert(migrations.some((migration) => migration.name === "007_loyalty_redemption.sql"));
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");
   assert.equal(broken.length, 0);
   const { rows: [seed] } = await db.execute(`SELECT
@@ -36,9 +38,10 @@ try {
     (SELECT COUNT(*) FROM recipe_items WHERE recipe_id IN ('demo-rec-copa','demo-rec-cono','demo-rec-vainilla','demo-rec-chocolate','demo-rec-fresa','demo-rec-chispas','demo-rec-salsa','demo-rec-producto')) AS recipe_items,
     (SELECT COUNT(*) FROM product_price_history WHERE product_id = 'demo-copa-rosinelda') AS historical_prices,
     (SELECT COUNT(*) FROM stock_movements WHERE id LIKE 'demo-opening-%') AS opening_movements,
+    (SELECT COUNT(*) FROM stock_movements WHERE id LIKE 'demo-l2-opening-%') AS opening_movements_l2,
     (SELECT COUNT(*) FROM customer_accounts WHERE customer_id = 'demo-pos-cliente' AND email = 'cliente@demo.rosinelda') AS customer_accounts,
     (SELECT COUNT(*) FROM loyalty_rewards WHERE id = 'demo-recompensa-helado' AND points_required = 10) AS loyalty_rewards`);
-  assert.deepEqual({ ...seed }, { products: 1, options: 7, recipes: 8, recipe_items: 10, historical_prices: 1, opening_movements: 7, customer_accounts: 1, loyalty_rewards: 1 });
+  assert.deepEqual({ ...seed }, { products: 1, options: 7, recipes: 8, recipe_items: 10, historical_prices: 1, opening_movements: 7, opening_movements_l2: 7, customer_accounts: 1, loyalty_rewards: 1 });
 
   const { rows: [combo] } = await db.execute(`SELECT SUM(o.price_cents) AS cents, COUNT(*) AS recipes
     FROM builder_options o JOIN recipe_items r ON r.recipe_id = o.recipe_id
@@ -72,6 +75,18 @@ try {
     const session = "INSERT INTO customer_sessions(token_hash,customer_id,expires_at) VALUES (?,?,?)";
     await exec(session, ["c".repeat(64), customer, "9999-12-31T00:00:00Z"]);
     await rejects("sesión de cliente duplicada", session, ["c".repeat(64), customer, "9999-12-31T00:00:00Z"]);
+    const redemptionRequest = `INSERT INTO loyalty_redemption_requests
+      (id,code,request_key,customer_id,reward_id,reward_cost,branch_id,status)
+      VALUES (?,?,?,?,?,?,?,'pending')`;
+    await exec(redemptionRequest, [runId + "-request", "REC-VERIFY1", runId + "-request", customer, "demo-recompensa-helado", 10, "demo-local-1"]);
+    await rejects("solicitud de canje pendiente duplicada", redemptionRequest,
+      [runId + "-request2", "REC-VERIFY2", runId + "-request2", customer, "demo-recompensa-helado", 10, "demo-local-1"]);
+    const redemption = `INSERT INTO loyalty_redemptions
+      (id,request_id,confirmation_key,customer_id,reward_id,reward_cost,branch_id,staff_id)
+      VALUES (?,?,?,?,?,?,?,?)`;
+    await exec(redemption, [runId + "-redemption", runId + "-request", runId + "-confirm", customer, "demo-recompensa-helado", 10, "demo-local-1", staff]);
+    await rejects("canje duplicado de la misma solicitud", redemption,
+      [runId + "-redemption2", runId + "-request", runId + "-confirm2", customer, "demo-recompensa-helado", 10, "demo-local-1", staff]);
     await exec("INSERT INTO tax_rates (id, name, rate_bps, effective_from, effective_until) VALUES (?, ?, 1500, ?, ?)",
       [rate, "IVA ficticio de verificación", new Date().toISOString(), "9999-12-31T00:00:00Z"]);
     await exec("INSERT INTO invoice_series(code) VALUES (?)", [series]);
