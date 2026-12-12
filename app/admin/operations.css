@@ -86,3 +86,19 @@
 .ops-loading { padding-block:2rem; }
 .ops-loading h1 { font-weight:750; margin-bottom:1rem; }
 .ops-loading-preview { min-height:13rem; border-radius:1rem; background:var(--sand-surface); }
+
+.ops-branches { align-items: center; border-top: 1px solid var(--v2-rule); padding-top: .5rem; }
+.ops-filter-label { color: var(--muted); font-size: .83rem; font-weight: 750; margin-inline-end: .45rem; }
+.ops-branches a[aria-current] { background: var(--sand-surface); border-color: var(--ink); color: var(--ink); }
+.ops-custom summary { gap: .45rem; }
+.ops-custom[open] summary { border-color: var(--ink); }
+.ops-custom[open] summary svg { transform: rotate(180deg); }
+.ops-alerts a svg { flex: none; }
+@media (max-width: 760px) {
+  .ops-sidebar nav, .ops-menu { flex-wrap: wrap; }
+  .ops-sidebar nav { overflow: visible; }
+  .ops-menu a { padding-inline: .5rem; }
+}
+@media (max-width: 560px) {
+  .ops-filter-label { flex-basis: 100%; }
+}
