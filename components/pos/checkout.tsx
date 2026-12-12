@@ -221,12 +221,12 @@ export function PosCheckout() {
     <div className="pos-grid">
       <section aria-labelledby="pos-products-title" className="pos-card">
         <h2 id="pos-products-title">Productos</h2>
-        <label className="pos-catalog-search">Buscar producto
-          <span><Search size={18} aria-hidden /><input ref={search} type="search" aria-keyshortcuts="/" value={productQuery}
-            placeholder="Nombre o categoría" onChange={(event) => setProductQuery(event.target.value)} /></span>
-        </label>
-        <div className="pos-fields">
-          <label>Categoría<select value={category} onChange={(event) => setCategory(event.target.value)}>
+        <div className="pos-catalog-filters">
+          <label className="pos-catalog-search">Buscar producto
+            <span><Search size={18} aria-hidden /><input ref={search} type="search" aria-keyshortcuts="/" value={productQuery}
+              placeholder="Nombre o categoría" onChange={(event) => setProductQuery(event.target.value)} /></span>
+          </label>
+          <label className="pos-category-filter">Categoría<select value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">Todas las categorías</option>
             {view.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
@@ -285,7 +285,7 @@ export function PosCheckout() {
               <label>Buscar por<select value={lookupBy} onChange={(e) => { setLookupBy(e.target.value === "identity" ? "identity" : "membership"); setMemberCode(""); setMember(null); setConfirmedMember(""); }}><option value="membership">Código de membresía</option><option value="identity">Cédula</option></select></label>
               <label>{lookupBy === "identity" ? "Cédula" : "Código de membresía"}<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX o 10 dígitos"
                 onChange={(event) => { setMemberCode(event.target.value.toUpperCase()); setMember(null); setMemberError(""); }} /></label>
-              {member && <label><input type="checkbox" checked={confirmedMember === view.branchId + ":" + member.accountCode && memberCode === member.accountCode} onChange={(e) => setConfirmedMember(e.target.checked ? view.branchId + ":" + member.accountCode : "")} /> Confirmé la membresía con el cliente</label>}
+              {member && <label className="pos-member-confirm"><input type="checkbox" checked={confirmedMember === view.branchId + ":" + member.accountCode && memberCode === member.accountCode} onChange={(e) => setConfirmedMember(e.target.checked ? view.branchId + ":" + member.accountCode : "")} /> Confirmé la membresía con el cliente</label>}
               <Button type="button" variant="outline" disabled={memberBusy} onClick={() => void lookupMember()}>
                 {memberBusy ? "Consultando…" : "Consultar"}
               </Button>

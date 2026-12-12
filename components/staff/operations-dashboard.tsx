@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Gift, LayoutDashboard, Package, ReceiptText, Store, Timer, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowRight, CalendarDays, ChevronDown, CircleAlert, ClipboardList, Gift, LayoutDashboard, Package, ReceiptText, Store, Timer, Wallet } from "lucide-react";
 import type { AdminDashboard } from "@/lib/admin/dashboard-model";
 import { formatPrice } from "@/lib/money";
 
@@ -63,12 +63,12 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
       <p className="ops-date"><CalendarDays size={17} aria-hidden /> {dateRange[0]}{filters.from !== filters.to && " – " + dateRange[1]}</p>
     </header>
     <div className="ops-filters">
-      <nav aria-label="Período" className="ops-pills">
+      <nav aria-label="Período" className="ops-pills ops-period">
         {Object.entries(periods).map(([period, label]) => <Link key={period} aria-current={filters.period === period ? "page" : undefined}
           href={{ pathname: "/admin", query: { period, ...(filters.branchId ? { branchId: filters.branchId } : {}) } }}>{label}</Link>)}
       </nav>
       <details className="ops-custom" open={filters.period === "custom" || undefined}>
-        <summary>Rango personalizado</summary>
+        <summary>Rango personalizado <ChevronDown size={15} aria-hidden /></summary>
         <form action="/admin" method="get">
           <input type="hidden" name="period" value="custom" />
           {filters.branchId && <input type="hidden" name="branchId" value={filters.branchId} />}
@@ -78,6 +78,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
         </form>
       </details>
       <nav aria-label="Sucursal del resumen" className="ops-pills ops-branches">
+        <span className="ops-filter-label" aria-hidden>Sucursal</span>
         {branches.map((branch) => <Link key={branch.id} aria-current={(filters.branchId ?? "") === branch.id ? "page" : undefined}
           href={{ pathname: "/admin", query: { ...periodQuery, ...(branch.id ? { branchId: branch.id } : {}) } }}>{branch.name}</Link>)}
       </nav>
@@ -88,7 +89,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
           <h2 id="ops-sales">Ventas cobradas</h2>
           <p className="ops-amount">{formatPrice(sales.period.cents)}</p>
           <p>{sales.period.count} {sales.period.count === 1 ? "venta" : "ventas"} en el período</p>
-          <p className="ops-empty">Período anterior: {formatPrice(sales.previous.cents)} · {sales.previous.deltaPercent === null ? "sin base comparable" : (sales.previous.deltaPercent > 0 ? "+" : "") + sales.previous.deltaPercent + " %"}</p>
+          <p className="ops-comparison">Período anterior: {formatPrice(sales.previous.cents)} · {sales.previous.deltaPercent === null ? "sin base comparable" : (sales.previous.deltaPercent > 0 ? "+" : "") + sales.previous.deltaPercent + " %"}</p>
           <dl>
             <div><dt>Hoy</dt><dd>{formatPrice(sales.today.cents)}</dd></div>
             <div><dt>Mes actual</dt><dd>{formatPrice(sales.month.cents)}</dd></div>

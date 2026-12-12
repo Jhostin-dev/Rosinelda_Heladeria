@@ -6,7 +6,7 @@ import "./load-env.mjs";
 
 const baseURL = new URL(process.argv[2] ?? "http://127.0.0.1:3949");
 assert(["127.0.0.1", "localhost"].includes(baseURL.hostname), "Usa el servidor de demostración local.");
-assert(new URL(process.env.TURSO_DATABASE_URL).hostname.startsWith("rosinelda-admin-demo-"));
+assert(/^rosinelda-(?:admin|ops)-demo-/.test(new URL(process.env.TURSO_DATABASE_URL).hostname), "Usa una base Turso aislada de demostración.");
 const output = process.env.V2_SCREENSHOTS_DIR;
 const browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined });
 
@@ -64,6 +64,9 @@ try {
   await input.fill("sin coincidencias 781");
   await sale.getByText("No hay productos que coincidan con la búsqueda.").waitFor();
   await input.clear();
+  const categoryFilter = sale.getByRole("combobox", { name: "Categoría" });
+  await categoryFilter.selectOption("copas");
+  assert.equal(await categoryFilter.inputValue(), "copas");
   await sale.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();
   await sale.getByText("1 en venta").waitFor();
 
@@ -77,6 +80,8 @@ try {
   await branches.getByRole("link", { name: "Todas las sucursales" }).click();
   await operations.waitForURL((url) => !url.searchParams.has("branchId"));
   await operations.getByRole("heading", { name: "Ventas cobradas" }).waitFor();
+  await operations.getByRole("link", { name: "Esta semana", exact: true }).waitFor();
+  await operations.getByRole("heading", { name: "Ventas por categoría" }).waitFor();
 
   const shop = await guest.newPage();
   await shop.goto("/");
