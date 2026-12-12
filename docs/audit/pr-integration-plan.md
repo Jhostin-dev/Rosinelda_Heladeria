@@ -17,3 +17,12 @@ Al inicio de la auditoría `origin/main` estaba en `c1fbcc8`. El PR #15 era el �
 Integración propuesta: privacidad #21 y navegación #19, catálogo #20, retarget de #23 y revisión funcional. #16 puede entrar antes o después de #20 si se conservan los dos nombres de migración y se validan ambos órdenes. Seleccionar un constructor con la persona responsable de UX, independiente de la cadena administrativa. Los PR se fusionan por decisión del mantenedor después de validar conflictos y CI en una base de demo.
 
 Las dos migraciones 013 afectan tablas distintas y se registran por nombre completo. La auditoría anterior comprobó ambas direcciones y Turso remoto con ambas aplicadas. La 014 depende del esquema de inventario previo y distingue mínimos de entradas. Al incorporar #16, volver a ejecutar la validación de esquema y seed con las tres extensiones activas y conservar los nombres ya registrados.
+
+## Conflictos reproducidos en una simulación sin tocar ramas
+
+- #16 + #23: `package.json` y `scripts/verify-migrations.mjs`. Caja se combinó en esa simulación; volver a verificar su flujo de cédula e idempotencia.
+- #17 + #20: el importador, su SQL/prueba y dos capturas compartidas. Elegir #20 como único conjunto de catálogo.
+- #18 + #22: CSS del constructor, preview y controles. Revisar junto a #24 como familia visual independiente.
+- #21 + #23: único conflicto detectado en `scripts/verify-migrations.mjs`. Conservar la comprobación de 013 y 014 de #23 y la verificación en memoria de #21. El cambio de privacidad de seguimiento se integra aparte en el árbol resultante.
+
+Con un entorno efímero se aplicaron 001–012, ambas 013 en los dos órdenes y 014. Cada orden produjo 15 migraciones, admitió repetir el seed y devolvió cero violaciones de claves foráneas y cero saldos negativos.
