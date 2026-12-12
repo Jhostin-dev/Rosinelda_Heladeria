@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, CheckCircle2, IceCreamBowl } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, CircleDashed, IceCreamBowl } from "lucide-react";
 import type { CatalogProduct } from "@/lib/catalog";
 import { formatPrice } from "@/lib/money";
 import { AddToCart } from "./add-to-cart";
@@ -32,10 +32,18 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
       </Link>
       <div className="product-details">
         <div className="product-meta-row">
-          <span className="availability-pill">
-            <CheckCircle2 size={14} aria-hidden /> Disponible
-          </span>
-          <strong className="product-price">{formatPrice(product.priceInCents)}</strong>
+          {product.purchasable ? (
+            <span className="availability-pill">
+              <CheckCircle2 size={14} aria-hidden /> Disponible
+            </span>
+          ) : (
+            <span className="availability-pill availability-pending">
+              <CircleDashed size={14} aria-hidden /> Precio por confirmar
+            </span>
+          )}
+          {product.purchasable && (
+            <strong className="product-price">{formatPrice(product.priceInCents)}</strong>
+          )}
         </div>
         <h3>
           <Link href={`/catalogo/${product.id}`} className="product-title-link">
@@ -44,7 +52,11 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         </h3>
         <p className="product-description">{product.description}</p>
         <div className="product-actions">
-          <AddToCart item={{ action: "add-product", productId: product.id, quantity: 1 }} />
+          {product.purchasable ? (
+            <AddToCart item={{ action: "add-product", productId: product.id, quantity: 1 }} />
+          ) : (
+            <p className="pending-note">Próximamente disponible en línea.</p>
+          )}
           <Link href={`/catalogo/${product.id}`} className="product-detail-link">
             Ver detalles <ArrowUpRight size={15} aria-hidden />
           </Link>
