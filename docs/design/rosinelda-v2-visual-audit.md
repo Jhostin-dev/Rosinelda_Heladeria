@@ -22,3 +22,7 @@ Base: `df88944`, main integrado por #27. Pruebas en navegador sobre Turso de dem
 - Rosinelda OS sirve de referencia secundaria para separar los recorridos públicos y operativos. Se consultó la organización pública del proyecto. [Repositorio](https://github.com/esteban-dcp/rosinelda-os)
 
 Las tres referencias de diseño se consultaron en su documentación pública. Se verificó que no estaban instaladas como habilidades locales y no se ejecutaron sus instaladores. La competencia se revisó como referencia de organización.
+
+## Evidencia de referencia
+
+La ronda inicial generó 96 capturas en 24 escenarios. Recompensas excedía el ancho de 390 px en 96 px por el ancho intrínseco del select. La consulta de un identificador de pedido inexistente mostró el 404 esperado. La guía visual local de dos páginas confirmó los siete colores de main y el uso de Open Sans como respaldo.

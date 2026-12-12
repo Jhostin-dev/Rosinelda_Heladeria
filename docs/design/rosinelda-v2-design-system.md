@@ -1,6 +1,6 @@
 # Sistema de diseño Rosinelda V2
 
-La paleta procede de la identidad oficial incorporada en el proyecto: marrón `#61340E`, marrón claro `#875C38`, beige `#D9C090`, rojo `#BB1F34`, amarillo `#FBD356`, celeste `#7DCBE3` y blanco `#FFFFFF`. Los fondos secundarios usan mezclas de estos colores. Se mantiene Open Sans para navegación, datos y formularios. El titular editorial de la landing usa Georgia del sistema.
+La paleta procede de la identidad oficial incorporada en el proyecto: marrón `#61340E`, marrón claro `#875C38`, beige `#D9C090`, rojo `#BB1F34`, amarillo `#FBD356`, celeste `#7DCBE3` y blanco `#FFFFFF`. Los fondos secundarios usan mezclas de estos colores. La Guía visual local confirma los siete HEX y Open Sans como respaldo de Myriad Pro. Se mantiene Open Sans en titulares, navegación, datos y formularios. El peso, espaciado y cursiva establecen la jerarquía editorial.
 
 - **Espaciado.** Unidades operativas de 4, 8, 12, 16, 24 y 32 px. Las páginas comerciales usan márgenes fluidos con `clamp()`.
 - **Controles.** Foco visible rojo, área táctil de 44 px, etiqueta asociada y estado activo también indicado en texto, subrayado o `aria-current`.

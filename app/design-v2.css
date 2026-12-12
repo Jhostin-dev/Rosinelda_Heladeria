@@ -4,7 +4,7 @@
   --v2-fast: 140ms;
   --v2-reveal: 240ms;
   --v2-ease: cubic-bezier(.2,.75,.25,1);
-  --v2-editorial: Georgia, "Times New Roman", serif;
+  --v2-editorial: var(--display);
 }
 
 .catalog-browser .filter-pill { min-height:44px; transition:color var(--v2-fast) var(--v2-ease),background var(--v2-fast) var(--v2-ease),border-color var(--v2-fast) var(--v2-ease); }
