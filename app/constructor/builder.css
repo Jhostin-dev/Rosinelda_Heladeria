@@ -192,3 +192,8 @@
   .builder-option:hover:not(:has(input:disabled)) { transform: none; }
   .builder-view-toggle button { transition: none; }
 }
+
+@media (prefers-reduced-motion:no-preference) {
+  .photo-builder :is(.photo-selection,[data-topping]) { animation:v2-photo-select var(--v2-reveal) var(--v2-ease); }
+}
+@keyframes v2-photo-select { from { opacity:.58; } }

@@ -6,3 +6,10 @@
   --v2-ease: cubic-bezier(.2,.75,.25,1);
   --v2-editorial: Georgia, "Times New Roman", serif;
 }
+
+.catalog-browser .filter-pill { min-height:44px; transition:color var(--v2-fast) var(--v2-ease),background var(--v2-fast) var(--v2-ease),border-color var(--v2-fast) var(--v2-ease); }
+.catalog-browser .filter-pill:focus-visible { outline-offset:3px; }
+.catalog-browser .product-card { transition:border-color var(--v2-fast) var(--v2-ease); }
+.catalog-browser .product-card:hover { transform:none; box-shadow:none; }
+.catalog-browser .product-media img { transition:transform var(--v2-reveal) var(--v2-ease); }
+@media (hover:none),(prefers-reduced-motion:reduce) { .catalog-browser .product-card:hover .product-media img { transform:none; } }

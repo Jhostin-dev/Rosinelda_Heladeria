@@ -24,6 +24,7 @@ export function CatalogBrowser({
 
   return (
     <div className="catalog-browser">
+      <p className="sr-only" role="status">{filteredProducts.length} productos visibles</p>
       {categories.length > 0 && (
         <div className="category-filters" role="group" aria-label="Filtrar por categoría">
           <button
