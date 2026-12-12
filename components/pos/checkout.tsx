@@ -43,6 +43,7 @@ export function PosCheckout() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [category, setCategory] = useState("");
   const [discount, setDiscount] = useState("0");
   const [tendered, setTendered] = useState("");
   const [reference, setReference] = useState("");
@@ -93,6 +94,7 @@ export function PosCheckout() {
     setMember(null);
     setMemberCode("");
     setMemberError("");
+    setCategory("");
     try {
       await refresh(branchId);
     } finally {
@@ -186,7 +188,11 @@ export function PosCheckout() {
     {!locked && <Button type="button" onClick={() => void refresh()}>Reintentar</Button>}
   </section>;
 
-  const visibleProducts = view.products.filter((product) => searchText(product.name).includes(searchText(productQuery)));
+  const visibleProducts = view.products.filter((product) => {
+    const matchesText = searchText(product.name).includes(searchText(productQuery))
+      || searchText(product.categoryName).includes(searchText(productQuery));
+    return matchesText && (!category || product.categoryId === category);
+  });
   const lines = view.products.filter((product) => cart[product.id]).map((product) => ({ ...product, quantity: cart[product.id] }));
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.price, 0);
   const discountCents = toCents(discount || "0");
@@ -217,8 +223,14 @@ export function PosCheckout() {
         <h2 id="pos-products-title">Productos</h2>
         <label className="pos-catalog-search">Buscar producto
           <span><Search size={18} aria-hidden /><input ref={search} type="search" aria-keyshortcuts="/" value={productQuery}
-            placeholder="Nombre del producto" onChange={(event) => setProductQuery(event.target.value)} /></span>
+            placeholder="Nombre o categoría" onChange={(event) => setProductQuery(event.target.value)} /></span>
         </label>
+        <div className="pos-fields">
+          <label>Categoría<select value={category} onChange={(event) => setCategory(event.target.value)}>
+            <option value="">Todas las categorías</option>
+            {view.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select></label>
+        </div>
         {visibleProducts.length ? <div className="pos-products">
           {visibleProducts.map((product) => <Button key={product.id} className="pos-product" variant="outline" type="button"
             disabled={busy || Boolean(unconfirmed)} onClick={() => quantity(product.id, 1)} aria-label={"Agregar " + product.name}>

@@ -12,6 +12,7 @@ const staffRoots = ["/caja", "/admin", "/sucursales"];
 const sections = [
   ["/caja", "Nueva venta"],
   ["/caja/pedidos", "Pedidos web"],
+  ["/caja/cocina", "Cocina"],
   ["/caja/turno", "Turno"],
   ["/caja/ventas", "Ventas del día"],
   ["/caja/canjes", "Recompensas"],

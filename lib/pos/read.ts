@@ -19,9 +19,9 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
   if (!branchId || !await canUseBranch(db, staff, branchId)) throw new SaleError("No tienes acceso a esta sucursal.", 403);
   const rate = await currentTax(db);
   const [products, totals, voided, best, methods, low, recent] = await db.batch([
-    `SELECT p.id,p.name,p.price_cents FROM products p
+    `SELECT p.id,p.name,p.price_cents,p.category_id,c.name AS category_name FROM products p
       JOIN categories c ON c.id=p.category_id AND c.active=1
-      WHERE p.active=1 AND p.purchasable=1 AND p.price_cents>0 ORDER BY p.name,p.id`,
+      WHERE p.active=1 AND p.purchasable=1 AND p.price_cents>0 ORDER BY c.name,p.name,p.id`,
     {
       sql: `SELECT COUNT(*) AS count,COALESCE(SUM(o.total_cents),0) AS total
         FROM orders o WHERE o.status='paid' AND o.branch_id=? AND ${today}`,
@@ -67,7 +67,12 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
     branchId,
     branchName: branches.find((branch) => branch.id === branchId)?.name ?? branchId,
     branches: branches.map((branch) => ({ id: branch.id, code: branch.code, name: branch.name })),
-    products: products.rows.map((p) => ({ id: String(p.id), name: String(p.name), price: Number(p.price_cents) })),
+    products: products.rows.map((p) => ({
+      id: String(p.id), name: String(p.name), price: Number(p.price_cents),
+      categoryId: String(p.category_id), categoryName: String(p.category_name),
+    })),
+    categories: [...new Map(products.rows.map((p) => [String(p.category_id), String(p.category_name)])).entries()]
+      .map(([id, name]) => ({ id, name })),
     taxBps: rate.bps,
     dashboard: {
       count: Number(totals.rows[0].count), voidedCount: Number(voided.rows[0].count), total: Number(totals.rows[0].total),

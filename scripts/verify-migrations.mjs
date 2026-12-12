@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import { createClient } from "@libsql/client";
+import { splitSql } from "../db/migrations/reconcile.mjs";
 
 const directory = new URL("../db/migrations/", import.meta.url);
 const seedFile = new URL("../db/demo.sql", import.meta.url);
 
 async function statements(url) {
-  const sql = await readFile(url, "utf8");
-  return sql.split(";").map((statement) => statement.trim()).filter(Boolean);
+  return splitSql(await readFile(url, "utf8"));
 }
 
 const db = createClient({ url: ":memory:" });
@@ -36,6 +36,9 @@ try {
   assert.deepEqual(files.slice(0, baseline.length), baseline, "Las migraciones base deben estar completas y ordenadas.");
   assert(files.includes("013_catalog_publish.sql") && files.includes("014_customer_identity.sql") && files.includes("015_admin_catalog_inventory.sql"),
     "Faltan las migraciones de catálogo, identidad de cliente e inventario administrativo.");
+  assert(files.includes("016_operations_v2.sql"), "Falta la migración de operaciones v2.");
+  assert(files.includes("017_staff_sessions.sql"), "Falta la migración de sesiones de personal.");
+  assert(files.includes("018_category_admin.sql"), "Falta la migración de administración de categorías.");
 
   async function migrate() {
     for (const name of files) {
@@ -77,8 +80,14 @@ try {
 
   const { rows: [columns] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='branch_id') AS branch_id,
-    (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='shift_id') AS shift_id`);
-  assert.deepEqual({ ...columns }, { branch_id: 1, shift_id: 1 });
+    (SELECT COUNT(*) FROM pragma_table_info('orders') WHERE name='shift_id') AS shift_id,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='inventory_writeoffs') AS writeoffs,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='inventory_transfers') AS transfers,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='staff_sessions') AS staff_sessions,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='admin_category_changes') AS category_changes`);
+  assert.deepEqual({ ...columns }, {
+    branch_id: 1, shift_id: 1, writeoffs: 1, transfers: 1, staff_sessions: 1, category_changes: 1,
+  });
 
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");
   assert.equal(broken.length, 0, "La base recién migrada no debe tener violaciones de claves foráneas.");

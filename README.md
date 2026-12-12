@@ -21,12 +21,13 @@ Completa `.env.local` con las variables de una base remota de Turso. Las mismas 
 | `TURSO_AUTH_TOKEN` | Token de esa base, con permisos de escritura para el carrito y para los comandos de administración que se ejecuten con él. |
 | `CART_TAX_BPS` | Respaldo de IVA en puntos básicos para una base sin `tax_rates`. La tienda y la caja usan la tasa vigente de `tax_rates`; el seed configura 15 %. |
 
-Aplica las migraciones a cada entorno antes de habilitar la tienda. Ejecuta el seed únicamente contra la base de demostración.
+Aplica las migraciones a cada entorno antes de habilitar la tienda. Ejecuta el seed únicamente contra la base de demostración. El migrador reconcilia nombres de migraciones renombradas solo cuando verifica que la estructura está completa; si está parcial, falla sin continuar. `npm run test:migrations` verifica base limpia, historial antiguo, migración interrumpida, esquema incompatible e idempotencia.
 
 ```powershell
 npm.cmd run db:migrate
 npm.cmd run db:seed -- --demo
 npm.cmd run db:verify
+npm.cmd run test:migrations
 npm.cmd run dev
 ```
 
@@ -51,11 +52,12 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 - ESLint;
 - TypeScript;
 - pruebas unitarias;
+- verificación de migraciones y seed (`db:verify-fresh` y `test:migrations`);
 - build de producción.
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:builder-ui`, `test:integration` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. No se ejecutan en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
@@ -114,6 +116,7 @@ La prueba de clientes elimina al inicio y al final únicamente los datos de `cli
 - El cliente elige sucursal, retiro o entrega y pago simulado. Recibe un código `PED-XXXXXXXX`.
 - `/pedido/[code]` muestra el seguimiento por código.
 - `/caja/pedidos` permite a la caja confirmar, preparar, entregar o cancelar pedidos de sus sucursales autorizadas.
+- `/caja/cocina` presenta el mismo flujo como tablero por estado (pendiente, por preparar, en preparación y listo), con actualización manual y automática cada 30 segundos. Las transiciones se validan en el servidor.
 - La creación del pedido no descuenta inventario; la confirmación en caja lo consume una sola vez. La cancelación de un pedido confirmado lo restaura.
 - Un pedido confirmado de un cliente registrado suma un sello; la cancelación lo revierte. Los invitados no acumulan sellos.
 - La migración `008_public_checkout.sql` agrega las tablas de pedidos, ítems, recetas, pagos simulados, movimientos y eventos. `010_public_order_loyalty.sql` integra la fidelización de pedidos en línea.
@@ -140,6 +143,10 @@ npm.cmd run test:finance -- --demo http://localhost:3000
 ```
 
 La prueba de finanzas verifica permisos, aislamiento por sucursal, apertura y cierre de turno, venta en Local 2, gasto en efectivo, efectivo esperado, diferencia, anulaciones auditadas, exportación CSV/PDF, ausencia de duplicación con pedidos públicos y la interfaz administrativa. Consulta la [guía financiera](docs/finance.md).
+
+## Resumen operativo
+
+`/admin` reúne el estado del negocio con filtros de hoy, ayer, semana, últimos siete días, mes actual y rango personalizado, además de sucursal. El servidor valida el rol y el acceso a la sucursal. El resumen muestra ventas cobradas, comparación con el período anterior, ticket promedio, ventas por hora y categoría, medios de pago, pedidos por estado y atención actual, productos más vendidos y no disponibles por insumos, gastos por categoría, turnos, diferencias de caja, inventario, canjes, tiempo medio de preparación y actividad reciente. El efectivo web pendiente se informa separado de los cobros confirmados. El contrato está en [resumen administrativo](docs/contracts/admin-dashboard.md).
 
 [Reporte en escritorio](docs/capturas/finanzas-escritorio.png) · [Reporte en móvil](docs/capturas/finanzas-movil.png) · [Turno de caja en móvil](docs/capturas/turno-caja-movil.png)
 
@@ -192,7 +199,7 @@ La aplicación está preparada para Vercel + Turso Cloud + Vercel Blob. El build
 npm.cmd run env:check
 ```
 
-La aplicación envía encabezados de seguridad, no expone el header de Next.js y aplica límites de intentos en login y registro de clientes.
+La aplicación envía encabezados de seguridad, no expone el header de Next.js y aplica límites de intentos en login y registro de clientes. El acceso del personal usa sesiones persistidas y revocables en Turso, con cookie HttpOnly, duración de cuatro horas y límite de diez fallos por IP cada quince minutos.
 
 ## Identidad visual
 
@@ -210,7 +217,7 @@ El administrador y el cajero entran en `/caja` con el código asignado a su rol.
 
 | Ruta | Cajero | Administrador |
 | --- | --- | --- |
-| `/caja`, `/caja/pedidos`, `/caja/turno`, `/caja/canjes` | Sucursales activas asignadas | Sucursales activas de su organización |
+| `/caja`, `/caja/pedidos`, `/caja/cocina`, `/caja/turno`, `/caja/canjes` | Sucursales activas asignadas | Sucursales activas de su organización |
 | `/caja/ventas`, `/caja/facturas`, `/caja/facturas/[id]` | Consulta en sucursales asignadas | Consulta y anulación autorizada desde el detalle |
 | `/sucursales` | Consulta sus asignaciones | Gestiona sucursales y asignaciones disponibles |
 | `/admin`, `/admin/finanzas`, `/admin/inventario` | Acceso restringido | Finanzas, gastos e inventario en su organización |
@@ -219,7 +226,7 @@ Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan p
 
 > En el detalle de cada factura, elige **Ticket 58 mm**, **Ticket 80 mm** o **A4**. Activa el tamaño de papel correspondiente en el controlador de impresión y desactiva los encabezados y pies del navegador si están habilitados. La factura es un comprobante interno de la demostración.
 
-Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades) y los últimos 25 movimientos por sucursal. La vista es de consulta. La edición manual de existencias y umbrales no está implementada.
+Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades), las mermas y transferencias recientes y los últimos 25 movimientos por sucursal. Cada local puede registrar entradas idempotentes, configurar mínimos, declarar mermas con motivo y transferir existencias a otro local autorizado; todas las escrituras se validan en el servidor y quedan auditadas.
 
 Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando los mismos códigos de demostración.
 
