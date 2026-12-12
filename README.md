@@ -57,7 +57,7 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:login`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
@@ -74,6 +74,24 @@ npm.cmd run test:integration -- --demo http://localhost:3000
 ```
 
 Para la prueba de integración, deja el servidor activo en otra terminal y verifica que la aplicación y la prueba apunten a la misma base de demostración. También puedes indicar la URL HTTPS de un Preview accesible. La prueba comprueba las recetas guardadas, rechaza opciones inválidas y verifica que los importes enviados por el navegador no alteren el precio del servidor.
+
+## Acceso unificado
+
+`/iniciar-sesion` es la puerta de entrada para los tres espacios. La cabecera pública muestra **Iniciar sesión** y el pie enlaza **Acceso del personal**.
+
+| Espacio | Acceso | Destino |
+| --- | --- | --- |
+| Cliente | Correo y contraseña del Club | `/mi-cuenta` o `next` interno |
+| Cajero | Código privado asignado al rol | `/caja` |
+| Administrador | Código privado asignado al rol | `/admin` |
+
+El selector de rol es solo visual: no concede permisos. El servidor valida la sesión, el rol, la organización y la sucursal en cada ruta. Si un código de cajero se usa desde la opción Administrador, no se crea sesión y se devuelve un error. Un administrador puede usar la caja, pero siempre con su rol real.
+
+El personal sigue usando el sistema existente de códigos privados y sesiones revocables; no se creó un segundo sistema de autenticación. Los clientes conservan su cookie y sus sesiones en Turso.
+
+Las demos automáticas se muestran como **No disponible** salvo que se cumplan las tres condiciones: `DEMO_UNIFIED_LOGIN=1`, base Turso aislada (`rosinelda-ops-demo-*` o `rosinelda-admin-demo-*`) y, para cajero/administrador, `DEMO_STAFF_LOGIN=1`. Nunca se envían códigos de personal ni contraseñas al HTML o JavaScript del navegador. El contrato completo está en [acceso y roles](docs/contracts/auth.md) y la prueba en `npm run test:login -- --demo http://127.0.0.1:3000`.
+
+[Acceso en escritorio](docs/capturas/acceso-unificado/acceso-1440.png) · [Tableta](docs/capturas/acceso-unificado/acceso-768.png) · [Móvil](docs/capturas/acceso-unificado/acceso-390.png) · [Administrador en móvil](docs/capturas/acceso-unificado/acceso-admin-390.png)
 
 ## Club Rosinelda y cuentas de cliente
 
