@@ -60,6 +60,15 @@ export default function Home() {
             </Button>
           </div>
 
+          <nav className="v2-category-links" aria-label="Explorar categorías de la carta">
+            {[
+              ["copas", "Copas"],
+              ["especialidades", "Especialidades"],
+              ["cafe-bebidas", "Café y bebidas"],
+            ].map(([category, label]) => <Link key={category} href={{ pathname: "/catalogo", query: { categoria: category } }}>
+              {label} <ArrowRight size={15} aria-hidden />
+            </Link>)}
+          </nav>
           <Suspense fallback={<p className="catalog-status" role="status">Cargando helados…</p>}>
             <FeaturedCatalog />
           </Suspense>

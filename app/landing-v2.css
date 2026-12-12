@@ -13,6 +13,9 @@
 .v2-hero-photo figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.25rem .6rem; padding:.3rem 1rem .3rem; font-size:.87rem; font-weight:730; }
 .v2-hero-photo figcaption a { display:inline-flex; min-height:44px; align-items:center; gap:.3rem; text-decoration:underline; text-underline-offset:.25em; }
 @keyframes v2-hero-in { from { opacity:.5; transform:translateY(8px); } }
+.v2-category-links { display:flex; flex-wrap:wrap; gap:.55rem; margin-top:1.25rem; }
+.v2-category-links a { display:inline-flex; gap:.65rem; align-items:center; min-height:44px; padding-inline:.75rem; border-radius:.55rem; background:var(--sand-surface); font-size:.9rem; font-weight:750; }
+.v2-category-links a:hover { color:var(--action); }
 .v2-visit { background:var(--v2-canvas); border-block:1px solid var(--v2-rule); }
 .v2-visit h2 { font:810 clamp(2.8rem,7vw,5.7rem)/1.03 var(--v2-editorial); letter-spacing:-.055em; margin-block:.65rem; }
 .v2-visit address { font-style:normal; font-size:1.08rem; max-width:26ch; }

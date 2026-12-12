@@ -9,11 +9,13 @@ import { ShopNotice } from "./notice";
 export function CatalogBrowser({
   products,
   categories,
+  initialCategory = "all",
 }: {
   products: CatalogProduct[];
   categories: CatalogCategory[];
+  initialCategory?: string;
 }) {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
 
   const filteredProducts = useMemo(() => {
     if (selectedCategory === "all") return products;
