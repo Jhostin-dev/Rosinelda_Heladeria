@@ -173,9 +173,9 @@ export function PosCheckout() {
       setBusy(true);
       try {
         await posRequest("", { action: "login", code });
-        router.refresh();
         setCode("");
         await refresh();
+        router.refresh();
       } catch (failure) {
         setError(messageOf(failure));
       } finally { setBusy(false); }

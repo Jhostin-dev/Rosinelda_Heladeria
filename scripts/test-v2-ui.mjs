@@ -66,8 +66,8 @@ try {
   await sale.getByText("No hay productos que coincidan con la búsqueda.").waitFor();
   await input.clear();
   const categoryFilter = sale.getByRole("combobox", { name: "Categoría" });
-  await categoryFilter.selectOption("copas");
-  assert.equal(await categoryFilter.inputValue(), "copas");
+  await categoryFilter.selectOption("demo-helados");
+  assert.equal(await categoryFilter.inputValue(), "demo-helados");
   await sale.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();
   await sale.getByText("1 en venta").waitFor();
   await sale.getByRole("spinbutton", { name: "Cantidad de Copa Rosinelda" }).waitFor();
