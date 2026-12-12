@@ -14,7 +14,7 @@ const sections = [
 export default async function AdminPage() {
   await requireAdmin();
   return <main id="contenido" tabIndex={-1} className="shell section pos-page">
-    <h1>Administración</h1>
+    <h1 className="staff-page-title">Administración</h1>
     <div className="staff-admin-grid">
       {sections.map(([href, title, description]) => <section key={href} className="pos-card">
         <h2><Link className="text-link" href={href}>{title}</Link></h2>

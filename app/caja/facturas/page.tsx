@@ -7,7 +7,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
   const { branchId } = await searchParams;
   const view = await staffView(branchId);
   return <main id="contenido" tabIndex={-1} className="shell section pos-page">
-    <h1>Facturas internas</h1>
+    <h1 className="staff-page-title">Facturas internas</h1>
     <BranchLinks href="/caja/facturas" branches={view.branches} selected={view.branchId} />
     <InvoiceHistory invoices={view.dashboard.invoices} />
   </main>;

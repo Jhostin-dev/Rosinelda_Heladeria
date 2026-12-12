@@ -16,3 +16,8 @@
 @media print { .staff-nav { display: none !important; } }
 .staff-inventory { grid-template-columns: minmax(0, 1fr); }
 .staff-inventory .pos-card, .staff-table-wrap { min-width: 0; }
+.staff-links a, .staff-links button { font-size: .875rem; }
+.staff-page-title { font: 800 clamp(2rem, 5vw, 3.25rem)/1.12 var(--display); }
+.staff-admin-grid h2 { font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.staff-admin-grid .text-link { color: var(--ink); text-decoration-thickness: .08em; }
+.staff-admin-grid .text-link:hover { color: var(--action); }

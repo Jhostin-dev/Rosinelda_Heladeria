@@ -27,7 +27,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const low = balances.rows.filter((row) => Number(row.low) === 1).length;
 
   return <main id="contenido" tabIndex={-1} className="shell section pos-page staff-inventory">
-    <h1>Inventario</h1>
+    <h1 className="staff-page-title">Inventario</h1>
     <BranchLinks href="/admin/inventario" branches={branches} selected={selected} />
     <section className="pos-card">
       <h2>Existencias</h2>
