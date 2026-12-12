@@ -26,6 +26,7 @@
     "test:security": "node scripts/test-security.mjs",
     "test:finance": "node scripts/test-finance.mjs",
     "test:catalog": "node scripts/test-catalog.mjs",
+    "test:migrations": "node scripts/test-migrations.mjs",
     "env:check": "node scripts/check-env.mjs",
     "check:client-secrets": "node scripts/check-client-secrets.mjs",
     "test:staff": "node scripts/test-staff.mjs",
