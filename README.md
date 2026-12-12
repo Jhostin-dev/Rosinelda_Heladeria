@@ -154,6 +154,8 @@ npm.cmd run test:builder-ui -- http://localhost:3000
 
 La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movimiento reducido, subtotal y carrito real. Las ilustraciones se asignan por ID o nombre. La combinación, los precios y las recetas se consultan en Turso.
 
+El constructor incluye un **modo experimental con capas fotográficas** (selector «Foto / Clásico» en la vista previa). Documentación, mapeo de recursos y limitaciones en [docs/constructor-foto.md](docs/constructor-foto.md).
+
 [Escritorio](docs/capturas/constructor-escritorio.webp) · [Móvil](docs/capturas/constructor-movil.webp) · [Cono de fresa](docs/capturas/constructor-cono-fresa.webp)
 
 ## Estructura e integración
