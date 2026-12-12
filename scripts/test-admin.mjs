@@ -210,6 +210,14 @@ try {
   assert.equal((await admin.request.post(inventoryApi, { form: { ...transfer, key: randomUUID(), toBranch: foreignBranch } })).status(), 403);
   assert.equal((await query("SELECT COUNT(*) AS count FROM inventory_writeoffs WHERE branch_id=? AND ingredient_id=?", [branch, ingredient]))[0].count, 1);
   assert.equal((await query("SELECT COUNT(*) AS count FROM inventory_transfers WHERE from_branch_id=? AND ingredient_id=?", [branch, ingredient]))[0].count, 1);
+  const contenders = await Promise.all([
+    admin.request.post(inventoryApi, { form: { ...transfer, amount: "4", key: randomUUID() } }),
+    admin.request.post(inventoryApi, { form: { ...transfer, amount: "4", key: randomUUID() } }),
+  ]);
+  assert.deepEqual(contenders.map((response) => response.status()).sort(), [200, 409]);
+  assert.equal(await stock(), 0);
+  assert.equal(await stockAt("demo-local-2"), 7);
+  assert.equal((await query("SELECT COUNT(*) AS count FROM inventory_transfers WHERE from_branch_id=? AND ingredient_id=?", [branch, ingredient]))[0].count, 2);
 
   stage = "adaptación móvil, tablet y escritorio";
   for (const width of [390, 768, 1440]) {
