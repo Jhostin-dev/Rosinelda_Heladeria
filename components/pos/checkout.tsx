@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { Minus, Plus, RefreshCw, ShoppingBag } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Minus, Plus, RefreshCw, Search, ShoppingBag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
 import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
@@ -10,6 +10,10 @@ import { messageOf, posRequest, PosRequestError } from "./client";
 import { useRouter } from "next/navigation";
 
 const checkoutStorage = "rosinelda-awaiting-checkout";
+
+function searchText(text: string) {
+  return text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es").trim();
+}
 
 function recoverCheckout() {
   try {
@@ -20,13 +24,25 @@ function recoverCheckout() {
 
 export function PosCheckout() {
   const router = useRouter();
+  const [productQuery, setProductQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.altKey || event.ctrlKey || event.metaKey || event.isComposing
+        || (event.target instanceof HTMLElement && event.target.closest("input, select, textarea, [contenteditable]"))
+        || !search.current) return;
+      event.preventDefault();
+      search.current.focus();
+    };
+    document.addEventListener("keydown", focusSearch);
+    return () => document.removeEventListener("keydown", focusSearch);
+  }, []);
   const [view, setView] = useState<PosView | null>(null);
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [productQuery, setProductQuery] = useState("");
   const [category, setCategory] = useState("");
   const [discount, setDiscount] = useState("0");
   const [tendered, setTendered] = useState("");
@@ -172,11 +188,12 @@ export function PosCheckout() {
     {!locked && <Button type="button" onClick={() => void refresh()}>Reintentar</Button>}
   </section>;
 
+  const visibleProducts = view.products.filter((product) => {
+    const matchesText = searchText(product.name).includes(searchText(productQuery))
+      || searchText(product.categoryName).includes(searchText(productQuery));
+    return matchesText && (!category || product.categoryId === category);
+  });
   const lines = view.products.filter((product) => cart[product.id]).map((product) => ({ ...product, quantity: cart[product.id] }));
-  const needle = productQuery.trim().toLowerCase();
-  const filteredProducts = view.products.filter((product) =>
-    (!category || product.categoryId === category)
-    && (!needle || product.name.toLowerCase().includes(needle) || product.categoryName.toLowerCase().includes(needle)));
   const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.price, 0);
   const discountCents = toCents(discount || "0");
   const validDiscount = discountCents !== null && discountCents <= subtotal;
@@ -204,20 +221,23 @@ export function PosCheckout() {
     <div className="pos-grid">
       <section aria-labelledby="pos-products-title" className="pos-card">
         <h2 id="pos-products-title">Productos</h2>
-        {view.products.length > 0 && <div className="pos-fields">
-          <label>Buscar producto<input type="search" value={productQuery}
-            onChange={(event) => setProductQuery(event.target.value)} placeholder="Nombre o categoría" /></label>
+        <label className="pos-catalog-search">Buscar producto
+          <span><Search size={18} aria-hidden /><input ref={search} type="search" aria-keyshortcuts="/" value={productQuery}
+            placeholder="Nombre o categoría" onChange={(event) => setProductQuery(event.target.value)} /></span>
+        </label>
+        <div className="pos-fields">
           <label>Categoría<select value={category} onChange={(event) => setCategory(event.target.value)}>
             <option value="">Todas las categorías</option>
             {view.categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select></label>
-        </div>}
-        {filteredProducts.length ? <div className="pos-products">
-          {filteredProducts.map((product) => <Button key={product.id} className="pos-product" variant="outline" type="button"
+        </div>
+        {visibleProducts.length ? <div className="pos-products">
+          {visibleProducts.map((product) => <Button key={product.id} className="pos-product" variant="outline" type="button"
             disabled={busy || Boolean(unconfirmed)} onClick={() => quantity(product.id, 1)} aria-label={"Agregar " + product.name}>
             <span>{product.name}</span><strong>{formatPrice(product.price)}</strong><Plus size={20} aria-hidden />
+            {Boolean(cart[product.id]) && <small className="pos-product-count">{cart[product.id]} en venta</small>}
           </Button>)}
-        </div> : <p>{view.products.length ? "No hay productos que coincidan con la búsqueda." : "El catálogo no tiene productos publicados."}</p>}
+        </div> : <p className="pos-empty" role="status">{view.products.length ? "No hay productos que coincidan con la búsqueda." : "El catálogo no tiene productos publicados."}</p>}
       </section>
 
       <section className="pos-card pos-payment" aria-labelledby="pos-items-title">
