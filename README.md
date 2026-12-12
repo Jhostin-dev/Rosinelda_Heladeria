@@ -32,6 +32,17 @@ npm.cmd run dev
 
 Abre la URL que imprima Next.js, normalmente [http://localhost:3000](http://localhost:3000). La aplicación usa Turso Cloud también cuando Next.js se ejecuta en tu equipo. Sin las variables de Turso puede mostrar la landing y los estados vacíos, y rechaza las escrituras del carrito.
 
+## Catálogo oficial
+
+Tras aplicar las migraciones, importa el catálogo real de La Rosinelda (idempotente y no destructivo) sobre la base de demostración:
+
+```powershell
+npm.cmd run import:catalog -- --yes
+npm.cmd run test:catalog
+```
+
+Publica 21 productos visibles en 8 categorías (Copas, Especialidades, Frozen y Granizados, Helados, Sanduches, Waffles y Crepes, Desayunos y Café y Bebidas) con fotografía real optimizada. El producto de demostración queda oculto del público (`is_demo = 0`). Como el material de marca no documenta precios, los productos se muestran con «Precio por confirmar» y no son comprables hasta validar el precio. El mapeo de categorías y los pendientes están en [docs/catalog-mapping.md](docs/catalog-mapping.md).
+
 ## Integración continua
 
 El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada Pull Request hacia `main` y en cada push a `main`. Comprueba:
