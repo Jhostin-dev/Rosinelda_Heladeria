@@ -3,6 +3,7 @@ import { readAdminDashboard } from "@/lib/admin/dashboard";
 import { parseDashboardFilters, type AdminDashboard } from "@/lib/admin/dashboard-model";
 import { AdminError } from "@/lib/admin/context";
 import { getDatabase } from "@/lib/db/client";
+import { isDemoEnvironment } from "@/lib/demo-environment";
 import { OperationsDashboard, OperationsNavigation } from "@/components/staff/operations-dashboard";
 import { requireAdmin } from "@/lib/pos/session";
 import "./operations.css";
@@ -27,7 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   return <main id="contenido" tabIndex={-1} className="ops-workspace">
     <div className="ops-frame"><OperationsNavigation />
-      {data ? <OperationsDashboard data={data} /> : <section className="ops-error"><h1>Administración</h1><p role="alert">{error}</p><Link className="text-link" href="/admin">Volver al resumen</Link></section>}
+      {data ? <OperationsDashboard data={data} demoEnvironment={isDemoEnvironment()} /> : <section className="ops-error"><h1>Administración</h1><p role="alert">{error}</p><Link className="text-link" href="/admin">Volver al resumen</Link></section>}
     </div>
   </main>;
 }

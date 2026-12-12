@@ -45,7 +45,7 @@ function Bars({ entries, money = false }: { entries: { name: string; value: numb
   </li>)}</ul>;
 }
 
-export function OperationsDashboard({ data }: { data: AdminDashboard }) {
+export function OperationsDashboard({ data, demoEnvironment }: { data: AdminDashboard; demoEnvironment: boolean }) {
   const { filters, sales, stock, cash, rewards, orders } = data;
   const periodQuery = { period: filters.period, ...(filters.period === "custom" ? { from: filters.from, to: filters.to } : {}) };
   const branchName = (id: string | null) => id ? data.branches.find((item) => item.id === id)?.name ?? id : "Negocio";
@@ -60,6 +60,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
     <header className="ops-heading">
       <p className="eyebrow">Administración</p>
       <h1 id="overview-title">Resumen operativo</h1>
+      {demoEnvironment && <p className="demo-label demo-environment">Entorno de demostración · Los indicadores pueden incluir ventas de prueba.</p>}
       <p className="ops-date"><CalendarDays size={17} aria-hidden /> {dateRange[0]}{filters.from !== filters.to && " – " + dateRange[1]}</p>
     </header>
     <div className="ops-filters">

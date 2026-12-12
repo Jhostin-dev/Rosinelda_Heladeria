@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import Image from "next/image";
+import { connection } from "next/server";
+import { isDemoEnvironment } from "@/lib/demo-environment";
 import {
   ArrowRight,
   Gift,
@@ -17,7 +19,9 @@ import { PhotoBuilder } from "@/components/shop/builder-art/photo-builder";
 import { Button } from "@/components/ui/button";
 import "./landing-v2.css";
 
-export default function Home() {
+export default async function Home() {
+  await connection();
+  const demoEnvironment = isDemoEnvironment();
   return (
     <main id="contenido" tabIndex={-1}>
       <section id="inicio" tabIndex={-1} className="v2-hero" aria-labelledby="hero-title">
@@ -138,7 +142,8 @@ export default function Home() {
                 <Link href="/iniciar-sesion">Ya tengo cuenta</Link>
               </Button>
             </div>
-            <p className="club-note">Registro ficticio para la demostración. Tus sellos y compras se consultan en Mi cuenta.</p>
+            {demoEnvironment && <p className="demo-label demo-environment">Entorno de demostración</p>}
+            <p className="club-note">{demoEnvironment && "Usa datos ficticios para registrarte. "}Tus sellos y compras se consultan en Mi cuenta.</p>
           </div>
           <figure className="loyalty-card">
             <div className="loyalty-heading">
