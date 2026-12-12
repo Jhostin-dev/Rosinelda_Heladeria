@@ -27,7 +27,8 @@
     "test:catalog": "node scripts/test-catalog.mjs",
     "env:check": "node scripts/check-env.mjs",
     "check:client-secrets": "node scripts/check-client-secrets.mjs",
-    "test:staff": "node scripts/test-staff.mjs"
+    "test:staff": "node scripts/test-staff.mjs",
+    "test:admin": "node scripts/test-admin.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -36,6 +37,7 @@
     "@fontsource-variable/open-sans": "^5.3.1",
     "@libsql/client": "^0.18.0",
     "@radix-ui/react-slot": "^1.2.4",
+    "@vercel/blob": "2.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.90.0",
@@ -44,6 +46,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {

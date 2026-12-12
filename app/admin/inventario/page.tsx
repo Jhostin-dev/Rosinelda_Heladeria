@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { InventoryForm } from "@/components/staff/inventory-form";
 import { BranchLinks } from "@/components/staff/branch-links";
 import { listBranches } from "@/lib/branches/repository";
 import { getDatabase } from "@/lib/db/client";
@@ -16,7 +17,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   if (!selected || !branches.some((branch) => branch.id === selected)) notFound();
   const [balances, movements] = await db.batch([
     {
-      sql: "SELECT i.id,i.name,b.unit,b.available_quantity, CASE WHEN b.unit='g' THEN 100 ELSE 5 END AS threshold, b.available_quantity <= CASE WHEN b.unit='g' THEN 100 ELSE 5 END AS low FROM branch_inventory_balances b JOIN ingredients i ON i.id=b.ingredient_id WHERE b.branch_id=? ORDER BY low DESC,i.name",
+      sql: "SELECT i.id,i.name,b.unit,b.available_quantity, b.threshold, b.available_quantity <= b.threshold AS low FROM branch_inventory_status b JOIN ingredients i ON i.id=b.ingredient_id WHERE b.branch_id=? ORDER BY low DESC,i.name",
       args: [selected],
     },
     {
@@ -24,11 +25,24 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       args: [selected],
     },
   ], "read");
+  const ingredients = balances.rows.map((row) => ({
+    id: String(row.id), name: String(row.name), unit: String(row.unit), minimum: Number(row.threshold),
+  }));
   const low = balances.rows.filter((row) => Number(row.low) === 1).length;
 
   return <main id="contenido" tabIndex={-1} className="shell section pos-page staff-inventory">
     <h1 className="staff-page-title">Inventario</h1>
     <BranchLinks href="/admin/inventario" branches={branches} selected={selected} />
+    <div className="admin-inventory-grid" key={selected}>
+      <section className="pos-card" aria-label="Entrada de mercadería">
+        <h2>Entrada de mercadería</h2>
+        <InventoryForm branch={selected} ingredients={ingredients} />
+      </section>
+      <section className="pos-card" aria-label="Configurar mínimos">
+        <h2>Configurar mínimos</h2>
+        <InventoryForm branch={selected} ingredients={ingredients} minimum />
+      </section>
+    </div>
     <section className="pos-card">
       <h2>Existencias</h2>
       <p>{low} ingredientes con stock bajo</p>

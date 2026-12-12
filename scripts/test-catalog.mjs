@@ -16,17 +16,6 @@ function check(condition, message) {
 
 try {
   const products = (await db.execute("SELECT id, name, category_id, price_cents, active, purchasable, is_demo, featured FROM products ORDER BY id")).rows;
-  const official = products.filter((p) => p.is_demo === 0);
-  const demo = products.filter((p) => p.is_demo === 1);
-  const byId = Object.fromEntries(official.map((p) => [p.id, p]));
-
-  console.log("Productos");
-  check(official.length === 21, `21 productos oficiales (hay ${official.length})`);
-  check(new Set(official.map((p) => p.id)).size === official.length, "identificadores oficiales únicos");
-  check(official.every((p) => p.price_cents === 0 && p.purchasable === 0), "precio pendiente en todos (price=0, purchasable=0)");
-  check(official.every((p) => p.active === 1), "todos visibles (active=1)");
-
-  console.log("Categorías correctas");
   const expected = {
     "copa-rosinelda": "copas", "copa-tropical": "copas", "copa-amor": "copas",
     "copa-mix": "copas", "copa-payaso": "copas", "copa-frisky": "copas",
@@ -40,6 +29,17 @@ try {
     "desayuno": "desayunos",
     "afogato": "cafe-bebidas", "late-frio": "cafe-bebidas", "mocaccino": "cafe-bebidas",
   };
+  const official = products.filter((p) => p.is_demo === 0 && Object.hasOwn(expected, p.id));
+  const demo = products.filter((p) => p.is_demo === 1);
+  const byId = Object.fromEntries(official.map((p) => [p.id, p]));
+
+  console.log("Productos");
+  check(official.length === 21, `21 productos oficiales (hay ${official.length})`);
+  check(new Set(official.map((p) => p.id)).size === official.length, "identificadores oficiales únicos");
+  check(official.every((p) => p.price_cents === 0 && p.purchasable === 0), "precio pendiente en todos (price=0, purchasable=0)");
+  check(official.every((p) => p.active === 1), "todos visibles (active=1)");
+
+  console.log("Categorías correctas");
   let badCategory = 0;
   for (const [id, cat] of Object.entries(expected)) {
     if (!byId[id] || byId[id].category_id !== cat) { badCategory++; console.log(`    ✘ ${id} → ${byId[id]?.category_id} (esperado ${cat})`); }
@@ -55,8 +55,8 @@ try {
   console.log("Sin demo en público");
   check(demo.length === 1 && demo[0].is_demo === 1, "el demo existe pero sigue marcado como interno (is_demo=1)");
   const publicProducts = (await db.execute(
-    "SELECT COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id AND c.active = 1 WHERE p.active = 1 AND p.is_demo = 0")).rows[0];
-  check(Number(publicProducts.n) === 21, `consulta pública devuelve 21 (sin demo): ${publicProducts.n}`);
+    "SELECT p.id FROM products p JOIN categories c ON c.id = p.category_id AND c.active = 1 WHERE p.active = 1 AND p.is_demo = 0")).rows.filter((p) => Object.hasOwn(expected, p.id));
+  check(publicProducts.length === 21, `consulta pública devuelve 21 (sin demo): ${publicProducts.length}`);
 
   console.log("Imágenes completas");
   const images = (await db.execute("SELECT product_id FROM product_images")).rows;

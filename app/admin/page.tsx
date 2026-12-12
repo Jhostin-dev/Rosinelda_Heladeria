@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/pos/session";
 import "../caja/pos.css";
 
 const sections = [
+  ["/admin/productos", "Productos", "Edita precios, categorías, fotografías y recetas."],
   ["/admin/inventario", "Inventario", "Existencias, alertas y movimientos por sucursal."],
   ["/admin/finanzas", "Finanzas y gastos", "Ventas, impuestos, gastos y resultados por sucursal."],
   ["/sucursales", "Sucursales y cajeros", "Consulta locales y gestiona las asignaciones del personal."],

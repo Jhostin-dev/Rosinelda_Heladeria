@@ -10,6 +10,10 @@ const securityHeaders = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/admin/productos": ["./public/images/catalog/*.webp"],
+    "/admin/productos": ["./public/images/catalog/*.webp"],
+  },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com", search: "" }],
   },

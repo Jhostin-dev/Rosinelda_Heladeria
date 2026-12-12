@@ -90,7 +90,7 @@ async function repriceCart(db: Executor, cartId: string) {
       const [product] = await rows(db, `SELECT p.id,p.name,p.price_cents,r.id AS recipe_id
         FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1
         LEFT JOIN recipes r ON r.product_id=p.id
-        WHERE p.id=? AND p.active=1 AND p.purchasable=1`, [String(item.product_id)]);
+        WHERE p.id=? AND p.active=1 AND p.purchasable=1 AND p.price_cents>0`, [String(item.product_id)]);
       if (!product || product.recipe_id === null) {
         throw new CheckoutError("Un producto del carrito ya no está disponible. Actualiza el carrito.");
       }

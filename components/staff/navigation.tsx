@@ -29,7 +29,7 @@ export function StaffNavigation({ admin }: { admin: boolean }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const links = admin ? [...sections, ["/admin", "Administración"], ["/admin/finanzas", "Finanzas"],
-    ["/sucursales", "Sucursales"], ["/admin/inventario", "Inventario"]] : sections;
+    ["/sucursales", "Sucursales"], ["/admin/inventario", "Inventario"], ["/admin/productos", "Productos"]] : sections;
   return <header className="site-header staff-header">
     <nav className="shell header-inner staff-nav" aria-label="Navegación del personal">
       <Link href="/caja" className="brand" aria-label="La Rosinelda, punto de venta"><BrandLogo /></Link>

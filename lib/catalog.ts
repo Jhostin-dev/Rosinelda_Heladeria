@@ -63,7 +63,7 @@ function readProduct(row: Row): CatalogProduct {
     priceInCents: Number(row.price_cents),
     featured: row.featured === 1,
     demo: row.is_demo === 1,
-    purchasable: row.purchasable === 1,
+    purchasable: row.purchasable === 1 && Number(row.price_cents) > 0,
     category: String(row.category),
     categoryId: String(row.category_id),
     image: isPublicImage(src) ? {

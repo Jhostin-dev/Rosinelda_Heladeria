@@ -1,3 +1,18 @@
+.admin-product-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem; align-items: start; }
+.admin-product-list { display: grid; gap: .65rem; margin-top: 1rem; max-height: 36rem; overflow: auto; padding: .25rem; }
+.admin-product-list a { overflow-wrap: anywhere; }
+.admin-product-list li { display: flex; gap: .5rem; justify-content: space-between; }
+.admin-form fieldset { display: grid; min-width: 0; gap: .8rem; }
+.admin-form label { display: grid; gap: .25rem; font-weight: 650; }
+.admin-form .admin-check { display: flex; align-items: center; }
+.admin-form .admin-check input { width: 1.15rem; min-height: 1.15rem; }
+.admin-inventory-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%, 15rem),1fr)); }
+.admin-photo { width: min(14rem,100%); height: auto; border-radius: .65rem; }
+.admin-history { padding-block: .5rem; border-bottom: 1px solid var(--line); }
+@media (max-width: 760px) {
+  .admin-product-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-product-list { max-height: 12rem; }
+}
 .staff-nav { flex-wrap: wrap; padding-block: .3rem; }
 .staff-links { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .75rem; }
 .staff-links a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .4rem; font-size: .875rem; font-weight: 650; }
