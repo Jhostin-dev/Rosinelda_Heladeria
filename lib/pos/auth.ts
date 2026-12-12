@@ -1,13 +1,16 @@
 import "server-only";
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import type { Client } from "@libsql/client/web";
 import type { StaffRole } from "./model";
 
 export const posCookie = "rosinelda_pos";
 export const sessionSeconds = 4 * 60 * 60;
 const accounts = { admin: "demo-pos-admin", cashier: "demo-pos-cashier" } as const;
+const maxFailures = 10;
+const failureWindow = "15 minutes";
 
 export type Staff = { id: string; role: StaffRole };
+export type LoginResult = { token: string } | { limited: true } | null;
 
 function codeFor(role: StaffRole) {
   const code = role === "admin" ? process.env.POS_ADMIN_CODE : process.env.POS_CASHIER_CODE;
@@ -19,8 +22,12 @@ function equal(first: string, second: string) {
   return timingSafeEqual(digest(first), digest(second));
 }
 
-function sign(code: string, payload: string) {
-  return createHmac("sha256", code).update("rosinelda-pos-session:" + payload).digest("hex");
+function tokenHash(token: string) {
+  return createHash("sha256").update("rosinelda-pos-session:" + token).digest("hex");
+}
+
+function ipHash(ip: string) {
+  return createHash("sha256").update("rosinelda-staff-ip:" + ip.trim()).digest("hex");
 }
 
 async function activeStaff(db: Client, role: StaffRole): Promise<Staff | null> {
@@ -31,23 +38,58 @@ async function activeStaff(db: Client, role: StaffRole): Promise<Staff | null> {
   return result.rows.length ? { id: accounts[role], role } : null;
 }
 
-export async function login(db: Client, supplied: string) {
+export async function login(db: Client, supplied: string, ip?: string): Promise<LoginResult> {
+  const address = ip?.trim() ? ipHash(ip) : null;
+  if (address) {
+    const [recent] = (await db.execute({
+      sql: "SELECT COUNT(*) AS count FROM staff_login_attempts WHERE ip_hash=? AND outcome='failed' AND created_at>datetime('now',?)",
+      args: [address, "-" + failureWindow],
+    })).rows;
+    if (Number(recent?.count ?? 0) >= maxFailures) return { limited: true };
+  }
+
+  let staff: Staff | null = null;
   for (const role of ["admin", "cashier"] as const) {
     const code = codeFor(role);
     if (!code || !equal(code, supplied)) continue;
-    if (!await activeStaff(db, role)) return null;
-
-    const payload = role + "." + (Math.floor(Date.now() / 1000) + sessionSeconds);
-    return payload + "." + sign(code, payload);
+    staff = await activeStaff(db, role);
+    break;
   }
-  return null;
+
+  if (address) {
+    await db.batch([
+      { sql: "INSERT INTO staff_login_attempts(ip_hash,outcome) VALUES(?,?)", args: [address, staff ? "success" : "failed"] },
+      { sql: "DELETE FROM staff_login_attempts WHERE created_at<datetime('now','-1 day')", args: [] },
+    ], "write");
+  }
+  if (!staff) return null;
+
+  const token = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+  const expiresAt = new Date(Date.now() + sessionSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  await db.batch([
+    { sql: "DELETE FROM staff_sessions WHERE expires_at<CURRENT_TIMESTAMP OR (revoked_at IS NOT NULL AND revoked_at<datetime('now','-30 days'))", args: [] },
+    {
+      sql: "INSERT INTO staff_sessions(id,token_hash,staff_id,expires_at) VALUES(?,?,?,?)",
+      args: [randomUUID(), tokenHash(token), staff.id, expiresAt],
+    },
+  ], "write");
+  return { token };
 }
 
 export async function authenticate(db: Client, cookie?: string) {
-  const match = /^(admin|cashier)\.(\d{10})\.([a-f0-9]{64})$/.exec(cookie ?? "");
-  if (!match || Number(match[2]) <= Math.floor(Date.now() / 1000)) return null;
-  const role = match[1] as StaffRole;
-  const code = codeFor(role);
-  if (!code || !equal(match[3], sign(code, role + "." + match[2]))) return null;
-  return activeStaff(db, role);
+  if (!cookie || !/^[a-f0-9]{64}$/.test(cookie)) return null;
+  const [row] = (await db.execute({
+    sql: `SELECT s.id,s.role FROM staff_sessions ss JOIN staff_users s ON s.id=ss.staff_id
+      WHERE ss.token_hash=? AND ss.revoked_at IS NULL AND ss.expires_at>CURRENT_TIMESTAMP AND s.active=1`,
+    args: [tokenHash(cookie)],
+  })).rows;
+  return row ? { id: String(row.id), role: String(row.role) as StaffRole } : null;
+}
+
+export async function logout(db: Client, cookie?: string) {
+  if (!cookie || !/^[a-f0-9]{64}$/.test(cookie)) return;
+  await db.execute({
+    sql: "UPDATE staff_sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=? AND revoked_at IS NULL",
+    args: [tokenHash(cookie)],
+  });
 }

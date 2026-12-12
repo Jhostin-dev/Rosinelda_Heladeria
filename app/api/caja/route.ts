@@ -5,7 +5,7 @@ import { identityDigest } from "@/lib/customers/identity";
 import { validMembershipCode } from "@/lib/customers/model";
 import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
-import { authenticate, login, posCookie, sessionSeconds } from "@/lib/pos/auth";
+import { authenticate, login, logout, posCookie, sessionSeconds } from "@/lib/pos/auth";
 import { parseCheckout, validKey } from "@/lib/pos/model";
 import { findInvoice, readInvoice, readPos } from "@/lib/pos/read";
 import { checkout, SaleError, voidInvoice } from "@/lib/pos/sales";
@@ -81,6 +81,8 @@ export async function POST(request: NextRequest) {
     const input = body as Record<string, unknown>;
     const secure = request.nextUrl.protocol === "https:" || process.env.VERCEL === "1";
     if (input.action === "logout") {
+      const db = getDatabase();
+      if (db) await logout(db, request.cookies.get(posCookie)?.value);
       const response = json({ ok: true });
       response.cookies.set(posCookie, "", { maxAge: 0, path: "/", httpOnly: true, sameSite: "strict", secure });
       return response;
@@ -89,10 +91,13 @@ export async function POST(request: NextRequest) {
     const db = getDatabase();
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
     if (input.action === "login" && typeof input.code === "string" && input.code.length <= 200) {
-      const token = await login(db, input.code);
-      if (!token) return json({ error: "Código de caja inválido." }, 401);
+      const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+        || request.headers.get("x-real-ip") || undefined;
+      const result = await login(db, input.code, forwarded);
+      if (result && "limited" in result) return json({ error: "Demasiados intentos. Espera unos minutos." }, 429);
+      if (!result) return json({ error: "Código de caja inválido." }, 401);
       const response = json({ ok: true });
-      response.cookies.set(posCookie, token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
+      response.cookies.set(posCookie, result.token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
       return response;
     }
 
