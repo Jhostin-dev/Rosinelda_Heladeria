@@ -21,3 +21,7 @@ export function demoCapabilities(input: {
   const client = isolatedDatabaseHost(input.databaseUrl) && input.unified === "1";
   return { client, staff: client && input.staff === "1" };
 }
+
+export function isDemoMarker(value: string | null | undefined) {
+  return value === "demo-isolated";
+}

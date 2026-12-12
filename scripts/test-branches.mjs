@@ -18,6 +18,8 @@ assert(db, "Configura Turso Cloud antes de ejecutar la prueba.");
 const local1 = "demo-local-1";
 const local2 = "demo-local-2";
 const cashierId = "demo-pos-cashier";
+const [cashierRow] = (await db.execute({ sql: "SELECT display_name FROM staff_organizations WHERE staff_id=?", args: [cashierId] })).rows;
+const cashierName = String(cashierRow?.display_name ?? "Cajero de demostración");
 const screenshots = process.env.BRANCH_SCREENSHOTS_DIR;
 const axePath = process.env.BRANCH_AXE_PATH;
 let browser;
@@ -96,7 +98,7 @@ try {
   await adminPage.getByRole("button", { name: /Local 2/ }).click();
   await adminPage.getByRole("heading", { name: "Local 2" }).waitFor();
   restore = true;
-  await adminPage.getByRole("button", { name: /Asignar acceso a Cajero/ }).click();
+  await adminPage.getByRole("button", { name: "Asignar acceso a " + cashierName, exact: true }).click();
   await adminPage.getByText("Asignación activada.", { exact: true }).waitFor();
   const updated = await api(cashier, "/api/sucursales?branchId=" + local2, 200);
   assert.equal(updated.branch.name, "Local 2");
@@ -113,7 +115,7 @@ try {
   }
   await audit(adminPage);
   await screenshot(adminPage, "sucursales-admin.png");
-  await adminPage.getByRole("button", { name: /Retirar acceso a Cajero/ }).click();
+  await adminPage.getByRole("button", { name: "Retirar acceso a " + cashierName, exact: true }).click();
   await adminPage.getByText("Asignación retirada.", { exact: true }).waitFor();
   await api(cashier, "/api/sucursales?branchId=" + local2, 403);
   await api(cashier, "/api/caja?branchId=" + local2, 403);

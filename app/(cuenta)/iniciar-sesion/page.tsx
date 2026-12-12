@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { UnifiedLogin } from "@/components/auth/unified-login";
 import { demoAccess } from "@/lib/auth/demo";
-import { parseAccessRole } from "@/lib/auth/access";
+import { getDatabase } from "@/lib/db/client";
 import { safeNextPath } from "@/lib/customers/model";
 import { currentCustomer } from "@/lib/customers/session";
 import { currentStaff } from "@/lib/pos/session";
@@ -13,23 +13,23 @@ import { isDemoEnvironment } from "@/lib/demo-environment";
 export const metadata: Metadata = { title: "Acceso | La Rosinelda" };
 
 export default async function LoginPage({ searchParams }: {
-  searchParams: Promise<{ access?: string | string[]; next?: string | string[] }>;
+  searchParams: Promise<{ next?: string | string[] }>;
 }) {
-  const params = await searchParams;
-  const initialRole = parseAccessRole(params.access) ?? "client";
-  const requestedNext = safeNextPath(params.next);
+  const requestedNext = safeNextPath((await searchParams).next);
   const customerNext = requestedNext.startsWith("/admin") || requestedNext.startsWith("/caja")
     ? "/mi-cuenta"
     : requestedNext;
   const [customer, staff] = await Promise.all([currentCustomer(), currentStaff()]);
-  const explicitAccess = params.access !== undefined;
+  const db = getDatabase();
+  const session = {
+    customer: customer?.name ?? null,
+    staff: staff?.role ?? null,
+  } as { customer: string | null; staff: "admin" | "cashier" | null };
 
-  if (!explicitAccess) {
-    if (staff) redirect(staff.role === "admin" ? "/admin" : "/caja");
-    if (customer) redirect(customerNext);
-  }
+  if (staff) redirect(staff.role === "admin" ? "/admin" : "/caja");
+  if (customer) redirect(customerNext);
 
-  const demo = demoAccess();
+  const demo = db ? await demoAccess(db) : { client: false, staff: false };
 
   return <main id="contenido" tabIndex={-1} className="shell section customer-page unified-login-page">
     <div className="unified-login-layout">
@@ -44,14 +44,13 @@ export default async function LoginPage({ searchParams }: {
           Entorno de demostración · Los datos y accesos pueden ser ficticios.
         </p>}
         <ul className="unified-login-points">
-          <li><UserRoundIcon /><span><strong>Un solo acceso.</strong> Cliente, cajero y administrador entran desde aquí.</span></li>
-          <li><StoreIcon /><span><strong>Permisos reales.</strong> El espacio elegido no concede permisos: el servidor valida tu rol y tu sucursal.</span></li>
+          <li><UserRoundIcon /><span><strong>Un solo acceso.</strong> Tu cuenta determina si entras al Club, a caja o a administración.</span></li>
+          <li><StoreIcon /><span><strong>Permisos reales.</strong> El navegador no elige el rol: el servidor valida tu cuenta y tu sucursal.</span></li>
           <li><ShieldIcon /><span><strong>Sesión protegida.</strong> Cookies HttpOnly, cierre revocable y límites de intentos.</span></li>
         </ul>
       </header>
 
-      <UnifiedLogin initialRole={initialRole} next={customerNext} demo={demo}
-        session={{ customer: customer?.name ?? null, staff: staff?.role ?? null }} />
+      <UnifiedLogin next={customerNext} demo={demo} session={session} />
     </div>
   </main>;
 }

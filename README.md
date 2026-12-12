@@ -57,7 +57,7 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:login`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:login`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, cuentas demo configuradas y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
@@ -77,21 +77,21 @@ Para la prueba de integración, deja el servidor activo en otra terminal y verif
 
 ## Acceso unificado
 
-`/iniciar-sesion` es la puerta de entrada para los tres espacios. La cabecera pública muestra **Iniciar sesión** y el pie enlaza **Acceso del personal**.
+`/iniciar-sesion` es una sola entrada para los tres espacios. La cabecera pública muestra **Iniciar sesión** y el pie enlaza **Acceso del personal**. El usuario escribe correo o usuario y contraseña; el servidor determina el rol y redirige:
 
-| Espacio | Acceso | Destino |
-| --- | --- | --- |
-| Cliente | Correo y contraseña del Club | `/mi-cuenta` o `next` interno |
-| Cajero | Código privado asignado al rol | `/caja` |
-| Administrador | Código privado asignado al rol | `/admin` |
+| Rol real | Destino |
+| --- | --- |
+| Cliente | `/mi-cuenta` o `next` interno |
+| Cajero | `/caja` |
+| Administrador | `/admin` |
 
-El selector de rol es solo visual: no concede permisos. El servidor valida la sesión, el rol, la organización y la sucursal en cada ruta. Si un código de cajero se usa desde la opción Administrador, no se crea sesión y se devuelve un error. Un administrador puede usar la caja, pero siempre con su rol real.
+No hay selector de rol en el formulario principal ni parámetros que concedan privilegios. El administrador puede abrir caja desde la navegación autorizada; el cajero no puede abrir `/admin`.
 
-El personal sigue usando el sistema existente de códigos privados y sesiones revocables; no se creó un segundo sistema de autenticación. Los clientes conservan su cookie y sus sesiones en Turso.
+El personal usa **cuentas individuales** (`staff_accounts`) con usuario, correo, contraseña scrypt, rol, sucursales, estado y último acceso. Se crean desde `/admin/empleados` o con el aprovisionamiento privado `npm run provision:staff`. Los códigos antiguos siguen disponibles durante la transición y se retiran con `STAFF_CODE_LOGIN=0` cuando las cuentas estén verificadas.
 
-Las demos automáticas se muestran como **No disponible** salvo que se cumplan las tres condiciones: `DEMO_UNIFIED_LOGIN=1`, base Turso aislada (`rosinelda-ops-demo-*` o `rosinelda-admin-demo-*`) y, para cajero/administrador, `DEMO_STAFF_LOGIN=1`. Nunca se envían códigos de personal ni contraseñas al HTML o JavaScript del navegador. El contrato completo está en [acceso y roles](docs/contracts/auth.md) y la prueba en `npm run test:login -- --demo http://127.0.0.1:3000`.
+Las demos de «Explora Rosinelda Smart» solo se habilitan con `DEMO_UNIFIED_LOGIN=1`, host Turso aislado, la marca `environment_markers.profile=demo-isolated` en la base y credenciales privadas `DEMO_*`; cajero y administrador requieren además `DEMO_STAFF_LOGIN=1`. En la base comercial aparecen como **No disponible**. El contrato completo está en [autenticación y demos](docs/contracts/auth.md) y la prueba en `npm run test:login -- --demo http://127.0.0.1:3000`.
 
-[Acceso en escritorio](docs/capturas/acceso-unificado/acceso-1440.png) · [Tableta](docs/capturas/acceso-unificado/acceso-768.png) · [Móvil](docs/capturas/acceso-unificado/acceso-390.png) · [Administrador en móvil](docs/capturas/acceso-unificado/acceso-admin-390.png)
+[Acceso en escritorio](docs/capturas/acceso-unificado/acceso-1440.png) · [Tableta](docs/capturas/acceso-unificado/acceso-768.png) · [Móvil](docs/capturas/acceso-unificado/acceso-390.png) · [Demos en móvil](docs/capturas/acceso-unificado/acceso-demos-390.png)
 
 ## Club Rosinelda y cuentas de cliente
 
@@ -114,9 +114,9 @@ En la caja, el cajero elige **Cliente del club**, consulta el código y ve los s
 - No se crea un pago aprobado de cero dólares ni una factura ficticia. El canje es un movimiento promocional separado.
 - La migración `007_loyalty_redemption.sql` agrega las tablas de solicitud, canje, movimientos y auditoría, además de la vista de inventario por sucursal.
 
-Cuenta de demostración (solo base de demostración): `cliente@demo.rosinelda` / `Rosinelda2026!`, código `DEMO-CLIENTE`.
+Cuenta de demostración del cliente (solo base de demostración): se configura con `DEMO_CLIENT_EMAIL` y `DEMO_CLIENT_PASSWORD`; el seed crea el código de membresía `DEMO-CLIENTE`. No se incluyen contraseñas en el repositorio.
 
-Con el servidor activo y `POS_ADMIN_CODE` y `POS_CASHIER_CODE` configurados:
+Con el servidor activo y las cuentas demo configuradas:
 
 ```powershell
 npx.cmd playwright install chromium
@@ -231,14 +231,14 @@ Consulta la [guía de sucursales](docs/branches.md) para revisar el plan por PR,
 
 ## Panel del personal
 
-El administrador y el cajero entran en `/caja` con el código asignado a su rol. En un entorno de demostración, el servidor toma esos códigos de `POS_ADMIN_CODE` y `POS_CASHIER_CODE`. Las cuentas del Club se autentican en `/iniciar-sesion`.
+El administrador y el cajero entran por `/iniciar-sesion` con su cuenta individual (correo o usuario y contraseña). El servidor determina el rol y abre `/admin` o `/caja`. Los códigos `POS_ADMIN_CODE`/`POS_CASHIER_CODE` son legado de la transición; se desactivan con `STAFF_CODE_LOGIN=0`. Las cuentas del Club usan la misma entrada y conservan su sesión separada.
 
 | Ruta | Cajero | Administrador |
 | --- | --- | --- |
 | `/caja`, `/caja/pedidos`, `/caja/cocina`, `/caja/turno`, `/caja/canjes` | Sucursales activas asignadas | Sucursales activas de su organización |
 | `/caja/ventas`, `/caja/facturas`, `/caja/facturas/[id]` | Consulta en sucursales asignadas | Consulta y anulación autorizada desde el detalle |
 | `/sucursales` | Consulta sus asignaciones | Gestiona sucursales y asignaciones disponibles |
-| `/admin`, `/admin/finanzas`, `/admin/inventario` | Acceso restringido | Finanzas, gastos e inventario en su organización |
+| `/admin`, `/admin/finanzas`, `/admin/inventario`, `/admin/productos`, `/admin/empleados` | Acceso restringido | Operación, catálogo, inventario y cuentas de personal |
 
 Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan por la fecha de la anulación. El historial muestra las facturas más recientes de la sucursal elegida. La búsqueda exacta permite abrir facturas anteriores de las sucursales autorizadas.
 
@@ -246,7 +246,9 @@ Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan p
 
 Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades), las mermas y transferencias recientes y los últimos 25 movimientos por sucursal. Cada local puede registrar entradas idempotentes, configurar mínimos, declarar mermas con motivo y transferir existencias a otro local autorizado; todas las escrituras se validan en el servidor y quedan auditadas.
 
-Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando los mismos códigos de demostración.
+Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando las credenciales de demostración.
+
+[Cuentas de personal](docs/capturas/empleados/empleados-1440.png) · [Cuentas de personal en móvil](docs/capturas/empleados/empleados-390.png)
 
 ## Operaciones de administración
 

@@ -43,6 +43,7 @@ async function cleanup() {
   const [customer] = await query(`SELECT c.id FROM customers c
     JOIN customer_accounts a ON a.customer_id=c.id WHERE a.email=?`, [testEmail]);
   const emailHash = createHash("sha256").update("rosinelda-customer-login:" + testEmail.toLowerCase()).digest("hex");
+  await db.execute("DELETE FROM staff_login_attempts");
   if (!customer) {
     await db.execute({ sql: "DELETE FROM customer_login_attempts WHERE email_hash=?", args: [emailHash] });
     await db.execute({ sql: "DELETE FROM customer_registration_attempts WHERE email_hash=?", args: [emailHash] });
@@ -164,14 +165,14 @@ try {
   await page.getByLabel("Correo electrónico").fill(testEmail);
   if (await page.getByLabel("Cédula ecuatoriana").count()) await page.getByLabel("Cédula ecuatoriana").fill(syntheticNumber);
   await page.getByLabel("Contraseña", { exact: true }).fill("Incorrecta2026");
-  await page.getByRole("button", { name: "Entrar a mi cuenta" }).click();
+  await page.getByRole("button", { name: "Iniciar sesión" }).click();
   const loginError = page.locator(".customer-form-error");
   await loginError.waitFor();
-  assert.match(await loginError.textContent() ?? "", /Correo o contraseña incorrectos/);
+  assert.match(await loginError.textContent() ?? "", /incorrectos/);
   await page.getByLabel("Contraseña", { exact: true }).fill(testPassword);
   await Promise.all([
     page.waitForURL("**/mi-cuenta"),
-    page.getByRole("button", { name: "Entrar a mi cuenta" }).click(),
+    page.getByRole("button", { name: "Iniciar sesión" }).click(),
   ]);
   await page.getByRole("heading", { name: "Mi cuenta" }).waitFor();
 

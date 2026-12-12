@@ -39,6 +39,8 @@ try {
   assert(files.includes("016_operations_v2.sql"), "Falta la migración de operaciones v2.");
   assert(files.includes("017_staff_sessions.sql"), "Falta la migración de sesiones de personal.");
   assert(files.includes("018_category_admin.sql"), "Falta la migración de administración de categorías.");
+  assert(files.includes("019_staff_accounts.sql"), "Falta la migración de cuentas de personal.");
+  assert(files.includes("020_demo_environment.sql"), "Falta la migración de marcador de demostración.");
 
   async function migrate() {
     for (const name of files) {
@@ -84,9 +86,12 @@ try {
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='inventory_writeoffs') AS writeoffs,
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='inventory_transfers') AS transfers,
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='staff_sessions') AS staff_sessions,
-    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='admin_category_changes') AS category_changes`);
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='admin_category_changes') AS category_changes,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='staff_accounts') AS staff_accounts,
+    (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='environment_markers') AS demo_marker`);
   assert.deepEqual({ ...columns }, {
-    branch_id: 1, shift_id: 1, writeoffs: 1, transfers: 1, staff_sessions: 1, category_changes: 1,
+    branch_id: 1, shift_id: 1, writeoffs: 1, transfers: 1, staff_sessions: 1, category_changes: 1, staff_accounts: 1,
+    demo_marker: 1,
   });
 
   const { rows: broken } = await db.execute("PRAGMA foreign_key_check");

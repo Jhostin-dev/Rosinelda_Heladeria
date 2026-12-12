@@ -1,17 +1,50 @@
 import "server-only";
-import { demoCapabilities } from "./demo-policy";
+import type { Client } from "@libsql/client/web";
+import { demoCapabilities, isDemoMarker } from "./demo-policy";
 
-// Credenciales de la cuenta ficticia del seed. Solo se usan en el servidor y
-// únicamente cuando el entorno aislado habilita la demo.
-export const demoClientCredentials = {
-  email: "cliente@demo.rosinelda",
-  password: "Rosinelda2026!",
-};
+function configured(value: string | undefined) {
+  return Boolean(value?.trim());
+}
 
-export function demoAccess() {
-  return demoCapabilities({
+export function demoClientCredentials() {
+  if (!configured(process.env.DEMO_CLIENT_PASSWORD)) return null;
+  return {
+    email: process.env.DEMO_CLIENT_EMAIL?.trim() || "cliente@demo.rosinelda",
+    password: process.env.DEMO_CLIENT_PASSWORD ?? "",
+  };
+}
+
+export function demoStaffCredentials(role: "admin" | "cashier") {
+  const prefix = role === "admin" ? "DEMO_ADMIN" : "DEMO_CASHIER";
+  if (!configured(process.env[prefix + "_PASSWORD"])) return null;
+  const email = process.env[prefix + "_EMAIL"]?.trim()
+    || (role === "admin" ? "admin@demo.rosinelda" : "cajero@demo.rosinelda");
+  return email ? { email, password: process.env[prefix + "_PASSWORD"]! } : null;
+}
+
+export async function demoAccess(db: Client) {
+  const capabilities = demoCapabilities({
     databaseUrl: process.env.TURSO_DATABASE_URL,
     unified: process.env.DEMO_UNIFIED_LOGIN,
     staff: process.env.DEMO_STAFF_LOGIN,
   });
+  if (!capabilities.client) return { client: false, staff: false };
+  let markerValue: string | null = null;
+  try {
+    const [marker] = (await db.execute({
+      sql: "SELECT value FROM environment_markers WHERE key='profile'",
+      args: [],
+    })).rows;
+    markerValue = marker?.value === undefined ? null : String(marker.value);
+  } catch {
+    return { client: false, staff: false };
+  }
+  if (!isDemoMarker(markerValue)) {
+    return { client: false, staff: false };
+  }
+  return {
+    client: configured(process.env.DEMO_CLIENT_PASSWORD),
+    staff: capabilities.staff && configured(process.env.DEMO_ADMIN_PASSWORD)
+      && configured(process.env.DEMO_CASHIER_PASSWORD),
+  };
 }

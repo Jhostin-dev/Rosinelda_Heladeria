@@ -1,95 +1,111 @@
-# Acceso unificado y roles
+# Autenticación, cuentas de personal y demos
 
-## Arquitectura existente
+## Una sola entrada
 
-Rosinelda Smart mantiene **dos sistemas de sesión separados**, sin tablas ni cookies fusionadas:
+`/iniciar-sesion` muestra un único formulario con **correo electrónico o usuario** y **contraseña**. El usuario no elige un rol. `POST /api/auth/login` autentica en el servidor y devuelve el rol real:
 
-| Espacio | Credencial | Cookie | Sesión | Autorización |
-| --- | --- | --- | --- | --- |
-| Cliente | Correo y contraseña | `rosinelda_customer` (HttpOnly, SameSite=Lax) | `customer_sessions`, 30 días, revocable al cerrar sesión | Servidor valida la sesión y la titularidad de cada consulta |
-| Cajero / administrador | Código privado por rol (`POS_CASHIER_CODE`, `POS_ADMIN_CODE`) | `rosinelda_pos` (HttpOnly, SameSite=Strict) | `staff_sessions`, 4 horas, revocable | Servidor valida rol, organización y sucursal |
-
-`/iniciar-sesion` unifica la presentación, no los mecanismos. No se creó un tercer login ni se comparten cookies entre cliente y personal.
-
-## Ruta y parámetros
-
-`GET /iniciar-sesion?access=client|cashier|admin&next=<ruta-interna>`
-
-- `access` preselecciona el espacio visual. Un valor inválido vuelve a `client`.
-- `next` solo se usa para clientes y se sanea con `safeNextPath`. Si apunta a `/admin` o `/caja`, se reemplaza por `/mi-cuenta`.
-- Sin `access`, si existe sesión de personal se redirige a `/admin` o `/caja`; si existe sesión de cliente, a `next` o `/mi-cuenta`.
-- El selector de rol actualiza `access` con `history.replaceState`; no recarga ni concede permisos.
-
-## Endpoints
-
-### Cliente
-
-`POST /api/cuenta` conserva `login`, `register`, `logout` e `identity`. Se añade:
-
-```json
-{ "action": "demo-login" }
-```
-
-Solo responde si `demoCapabilities().client` es verdadero. Inicia sesión con la cuenta ficticia del seed y devuelve la misma forma que `login`. La contraseña demo se resuelve en el servidor y no se incluye en el HTML.
-
-### Personal
-
-`POST /api/caja` conserva `login`, `logout`, `member-lookup`, `checkout` y `void`. Se añade:
-
-```json
-{ "action": "login", "code": "...", "expectedRole": "cashier" }
-{ "action": "demo-login", "role": "cashier" }
-```
-
-- `expectedRole` es una **restricción adicional** del cliente, nunca una concesión. Si vale `admin` y el código pertenece a caja, responde `403` sin crear sesión.
-- `login` devuelve `{ ok: true, role }` con el rol real de la sesión.
-- `demo-login` solo responde si `demoCapabilities().staff` es verdadero; resuelve el código en el servidor y nunca lo expone.
-- El cajero no puede abrir administración: `/admin` vuelve a `/caja` y `/api/admin/dashboard` responde `403`.
-- Un administrador autenticado puede usar caja con su rol real.
-
-## Redirecciones
-
-| Resultado real | Destino |
+| Rol real | Destino |
 | --- | --- |
-| Cliente | `next` saneado o `/mi-cuenta` |
+| Cliente | `next` interno saneado o `/mi-cuenta` |
 | Cajero | `/caja` |
 | Administrador | `/admin` |
 
-La redirección se decide con el rol devuelto por el servidor. Las rutas vuelven a validar la cookie y los permisos; ninguna URL ni selector sustituye esa validación.
+El navegador no envía rol, `expectedRole` ni destino autoritativo. Cualquier parámetro adicional se ignora. Las rutas vuelven a validar cookies, rol, organización y sucursal. La cuenta con acceso a varios espacios se resuelve por su rol real: un administrador entra a `/admin` y puede abrir caja desde la navegación autorizada.
 
-## Demostraciones
+## Arquitectura de sesiones
 
-`lib/auth/demo-policy.ts` implementa la política pura y `lib/auth/demo.ts` la aplica en el servidor:
+Se conservan dos sesiones independientes:
 
-```text
-client = host ∈ { rosinelda-ops-demo-*, rosinelda-admin-demo-* } ∧ DEMO_UNIFIED_LOGIN=1
-staff  = client ∧ DEMO_STAFF_LOGIN=1
+| Espacio | Cookie | Tabla | Duración |
+| --- | --- | --- | --- |
+| Cliente | `rosinelda_customer` (HttpOnly, Lax) | `customer_sessions` | 30 días |
+| Personal | `rosinelda_pos` (HttpOnly, Strict) | `staff_sessions` | 4 horas |
+
+`/api/auth/login` es una fachada de orquestación: reutiliza `lib/customers/auth.ts` y `lib/pos/accounts.ts`. No fusiona tablas, cookies ni permisos.
+
+## Cuentas individuales de personal
+
+Migración `019_staff_accounts.sql`:
+
+- `staff_accounts`: `staff_id` 1:1 con `staff_users`, correo y usuario únicos `NOCASE`, hash scrypt, nombre, alta, último acceso y fecha de cambio de contraseña.
+- `staff_login_attempts.identifier_hash`: límite por cuenta además del límite por IP.
+- `staff_account_audit`: creación, cambio de contraseña, desactivación y reactivación.
+
+El rol sigue en `staff_users.role`; las sucursales en `staff_branch_assignments`; la organización en `staff_organizations`. La contraseña se verifica con scrypt (`N=16384, r=8, p=1`) y nunca se guarda ni se registra en claro.
+
+### Ciclo de vida
+
+- **Crear:** administrador autorizado desde `/admin/empleados` o script de aprovisionamiento. Exige nombre, correo, usuario, contraseña de 12–128 caracteres con letras y números, rol y, para cajero, al menos una sucursal de su organización.
+- **Desactivar:** `staff_users.active=0` y revocación inmediata de `staff_sessions`. El login responde con el error genérico.
+- **Reactivar:** vuelve a permitir el acceso; no restaura sesiones revocadas.
+- **Cambiar contraseña:** actualiza el hash, registra la fecha y revoca todas las sesiones anteriores.
+- **Último administrador:** no puede desactivarse; tampoco la propia cuenta.
+- **Correo cruzado:** no se permite reutilizar un correo de cliente.
+
+## Aprovisionamiento inicial
+
+Script privado, ejecutado solo por el propietario con credenciales de la base:
+
+```powershell
+$env:PROVISION_CONFIRM="rosinelda-staff"
+$env:PROVISION_BOOTSTRAP="1"
+$env:STAFF_EMAIL="admin@example.invalid"
+$env:STAFF_USERNAME="admin.local"
+$env:STAFF_NAME="Administración"
+$env:STAFF_PASSWORD="<contraseña privada de 12+ caracteres>"
+$env:STAFF_ROLE="admin"
+$env:STAFF_ORGANIZATION_ID="<organización>"
+npm.cmd run provision:staff
 ```
 
-- Sin las banderas, los botones aparecen deshabilitados como **No disponible**.
-- Con una URL de base comercial, las banderas no habilitan nada.
-- El host se comprueba en el servidor; no se acepta un parámetro del navegador.
-- No existe ningún parámetro de consulta que cambie roles o conceda privilegios.
+- La primera cuenta exige `PROVISION_BOOTSTRAP=1` y solo funciona si no existe un administrador activo en la organización.
+- Las cuentas posteriores exigen `PROVISION_ACTOR_EMAIL` de un administrador activo.
+- El script no imprime la contraseña.
+- Para cajero, `STAFF_BRANCH_IDS` es obligatorio y se valida contra la organización.
+- `PROVISION_DEMO_ISOLATION=1` inserta `environment_markers.profile=demo-isolated`; úsalo solo en la base aislada.
+
+## Retiro de códigos heredados
+
+`POS_ADMIN_CODE`/`POS_CASHIER_CODE` siguen funcionando durante la transición. Una vez verificadas las cuentas individuales:
+
+```text
+STAFF_CODE_LOGIN=0
+```
+
+La ruta `/api/caja` rechaza entonces el login por código. No se eliminan ventas, sesiones ni auditoría histórica.
+
+## Demostraciones aisladas
+
+La sección «Explora Rosinelda Smart» conserva tres tarjetas: cliente, cajero y administrador. Cada botón inicia la demo en el servidor, sin mostrar credenciales.
+
+Se habilitan solo si se cumplen **todas** estas condiciones:
+
+1. `DEMO_UNIFIED_LOGIN=1`.
+2. Host Turso `rosinelda-ops-demo-*` o `rosinelda-admin-demo-*`.
+3. `environment_markers.profile = demo-isolated` en esa base.
+4. Credenciales privadas `DEMO_CLIENT_*` y, para personal, `DEMO_ADMIN_*`/`DEMO_CASHIER_*`.
+5. Para cajero/administrador, además `DEMO_STAFF_LOGIN=1`.
+
+La comprobación de la marca se hace en la base, no solo con una bandera. Una base comercial sin la marca nunca habilita demos. Los botones aparecen como **No disponible** si falta una condición.
+
+### Preparar una Preview aislada
+
+1. Crear una base Turso exclusiva para la Preview.
+2. Aplicar migraciones y seed; importar catálogo de ejemplo si corresponde.
+3. Ejecutar `provision:staff` para administrador y cajero ficticios con `PROVISION_DEMO_ISOLATION=1` y contraseñas privadas.
+4. Configurar en Vercel Preview las variables `DEMO_*`, `ROSINELDA_DATA_MODE=demo`, `DEMO_UNIFIED_LOGIN=1` y `DEMO_STAFF_LOGIN=1`.
+5. No copiar esas variables a Production ni apuntar la Preview a la base comercial.
+6. Verificar que la base de Production no contiene `environment_markers.profile=demo-isolated`.
 
 ## Seguridad
 
-- Los códigos de personal y las contraseñas privilegiadas nunca se incluyen en HTML, JavaScript del cliente, `NEXT_PUBLIC_*`, README ni capturas. La cuenta demo de cliente es ficticia y no tiene privilegios administrativos.
-- Los formularios no precargan credenciales.
-- El acceso mantiene los límites de intentos de cliente y de personal, la revocación de sesiones y el cierre con `logout`.
-- `SameSite=Strict` para personal; `SameSite=Lax` para clientes.
-- El servidor aplica `checkAdmin`, `canUseBranch`, `requireAdmin`, `requireStaff` y `requireCustomer` en las rutas existentes.
-- La demo de personal queda deshabilitada por defecto y solo puede activarse explícitamente sobre una base aislada.
+- Rate limit por IP y por identificador de cuenta; error genérico para evitar enumeración.
+- Cookies HttpOnly, `SameSite=Strict` para personal, `Secure` en HTTPS/Vercel.
+- CSRF: validación de origen y `Sec-Fetch-Site` en `/api/auth/login` y APIs de escritura.
+- Revocación de sesiones en logout, desactivación y cambio de contraseña.
+- No se aceptan roles, destinos ni privilegios desde el navegador.
+- No hay contraseñas ni códigos privados en HTML, JavaScript, README, capturas o variables públicas.
 
 ## Pruebas
 
-`npm run test:login -- --demo http://127.0.0.1:3000` verifica:
-
-- render de los tres selectores, campos vacíos y ausencia de credenciales privadas en el HTML;
-- navegación del selector con teclado;
-- cliente correcto e inválido, cierre y sesión expirada;
-- cajero correcto, rechazo de `/admin` y rechazo del código de cajero en la opción Administrador;
-- administrador correcto;
-- demos de cliente, cajero y administrador cuando el entorno las autoriza;
-- responsive a 390, 768 y 1440 px.
-
-`npm test` incluye la política de demos y los destinos de rol.
+`npm run test:login -- --demo http://127.0.0.1:3000` verifica login automático de los tres roles, credenciales inválidas, intento de manipular el rol, cajero bloqueado en administración, cliente bloqueado en caja, empleado desactivado, cambio de contraseña con revocación, demos y responsive. `npm test` cubre la política de demos y el marcador. `npm run test:migrations` verifica las migraciones 001–020 y su idempotencia.

@@ -26,6 +26,17 @@ export const migrationChecks = {
     { sql: "SELECT 1 FROM sqlite_master WHERE type='view' AND name='branch_inventory_status'", label: "vista branch_inventory_status" },
     { sql: "SELECT 1 FROM sqlite_master WHERE type='index' AND name='admin_product_changes_product_idx'", label: "índice admin_product_changes_product_idx" },
   ],
+  "019_staff_accounts.sql": [
+    { sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='staff_accounts'", label: "tabla staff_accounts" },
+    { sql: "SELECT 1 FROM pragma_table_info('staff_accounts') WHERE name='email'", label: "columna staff_accounts.email" },
+    { sql: "SELECT 1 FROM pragma_table_info('staff_accounts') WHERE name='username'", label: "columna staff_accounts.username" },
+    { sql: "SELECT 1 FROM pragma_table_info('staff_accounts') WHERE name='password_hash'", label: "columna staff_accounts.password_hash" },
+    { sql: "SELECT 1 FROM pragma_table_info('staff_login_attempts') WHERE name='identifier_hash'", label: "columna staff_login_attempts.identifier_hash" },
+    { sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='staff_account_audit'", label: "tabla staff_account_audit" },
+  ],
+  "020_demo_environment.sql": [
+    { sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='environment_markers'", label: "tabla environment_markers" },
+  ],
 };
 
 export async function statements(url) {

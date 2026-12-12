@@ -12,55 +12,61 @@ assert(/^rosinelda-(?:ops|admin)-demo-/.test(databaseHost),
 const base = new URL(process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://127.0.0.1:3945");
 assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.hostname), "Usa HTTPS o localhost.");
 
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode?.length >= 16 && cashierCode?.length >= 16, "Configura los códigos privados de personal.");
-const demoClient = { email: "cliente@demo.rosinelda", password: "Rosinelda2026!" };
+const client = { identifier: process.env.DEMO_CLIENT_EMAIL, password: process.env.DEMO_CLIENT_PASSWORD };
+const cashier = { identifier: process.env.DEMO_CASHIER_EMAIL, password: process.env.DEMO_CASHIER_PASSWORD };
+const admin = { identifier: process.env.DEMO_ADMIN_EMAIL, password: process.env.DEMO_ADMIN_PASSWORD };
+for (const [name, value] of Object.entries({ client, cashier, admin })) {
+  assert(value.identifier && value.password, "Configura las credenciales demo de " + name + ".");
+}
 const demoEnabled = process.env.DEMO_UNIFIED_LOGIN === "1";
 const staffDemoEnabled = demoEnabled && process.env.DEMO_STAFF_LOGIN === "1";
 const screenshots = process.env.LOGIN_SCREENSHOTS_DIR;
 const db = openDatabase();
 assert(db, "Configura la base aislada de Turso.");
-
 const browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined });
 let stage = "preparación";
+let createdEmployeeId = "";
 
 async function context() {
   return browser.newContext({ baseURL: base.origin, reducedMotion: "reduce" });
 }
 
-async function expireCustomerSessions() {
-  await db.execute("DELETE FROM customer_sessions WHERE customer_id='demo-pos-cliente'");
+async function signIn(ctx, credentials) {
+  return ctx.request.post("/api/auth/login", { data: credentials });
 }
 
-async function expireStaffSessions() {
-  await db.execute("UPDATE staff_sessions SET expires_at=datetime('now','-1 minute') WHERE revoked_at IS NULL");
+async function fillAndSubmit(page, credentials, expectedUrl) {
+  await page.getByLabel("Correo electrónico o usuario").fill(credentials.identifier);
+  await page.getByLabel("Contraseña", { exact: true }).fill(credentials.password);
+  await Promise.all([
+    page.waitForURL(expectedUrl),
+    page.getByRole("button", { name: "Iniciar sesión" }).click(),
+  ]);
 }
 
 try {
-  await expireCustomerSessions();
-  await expireStaffSessions();
+  await db.execute("DELETE FROM customer_sessions WHERE customer_id='demo-pos-cliente'");
+  await db.execute("DELETE FROM staff_login_attempts");
+  await db.execute("UPDATE staff_sessions SET expires_at=datetime('now','-1 minute') WHERE revoked_at IS NULL");
 
-  stage = "pantalla unificada";
+  stage = "pantalla única";
   const guest = await context();
   const page = await guest.newPage();
-  await page.goto("/iniciar-sesion", { waitUntil: "networkidle" });
+  await page.goto("/iniciar-sesion?access=admin", { waitUntil: "networkidle" });
   assert.equal((await page.getByRole("heading", { level: 1 }).textContent())?.trim(), "Bienvenido a Rosinelda");
-  assert.equal(await page.locator(".access-card").count(), 3);
-  for (const label of ["Cliente", "Cajero", "Administrador"]) {
-    assert.equal(await page.getByRole("radio", { name: new RegExp(label, "i") }).count(), 1, label);
-  }
-  assert.equal(await page.getByLabel("Correo electrónico").inputValue(), "");
+  assert.equal(await page.locator("input[name='access-role']").count(), 0, "No debe existir selector de rol en el formulario.");
+  assert.equal(await page.getByLabel("Correo electrónico o usuario").inputValue(), "");
   assert.equal(await page.getByLabel("Contraseña", { exact: true }).inputValue(), "");
+  assert.equal(await page.getByRole("link", { name: "Crear cuenta" }).count(), 1);
   const html = await page.content();
-  assert.equal(html.includes(demoClient.password), false, "La contraseña demo no debe llegar al HTML.");
-  assert.equal(html.includes(adminCode), false, "El código administrativo no debe llegar al HTML.");
-  assert.equal(html.includes(cashierCode), false, "El código de cajero no debe llegar al HTML.");
-  const demoButtons = page.locator(".unified-demo-button");
-  assert.equal(await demoButtons.count(), 3);
-  assert.equal(await demoButtons.nth(0).isEnabled(), demoEnabled);
-  assert.equal(await demoButtons.nth(1).isEnabled(), staffDemoEnabled);
-  assert.equal(await demoButtons.nth(2).isEnabled(), staffDemoEnabled);
+  assert.equal(html.includes(client.password), false, "La contraseña demo no debe llegar al HTML.");
+  assert.equal(html.includes(cashier.password), false, "La contraseña de cajero no debe llegar al HTML.");
+  assert.equal(html.includes(admin.password), false, "La contraseña administrativa no debe llegar al HTML.");
+  assert.equal(await page.locator(".unified-demo-card").count(), 3, "La sección de demos conserva tres tarjetas.");
+  assert.equal(await page.getByRole("button", { name: "Probar como cliente" }).isEnabled(), demoEnabled);
+  assert.equal(await page.getByRole("button", { name: "Probar como cajero" }).isEnabled(), staffDemoEnabled);
+  assert.equal(await page.getByRole("button", { name: "Probar como administrador" }).isEnabled(), staffDemoEnabled);
+  assert.equal(await page.locator(".unified-login-panel").evaluate((node) => getComputedStyle(node).animationName), "none");
 
   if (screenshots) {
     await mkdir(screenshots, { recursive: true });
@@ -72,151 +78,188 @@ try {
         style: "nextjs-portal{display:none!important}" });
     }
     await page.setViewportSize({ width: 390, height: 1000 });
-    await page.locator(".access-card").filter({ hasText: "Administrador" }).click();
-    await page.getByLabel("Código de acceso").waitFor();
-    await page.screenshot({ path: join(screenshots, "acceso-admin-390.png"), fullPage: true,
+    await page.screenshot({ path: join(screenshots, "acceso-demos-390.png"), fullPage: true,
       style: "nextjs-portal{display:none!important}" });
   }
 
-  stage = "selector con teclado";
-  await page.goto("/iniciar-sesion", { waitUntil: "networkidle" });
-  await page.locator('input[name="access-role"][value="client"]').focus();
-  await page.keyboard.press("ArrowDown");
-  await page.getByRole("heading", { name: "Acceso de cajero" }).waitFor();
-  assert.equal(await page.locator('input[name="access-role"]:checked').getAttribute("value"), "cashier");
-  await page.keyboard.press("ArrowDown");
-  await page.getByRole("heading", { name: "Acceso de administrador" }).waitFor();
-  assert.equal(await page.locator('input[name="access-role"]:checked').getAttribute("value"), "admin");
-
-  stage = "credenciales inválidas del cliente";
-  await page.goto("/iniciar-sesion?access=client", { waitUntil: "networkidle" });
-  await page.getByLabel("Correo electrónico").fill(demoClient.email);
-  await page.getByLabel("Contraseña", { exact: true }).fill("Incorrecta2026");
-  await page.getByRole("button", { name: "Entrar a mi cuenta" }).click();
-  const loginError = page.locator(".customer-form-error");
-  await loginError.waitFor();
-  assert.match(await loginError.textContent() ?? "", /Correo o contraseña incorrectos/);
-
-  stage = "cliente correcto";
-  await page.getByLabel("Contraseña", { exact: true }).fill(demoClient.password);
+  stage = "cliente válido";
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("/iniciar-sesion?next=//evil.example", { waitUntil: "networkidle" });
+  await page.getByLabel("Correo electrónico o usuario").fill(client.identifier);
+  await page.getByLabel("Contraseña", { exact: true }).fill(client.password);
   await Promise.all([
     page.waitForURL("**/mi-cuenta"),
-    page.getByRole("button", { name: "Entrar a mi cuenta" }).click(),
+    page.getByLabel("Contraseña", { exact: true }).press("Enter"),
   ]);
   assert.equal((await guest.request.get("/api/cuenta")).status(), 200);
   assert.equal((await guest.request.get("/api/caja")).status(), 401);
   assert.equal((await guest.request.post("/api/cuenta", { data: { action: "logout" } })).status(), 200);
-  assert.equal((await guest.request.get("/api/cuenta")).status(), 200);
   assert.equal((await (await guest.request.get("/api/cuenta")).json()).customer, null);
 
-  stage = "cajero correcto y límites de administración";
-  const cashier = await context();
-  const cashierPage = await cashier.newPage();
-  await cashierPage.goto("/iniciar-sesion?access=cashier", { waitUntil: "networkidle" });
-  await cashierPage.getByLabel("Código de acceso").fill(cashierCode);
-  await Promise.all([
-    cashierPage.waitForURL("**/caja"),
-    cashierPage.getByRole("button", { name: "Entrar a caja" }).click(),
-  ]);
-  assert.equal((await cashier.request.get("/api/caja")).status(), 200);
+  stage = "credenciales incorrectas";
+  const wrong = await context();
+  let response = await signIn(wrong, { identifier: admin.identifier, password: "Incorrecta2026!" });
+  assert.equal(response.status(), 401);
+  assert.match((await response.json()).error, /incorrectos/);
+  assert.equal((await wrong.request.get("/api/caja")).status(), 401);
+  await wrong.close();
+
+  stage = "cajero válido y límites";
+  const cashierContext = await context();
+  const cashierPage = await cashierContext.newPage();
+  await cashierPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
+  await fillAndSubmit(cashierPage, cashier, "**/caja");
+  assert.equal((await cashierContext.request.get("/api/caja")).status(), 200);
   await cashierPage.goto("/admin");
   await cashierPage.waitForURL("**/caja");
-  assert.equal((await cashier.request.get("/api/admin/dashboard")).status(), 403);
-  assert.equal((await cashier.request.post("/api/caja", { data: { action: "logout" } })).status(), 200);
-  assert.equal((await cashier.request.get("/api/caja")).status(), 401);
-  await cashier.close();
+  assert.equal((await cashierContext.request.get("/api/admin/dashboard")).status(), 403);
+  assert.equal((await cashierContext.request.post("/api/caja", { data: { action: "logout" } })).status(), 200);
+  assert.equal((await cashierContext.request.get("/api/caja")).status(), 401);
+  await cashierContext.close();
 
-  stage = "cajero no puede elegir administración";
-  const mismatch = await context();
-  const mismatchPage = await mismatch.newPage();
-  await mismatchPage.goto("/iniciar-sesion?access=admin", { waitUntil: "networkidle" });
-  await mismatchPage.getByLabel("Código de acceso").fill(cashierCode);
-  await mismatchPage.getByRole("button", { name: "Entrar a administración" }).click();
-  const denied = mismatchPage.locator(".customer-form-error");
-  await denied.waitFor();
-  assert.match(await denied.textContent() ?? "", /pertenece a caja/);
-  assert.equal((await mismatch.request.get("/api/caja")).status(), 401);
-  await mismatch.close();
+  stage = "administrador válido";
+  const adminContext = await context();
+  const adminPage = await adminContext.newPage();
+  await adminPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
+  await fillAndSubmit(adminPage, admin, "**/admin");
+  assert.equal((await adminContext.request.get("/api/admin/dashboard")).status(), 200);
+  assert.equal((await adminPage.goto("/admin/empleados")).status(), 200);
 
-  stage = "administrador correcto";
-  const admin = await context();
-  const adminPage = await admin.newPage();
-  await adminPage.goto("/iniciar-sesion?access=admin", { waitUntil: "networkidle" });
-  await adminPage.getByLabel("Código de acceso").fill(adminCode);
-  await Promise.all([
-    adminPage.waitForURL("**/admin"),
-    adminPage.getByRole("button", { name: "Entrar a administración" }).click(),
-  ]);
-  assert.equal((await admin.request.get("/api/admin/dashboard")).status(), 200);
+  stage = "manipulación de rol desde el navegador";
+  const tamper = await context();
+  response = await tamper.request.post("/api/auth/login", {
+    data: { ...cashier, role: "admin", expectedRole: "admin", destination: "/admin" },
+  });
+  assert.equal(response.status(), 200);
+  assert.equal((await response.json()).role, "cashier");
+  assert.equal((await tamper.request.get("/api/admin/dashboard")).status(), 403);
+  await tamper.close();
 
-  stage = "cliente no accede a rutas internas";
-  const anonymous = await context();
-  assert.equal((await anonymous.request.get("/api/caja")).status(), 401);
-  assert.equal((await anonymous.request.get("/api/finanzas")).status(), 401);
-  const anonymousPage = await anonymous.newPage();
-  await anonymousPage.goto("/admin");
-  await anonymousPage.waitForURL("**/caja");
-  await anonymous.close();
+  stage = "ciclo de vida de una cuenta individual";
+  const suffix = Date.now().toString(36);
+  const employee = {
+    name: "Empleado Prueba " + suffix,
+    email: `prueba.${suffix}@demo.rosinelda`,
+    username: `prueba.${suffix}`,
+    password: "PruebaSegura2026!",
+  };
+  response = await adminContext.request.post("/api/admin/empleados", { form: {
+    action: "create", name: employee.name, email: employee.email, username: employee.username,
+    role: "cashier", password: employee.password, branch: "demo-local-1",
+  } });
+  assert.equal(response.status(), 200, await response.text());
+  const created = await response.json();
+  const employeeId = created.employee.id;
+  createdEmployeeId = employeeId;
+
+  const employeeContext = await context();
+  response = await signIn(employeeContext, { identifier: employee.username, password: employee.password });
+  assert.equal(response.status(), 200);
+  assert.equal((await response.json()).role, "cashier");
+  assert.equal((await employeeContext.request.get("/api/caja")).status(), 200);
+
+  response = await adminContext.request.post("/api/admin/empleados", { form: { action: "deactivate", id: employeeId } });
+  assert.equal(response.status(), 200);
+  assert.equal((await employeeContext.request.get("/api/caja")).status(), 401, "La sesión existente debe quedar revocada.");
+  response = await signIn(employeeContext, { identifier: employee.email, password: employee.password });
+  assert.equal(response.status(), 401, "Un empleado desactivado no debe iniciar sesión.");
+
+  response = await adminContext.request.post("/api/admin/empleados", { form: { action: "reactivate", id: employeeId } });
+  assert.equal(response.status(), 200);
+  const reactivated = await context();
+  response = await signIn(reactivated, { identifier: employee.email, password: employee.password });
+  assert.equal(response.status(), 200);
+  response = await adminContext.request.post("/api/admin/empleados", {
+    form: { action: "password", id: employeeId, password: "NuevaSegura2026!" },
+  });
+  assert.equal(response.status(), 200);
+  assert.equal((await reactivated.request.get("/api/caja")).status(), 401, "Cambiar la contraseña debe revocar sesiones.");
+  response = await signIn(employeeContext, { identifier: employee.email, password: employee.password });
+  assert.equal(response.status(), 401, "La contraseña anterior debe dejar de funcionar.");
+  const updated = await context();
+  response = await signIn(updated, { identifier: employee.email, password: "NuevaSegura2026!" });
+  assert.equal(response.status(), 200);
+  await adminContext.request.post("/api/admin/empleados", { form: { action: "deactivate", id: employeeId } });
+  await employeeContext.close();
+  await reactivated.close();
+  await updated.close();
+
+  stage = "demostraciones bloqueadas sin marca";
+  await db.execute("DELETE FROM environment_markers WHERE key='profile'");
+  const noMarker = await context();
+  response = await noMarker.request.post("/api/caja", { data: { action: "demo-login", role: "admin" } });
+  assert.equal(response.status(), 403);
+  response = await noMarker.request.post("/api/cuenta", { data: { action: "demo-login" } });
+  assert.equal(response.status(), 403);
+  await noMarker.close();
+  await db.execute("INSERT INTO environment_markers(key,value) VALUES('profile','demo-isolated') ON CONFLICT(key) DO UPDATE SET value='demo-isolated'");
 
   stage = "demostraciones";
   if (demoEnabled) {
-    const demoClientContext = await context();
-    const demoClientPage = await demoClientContext.newPage();
-    await demoClientPage.goto("/iniciar-sesion?access=client", { waitUntil: "networkidle" });
+    const demoClient = await context();
+    const demoClientPage = await demoClient.newPage();
+    await demoClientPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
     await Promise.all([
       demoClientPage.waitForURL("**/mi-cuenta"),
-      demoClientPage.getByRole("button", { name: /Demo cliente/ }).click(),
+      demoClientPage.getByRole("button", { name: "Probar como cliente" }).click(),
     ]);
-    assert.equal((await demoClientContext.request.get("/api/cuenta")).status(), 200);
-    await demoClientContext.close();
+    assert.equal((await demoClient.request.get("/api/cuenta")).status(), 200);
+    await demoClient.close();
   }
   if (staffDemoEnabled) {
-    const demoStaffContext = await context();
-    const demoStaffPage = await demoStaffContext.newPage();
-    await demoStaffPage.goto("/iniciar-sesion?access=cashier", { waitUntil: "networkidle" });
+    const demoCashier = await context();
+    const demoCashierPage = await demoCashier.newPage();
+    await demoCashierPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
     await Promise.all([
-      demoStaffPage.waitForURL("**/caja"),
-      demoStaffPage.getByRole("button", { name: /Demo cajero/ }).click(),
+      demoCashierPage.waitForURL("**/caja"),
+      demoCashierPage.getByRole("button", { name: "Probar como cajero" }).click(),
     ]);
-    assert.equal((await demoStaffContext.request.get("/api/caja")).status(), 200);
-    const demoAdminContext = await context();
-    const demoAdminPage = await demoAdminContext.newPage();
-    await demoAdminPage.goto("/iniciar-sesion?access=admin", { waitUntil: "networkidle" });
+    assert.equal((await demoCashier.request.get("/api/caja")).status(), 200);
+    const demoAdmin = await context();
+    const demoAdminPage = await demoAdmin.newPage();
+    await demoAdminPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
     await Promise.all([
       demoAdminPage.waitForURL("**/admin"),
-      demoAdminPage.getByRole("button", { name: /Demo administrador/ }).click(),
+      demoAdminPage.getByRole("button", { name: "Probar como administrador" }).click(),
     ]);
-    assert.equal((await demoAdminContext.request.get("/api/admin/dashboard")).status(), 200);
-    await demoStaffContext.close();
-    await demoAdminContext.close();
+    assert.equal((await demoAdmin.request.get("/api/admin/dashboard")).status(), 200);
+    await demoCashier.close();
+    await demoAdmin.close();
   }
 
   stage = "sesiones expiradas";
   const expiredCustomer = await context();
-  const expiredLogin = await expiredCustomer.request.post("/api/cuenta", {
-    data: { action: "login", email: demoClient.email, password: demoClient.password },
-  });
-  assert.equal(expiredLogin.status(), 200);
-  await expireCustomerSessions();
-  const expiredCustomerPage = await expiredCustomer.newPage();
-  await expiredCustomerPage.goto("/mi-cuenta");
-  await expiredCustomerPage.waitForURL("**/iniciar-sesion**");
+  response = await signIn(expiredCustomer, { identifier: client.identifier, password: client.password });
+  assert.equal(response.status(), 200);
+  await db.execute("DELETE FROM customer_sessions WHERE customer_id='demo-pos-cliente'");
+  const expiredPage = await expiredCustomer.newPage();
+  await expiredPage.goto("/mi-cuenta");
+  await expiredPage.waitForURL("**/iniciar-sesion");
   await expiredCustomer.close();
 
-  await expireStaffSessions();
-  assert.equal((await admin.request.get("/api/caja")).status(), 401);
-  await admin.close();
+  await db.execute("UPDATE staff_sessions SET expires_at=datetime('now','-1 minute') WHERE revoked_at IS NULL");
+  assert.equal((await adminContext.request.get("/api/caja")).status(), 401);
+  await adminContext.close();
   await guest.close();
 
-  console.log("Acceso unificado: cliente, cajero, administrador, límites, demos, expiración, teclado y responsive verificados.");
+  console.log("Acceso unificado: credenciales, rol automático, empleados, revocación, demos, teclado y responsive verificados.");
 } catch (error) {
   console.error("Falló la verificación en: " + stage);
   throw error;
 } finally {
   await browser.close();
   try {
-    await expireCustomerSessions();
-    await expireStaffSessions();
+    if (createdEmployeeId) {
+      await db.execute({ sql: "DELETE FROM staff_sessions WHERE staff_id=?", args: [createdEmployeeId] });
+      await db.execute({ sql: "DELETE FROM staff_account_audit WHERE staff_id=?", args: [createdEmployeeId] });
+      await db.execute({ sql: "DELETE FROM staff_branch_assignments WHERE staff_id=?", args: [createdEmployeeId] });
+      await db.execute({ sql: "DELETE FROM staff_organizations WHERE staff_id=?", args: [createdEmployeeId] });
+      await db.execute({ sql: "DELETE FROM staff_accounts WHERE staff_id=?", args: [createdEmployeeId] });
+      await db.execute({ sql: "DELETE FROM staff_users WHERE id=?", args: [createdEmployeeId] });
+    }
+    await db.execute("DELETE FROM customer_sessions WHERE customer_id='demo-pos-cliente'");
+    await db.execute("DELETE FROM staff_login_attempts");
+    await db.execute("UPDATE staff_sessions SET expires_at=datetime('now','-1 minute') WHERE revoked_at IS NULL");
   } finally {
     db.close();
   }

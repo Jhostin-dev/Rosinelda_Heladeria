@@ -20,15 +20,38 @@ La Preview no debe apuntar a la base de demostración compartida ni a Producció
 | --- | --- | --- |
 | `TURSO_DATABASE_URL` | Base `rosinelda-preview` | Base de Producción |
 | `TURSO_AUTH_TOKEN` | Token de escritura de Preview | Token de Producción |
-| `POS_ADMIN_CODE` | Código privado distinto | Código privado distinto |
-| `POS_CASHIER_CODE` | Código privado distinto | Código privado distinto |
+| `POS_ADMIN_CODE` | Legado opcional | Vacío tras migrar |
+| `POS_CASHIER_CODE` | Legado opcional | Vacío tras migrar |
+| `STAFF_CODE_LOGIN` | `0` tras verificar cuentas | `0` |
 | `ROSINELDA_DATA_MODE` | `demo` si la base es aislada | Vacío |
-| `DEMO_UNIFIED_LOGIN` | `1` solo con base aislada | Vacío |
+| `DEMO_UNIFIED_LOGIN` | `1` solo con base aislada y marca demo | Vacío |
 | `DEMO_STAFF_LOGIN` | `1` solo con base aislada y autorización | Vacío |
+| `DEMO_CLIENT_*`, `DEMO_ADMIN_*`, `DEMO_CASHIER_*` | Credenciales privadas de demo | Vacío |
 | `CART_TAX_BPS` | Opcional, `0` solo como respaldo | Según operación |
 | `BLOB_READ_WRITE_TOKEN` | Opcional si se habilitará Blob | Solo Producción si corresponde |
 
 Nunca uses `NEXT_PUBLIC_` para Turso, tokens, códigos de caja o secretos. `npm run env:check` rechaza esas variables y `npm run check:client-secrets` revisa los archivos del navegador.
+
+### Cuentas individuales y demo aislada
+
+Después de aplicar migraciones y seed en la base Preview, crea las cuentas ficticias con el script privado:
+
+```powershell
+$env:PROVISION_CONFIRM="rosinelda-staff"
+$env:PROVISION_BOOTSTRAP="1"
+$env:PROVISION_DEMO_ISOLATION="1"
+$env:STAFF_EMAIL="admin@example.invalid"
+$env:STAFF_USERNAME="admin.preview"
+$env:STAFF_NAME="Administración Preview"
+$env:STAFF_PASSWORD="<privada>"
+$env:STAFF_ROLE="admin"
+$env:STAFF_ORGANIZATION_ID="<organización>"
+npm.cmd run provision:staff
+```
+
+Repite para el cajero con `PROVISION_ACTOR_EMAIL`, `STAFF_ROLE=cashier` y `STAFF_BRANCH_IDS`. Configura `DEMO_ADMIN_EMAIL/PASSWORD` y `DEMO_CASHIER_EMAIL/PASSWORD` con esas credenciales. `PROVISION_DEMO_ISOLATION=1` crea `environment_markers.profile=demo-isolated`, requisito adicional de los botones demo. No copies esas variables a Production.
+
+Después de validar las cuentas, define `STAFF_CODE_LOGIN=0` en Preview y Production para retirar los códigos heredados. Las ventas y sesiones históricas se conservan.
 
 ## Crear la base Turso Preview
 

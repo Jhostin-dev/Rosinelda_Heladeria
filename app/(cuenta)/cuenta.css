@@ -654,3 +654,35 @@
   .unified-login-panel { animation: none; }
   .access-card, .unified-demo-button { transition: none; }
 }
+.unified-demo-card {
+  display: grid;
+  gap: .3rem;
+  align-content: start;
+  padding: .8rem;
+  border: 1px solid var(--v2-rule);
+  border-radius: .9rem;
+  background: var(--paper);
+}
+.unified-demo-card.is-unavailable { opacity: .62; }
+.unified-demo-card .access-icon { margin-bottom: .2rem; }
+.unified-demo-card strong { font-size: .8rem; font-weight: 850; letter-spacing: .03em; }
+.unified-demo-card small { min-height: 2.4em; color: var(--muted); font-size: .75rem; line-height: 1.35; }
+.unified-demo-card button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  min-height: 44px;
+  margin-top: .25rem;
+  padding: .45rem .55rem;
+  border: 1px solid var(--v2-rule);
+  border-radius: .55rem;
+  background: var(--sand-surface);
+  color: var(--ink);
+  font-size: .74rem;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+.unified-demo-card button:hover:not(:disabled) { border-color: var(--brand-brown-soft); background: var(--sun-surface); }
+.unified-demo-card button:disabled { cursor: not-allowed; background: var(--paper); color: var(--muted); }

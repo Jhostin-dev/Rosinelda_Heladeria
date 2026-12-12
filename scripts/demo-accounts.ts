@@ -10,11 +10,10 @@ const url = endpoint(env.PREVIEW_TURSO_DATABASE_URL ?? "");
 if (env.VERCEL_ENV === "production" || url.protocol !== "https:" || !url.hostname.endsWith(".turso.io")
   || url.username || url.password || url.pathname !== "/" || url.search || url.hash || url.port
   || (env.TURSO_DATABASE_URL && url.origin === endpoint(env.TURSO_DATABASE_URL).origin)) throw new Error("Usa una base Preview independiente.");
-const { PREVIEW_TURSO_AUTH_TOKEN, CUSTOMER_IDENTITY_SECRET, DEMO_CUSTOMER_PASSWORD, DEMO_CUSTOMER_IDENTITY, POS_ADMIN_CODE, POS_CASHIER_CODE } = env;
+const { PREVIEW_TURSO_AUTH_TOKEN, CUSTOMER_IDENTITY_SECRET, DEMO_CLIENT_EMAIL, DEMO_CLIENT_PASSWORD, DEMO_CUSTOMER_IDENTITY } = env;
 if (!PREVIEW_TURSO_AUTH_TOKEN || !CUSTOMER_IDENTITY_SECRET || CUSTOMER_IDENTITY_SECRET.length < 32
-  || !DEMO_CUSTOMER_PASSWORD || DEMO_CUSTOMER_PASSWORD.length < 16 || DEMO_CUSTOMER_PASSWORD.length > 128
-  || !DEMO_CUSTOMER_IDENTITY?.startsWith("00") || !validIdentity(DEMO_CUSTOMER_IDENTITY, true)
-  || !POS_ADMIN_CODE || POS_ADMIN_CODE.length < 16 || !POS_CASHIER_CODE || POS_CASHIER_CODE.length < 16 || POS_ADMIN_CODE === POS_CASHIER_CODE) {
+  || !DEMO_CLIENT_EMAIL || !DEMO_CLIENT_PASSWORD || DEMO_CLIENT_PASSWORD.length < 12 || DEMO_CLIENT_PASSWORD.length > 128
+  || !DEMO_CUSTOMER_IDENTITY?.startsWith("00") || !validIdentity(DEMO_CUSTOMER_IDENTITY, true)) {
   throw new Error("Configura los secretos privados y un identificador sintético válido de provincia 00.");
 }
 
@@ -28,15 +27,15 @@ async function seed() {
     try {
       const { rows } = await tx.execute("SELECT password_hash,identity_digest FROM customer_accounts WHERE customer_id='demo-club-private'");
       if (rows.length) {
-        if (rows[0].identity_digest !== digest || !await verifyPassword(DEMO_CUSTOMER_PASSWORD!, String(rows[0].password_hash))) {
+        if (rows[0].identity_digest !== digest || !await verifyPassword(DEMO_CLIENT_PASSWORD!, String(rows[0].password_hash))) {
           throw new Error("La cuenta demo existente requiere sus valores privados originales.");
         }
       } else {
         await tx.execute("INSERT INTO customers(id,account_code) VALUES ('demo-club-private','ROS-DEMO42')");
-        await tx.execute({ sql: "INSERT INTO customer_accounts(customer_id,email,display_name,password_hash,identity_digest) VALUES ('demo-club-private','club@example.invalid','Cliente Club Demo',?,?)", args: [await hashPassword(DEMO_CUSTOMER_PASSWORD!), digest] });
+        await tx.execute({ sql: "INSERT INTO customer_accounts(customer_id,email,display_name,password_hash,identity_digest) VALUES ('demo-club-private',?,'Cliente Club Demo',?,?)", args: [DEMO_CLIENT_EMAIL!, await hashPassword(DEMO_CLIENT_PASSWORD!), digest] });
       }
       await tx.commit();
-      console.log("Perfiles demo preparados. El cliente usa club@example.invalid.");
+      console.log("Perfiles demo preparados. El cliente usa DEMO_CLIENT_EMAIL.");
     } finally { if (!tx.closed) await tx.rollback(); }
   } finally { db.close(); }
 }
