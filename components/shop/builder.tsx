@@ -7,7 +7,7 @@ import { maxQuantity, optionTotal, selectedOptions, type BuilderOption, type Sel
 import { formatPrice } from "@/lib/money";
 import { AddToCart } from "./add-to-cart";
 import { BuilderChoiceGroup } from "./builder-choice-group";
-import { BuilderPreview } from "./builder-preview";
+import { BuilderPreview, type BuilderViewMode } from "./builder-preview";
 
 function QuantitySelector({ value, onChange }: { value: string; onChange: (quantity: string) => void }) {
   const count = Number(value);
@@ -42,6 +42,7 @@ export function Builder({ options }: { options: readonly BuilderOption[] }) {
     toppings: [],
   });
   const [quantity, setQuantity] = useState("1");
+  const [viewMode, setViewMode] = useState<BuilderViewMode>("realistic");
   const selected = selectedOptions(options, selection);
   const presentation = presentations.find((option) => option.id === selection.presentation);
   const flavor = flavors.find((option) => option.id === selection.flavor);
@@ -52,7 +53,7 @@ export function Builder({ options }: { options: readonly BuilderOption[] }) {
   const summary = selected ? selected.map((option) => option.name).join(" · ") : "Elige una presentación y un sabor.";
 
   return <div className="builder-layout">
-    {presentation && flavor && <BuilderPreview presentation={presentation} flavor={flavor} toppings={selectedToppings} subtotal={subtotal} />}
+    {presentation && flavor && <BuilderPreview presentation={presentation} flavor={flavor} toppings={selectedToppings} subtotal={subtotal} mode={viewMode} onModeChange={setViewMode} />}
     <div className="builder-controls">
       {options.some((option) => option.demo) && <p className="demo-label builder-demo">Opciones y precios de demostración</p>}
       <BuilderChoiceGroup kind="presentation" title="Presentación" options={presentations} value={[selection.presentation]}

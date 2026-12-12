@@ -58,6 +58,32 @@
 .builder-stage-star.star-top { top: 24%; right: 22%; }
 .builder-stage-star.star-bottom { bottom: 28%; left: 20%; width: .8rem; height: .8rem; }
 
+.builder-view-toggle {
+  position: absolute;
+  top: .85rem;
+  right: .85rem;
+  z-index: 2;
+  display: inline-flex;
+  gap: .18rem;
+  padding: .22rem;
+  border: 1px solid var(--control-line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 .3rem .9rem var(--depth);
+}
+.builder-view-toggle button {
+  padding: .34rem .74rem;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font: 650 .78rem/1 var(--display);
+  cursor: pointer;
+  transition: background-color .18s var(--ease-out), color .18s var(--ease-out);
+}
+.builder-view-toggle button.is-active { background: var(--brand-brown); color: var(--brand-white); }
+
 .builder-stage .ice-layer { animation: builder-layer-in .26s ease-out both; }
 @keyframes builder-layer-in {
   from { opacity: .46; transform: translateY(3px); }
@@ -150,4 +176,5 @@
   .builder-stage .ice-layer { animation: none; }
   .builder-option { transition: none; }
   .builder-option:hover:not(:has(input:disabled)) { transform: none; }
+  .builder-view-toggle button { transition: none; }
 }
