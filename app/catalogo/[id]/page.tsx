@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, IceCreamBowl } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleDashed, IceCreamBowl } from "lucide-react";
 import { connection } from "next/server";
 import { getProduct } from "@/lib/catalog";
 import { formatPrice } from "@/lib/money";
@@ -64,18 +64,32 @@ export default async function ProductDetailPage({ params }: Props) {
         <div className="product-detail-info">
           <div className="product-detail-badges">
             <span className="product-category-pill">{product.category}</span>
-            <span className="availability-pill">
-              <CheckCircle2 size={14} aria-hidden /> Disponible
-            </span>
+            {product.purchasable ? (
+              <span className="availability-pill">
+                <CheckCircle2 size={14} aria-hidden /> Disponible
+              </span>
+            ) : (
+              <span className="availability-pill availability-pending">
+                <CircleDashed size={14} aria-hidden /> Precio por confirmar
+              </span>
+            )}
             {product.demo && <span className="demo-label">Producto de demostración</span>}
           </div>
 
           <h1>{product.name}</h1>
-          <p className="product-detail-price">{formatPrice(product.priceInCents)}</p>
+          {product.purchasable ? (
+            <p className="product-detail-price">{formatPrice(product.priceInCents)}</p>
+          ) : (
+            <p className="product-detail-price product-detail-price-pending">Precio por confirmar</p>
+          )}
           <p className="intro">{product.description}</p>
 
           <div className="product-detail-actions">
-            <AddToCart item={{ action: "add-product", productId: product.id, quantity: 1 }} />
+            {product.purchasable ? (
+              <AddToCart item={{ action: "add-product", productId: product.id, quantity: 1 }} />
+            ) : (
+              <p className="pending-note">Este producto estará disponible para compra en línea en cuanto confirmemos su precio.</p>
+            )}
           </div>
         </div>
       </article>

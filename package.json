@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/database.mjs migrate",
     "db:seed": "node scripts/database.mjs seed",
+    "import:catalog": "node scripts/import-catalog.mjs",
     "test:integration": "node scripts/test-turso.mjs",
     "test": "tsx --test tests/*.test.ts",
     "db:verify": "node scripts/verify-schema.mjs",
@@ -23,6 +24,7 @@
     "test:checkout": "node scripts/test-checkout.mjs",
     "test:security": "node scripts/test-security.mjs",
     "test:finance": "node scripts/test-finance.mjs",
+    "test:catalog": "node scripts/test-catalog.mjs",
     "env:check": "node scripts/check-env.mjs",
     "check:client-secrets": "node scripts/check-client-secrets.mjs"
   },

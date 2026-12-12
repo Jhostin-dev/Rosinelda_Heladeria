@@ -11,6 +11,7 @@ export type CatalogProduct = {
   priceInCents: number;
   featured: boolean;
   demo: boolean;
+  purchasable: boolean;
   image: { src: string; alt: string; width: number; height: number } | null;
 };
 
@@ -33,6 +34,7 @@ export type CatalogPromotion = {
 
 const productQuery = `
   SELECT p.id, p.name, p.description, p.price_cents, p.featured, p.is_demo,
+         p.purchasable,
          c.id AS category_id, c.name AS category,
          i.src, i.alt, i.width, i.height
   FROM products p
@@ -61,6 +63,7 @@ function readProduct(row: Row): CatalogProduct {
     priceInCents: Number(row.price_cents),
     featured: row.featured === 1,
     demo: row.is_demo === 1,
+    purchasable: row.purchasable === 1,
     category: String(row.category),
     categoryId: String(row.category_id),
     image: isPublicImage(src) ? {

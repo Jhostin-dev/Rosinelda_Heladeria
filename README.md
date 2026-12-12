@@ -62,6 +62,17 @@ npm.cmd run test:integration -- --demo http://localhost:3000
 
 Para la prueba de integración, deja el servidor activo en otra terminal y verifica que la aplicación y la prueba apunten a la misma base de demostración. También puedes indicar la URL HTTPS de un Preview accesible. La prueba comprueba las recetas guardadas, rechaza opciones inválidas y verifica que los importes enviados por el navegador no alteren el precio del servidor.
 
+## Catálogo oficial
+
+Tras aplicar las migraciones, importa el catálogo de La Rosinelda (idempotente y no destructivo) sobre la base de demostración:
+
+```powershell
+npm.cmd run import:catalog -- --yes
+npm.cmd run test:catalog
+```
+
+El importador publica 21 productos visibles con fotografía oficial, pero con `purchasable = 0` y `price_cents = 0` porque el material de marca no documenta precios. Se muestran como «Precio por confirmar» y no pueden añadirse al carrito hasta validar su precio con el cliente. La auditoría completa de recursos está en [docs/catalog-asset-audit.md](docs/catalog-asset-audit.md).
+
 ## Club Rosinelda y cuentas de cliente
 
 Rutas:
