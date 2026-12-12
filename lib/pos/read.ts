@@ -20,7 +20,8 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
   const rate = await currentTax(db);
   const [products, totals, best, methods, low, recent] = await db.batch([
     `SELECT p.id,p.name,p.price_cents FROM products p
-      JOIN categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.name,p.id`,
+      JOIN categories c ON c.id=p.category_id AND c.active=1
+      WHERE p.active=1 AND p.purchasable=1 ORDER BY p.name,p.id`,
     {
       sql: `SELECT COUNT(*) AS count,COALESCE(SUM(o.total_cents),0) AS total
         FROM orders o WHERE o.status='paid' AND o.branch_id=? AND ${today}`,
