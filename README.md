@@ -220,3 +220,7 @@ Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan p
 Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades) y los últimos 25 movimientos por sucursal. La vista es de consulta. La edición manual de existencias y umbrales no está implementada.
 
 Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando los mismos códigos de demostración.
+
+## Operaciones de administración
+
+Consulta el [panel de productos e inventario](docs/admin-catalog-inventory.md) para preparar las migraciones, fotos y pruebas.
