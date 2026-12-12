@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { InventoryForm } from "@/components/staff/inventory-form";
+import { InventoryTransferForm, InventoryWasteForm } from "@/components/staff/inventory-operations";
 import { BranchLinks } from "@/components/staff/branch-links";
 import { listBranches } from "@/lib/branches/repository";
 import { getDatabase } from "@/lib/db/client";
@@ -15,7 +16,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const { branchId } = await searchParams;
   const selected = branchId ?? branches[0]?.id;
   if (!selected || !branches.some((branch) => branch.id === selected)) notFound();
-  const [balances, movements] = await db.batch([
+  const [balances, movements, operations] = await db.batch([
     {
       sql: "SELECT i.id,i.name,b.unit,b.available_quantity, b.threshold, b.available_quantity <= b.threshold AS low FROM branch_inventory_status b JOIN ingredients i ON i.id=b.ingredient_id WHERE b.branch_id=? ORDER BY low DESC,i.name",
       args: [selected],
@@ -23,6 +24,17 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     {
       sql: "SELECT m.id,i.name,i.unit,m.quantity_delta,m.reason,m.created_at FROM stock_movements m JOIN ingredients i ON i.id=m.ingredient_id WHERE m.branch_id=? ORDER BY m.created_at DESC,m.rowid DESC LIMIT 25",
       args: [selected],
+    },
+    {
+      sql: `SELECT 'Merma' AS kind,i.name,i.unit,w.quantity,w.reason,NULL AS other_branch,w.created_at
+          FROM inventory_writeoffs w JOIN ingredients i ON i.id=w.ingredient_id WHERE w.branch_id=?
+        UNION ALL
+        SELECT 'Transferencia',i.name,i.unit,t.quantity,t.reason,
+          CASE WHEN t.from_branch_id=? THEN t.to_branch_id ELSE t.from_branch_id END,t.created_at
+          FROM inventory_transfers t JOIN ingredients i ON i.id=t.ingredient_id
+          WHERE t.from_branch_id=? OR t.to_branch_id=?
+        ORDER BY created_at DESC LIMIT 12`,
+      args: [selected, selected, selected, selected],
     },
   ], "read");
   const ingredients = balances.rows.map((row) => ({
@@ -37,6 +49,14 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       <section className="pos-card" aria-label="Entrada de mercadería">
         <h2>Entrada de mercadería</h2>
         <InventoryForm branch={selected} ingredients={ingredients} />
+      </section>
+      <section className="pos-card" aria-label="Registrar merma">
+        <h2>Registrar merma</h2>
+        <InventoryWasteForm branch={selected} ingredients={ingredients} />
+      </section>
+      <section className="pos-card" aria-label="Transferir entre sucursales">
+        <h2>Transferir entre sucursales</h2>
+        <InventoryTransferForm branch={selected} branches={branches} ingredients={ingredients} />
       </section>
       <section className="pos-card" aria-label="Configurar mínimos">
         <h2>Configurar mínimos</h2>
@@ -53,6 +73,18 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             <td>{String(row.threshold)} {String(row.unit)}</td><td>{Number(row.low) ? "Stock bajo" : "Disponible"}</td>
           </tr>)}</tbody></table>
       </div>
+    </section>
+    <section className="pos-card">
+      <h2>Mermas y transferencias recientes</h2>
+      {operations.rows.length ? <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Mermas y transferencias">
+        <table><thead><tr><th scope="col">Tipo</th><th scope="col">Ingrediente</th><th scope="col">Cantidad</th><th scope="col">Motivo</th><th scope="col">Sucursal relacionada</th><th scope="col">Fecha (UTC)</th></tr></thead>
+          <tbody>{operations.rows.map((row, index) => <tr key={String(row.created_at) + index}>
+            <td>{String(row.kind)}</td><td>{String(row.name)}</td>
+            <td>{String(row.quantity)} {String(row.unit)}</td><td>{String(row.reason)}</td>
+            <td>{row.other_branch === null ? "—" : branches.find((branch) => branch.id === row.other_branch)?.name ?? String(row.other_branch)}</td>
+            <td>{String(row.created_at)}</td>
+          </tr>)}</tbody></table>
+      </div> : <p>Sin mermas ni transferencias registradas en esta sucursal.</p>}
     </section>
     <section className="pos-card">
       <h2>Movimientos recientes</h2>
