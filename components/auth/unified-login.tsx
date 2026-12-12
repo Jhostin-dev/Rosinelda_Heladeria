@@ -32,12 +32,7 @@ export function UnifiedLogin({ next, demo, session }: {
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState<AccessRole | null>(null);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-
-  function fail(message: string) {
-    setError(message);
-    setNotice("");
-  }
+  const [demoError, setDemoError] = useState("");
 
   function destination(role: unknown) {
     if (role === "admin" || role === "cashier") return destinationForRole(role);
@@ -47,7 +42,7 @@ export function UnifiedLogin({ next, demo, session }: {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setNotice("");
+    setDemoError("");
     setBusy(true);
     try {
       const response = await fetch("/api/auth/login", {
@@ -61,7 +56,7 @@ export function UnifiedLogin({ next, demo, session }: {
       router.push(destination(data.role));
       router.refresh();
     } catch (failure) {
-      fail(failure instanceof Error ? failure.message : "No pudimos iniciar sesión.");
+      setError(failure instanceof Error ? failure.message : "No pudimos iniciar sesión.");
     } finally {
       setBusy(false);
     }
@@ -69,7 +64,7 @@ export function UnifiedLogin({ next, demo, session }: {
 
   async function demoLogin(target: AccessRole) {
     setError("");
-    setNotice("");
+    setDemoError("");
     setDemoBusy(target);
     try {
       const endpoint = target === "client" ? "/api/cuenta" : "/api/caja";
@@ -84,7 +79,7 @@ export function UnifiedLogin({ next, demo, session }: {
       router.push(destination(data.role));
       router.refresh();
     } catch (failure) {
-      fail(failure instanceof Error ? failure.message : "La demo no está disponible.");
+      setDemoError(failure instanceof Error ? failure.message : "La demo no está disponible.");
     } finally {
       setDemoBusy(null);
     }
@@ -109,12 +104,11 @@ export function UnifiedLogin({ next, demo, session }: {
 
     <div className="unified-login-panel">
       <header>
-        <p className="eyebrow">Acceso a Rosinelda Smart</p>
         <h2 id="unified-login-title">Inicia sesión</h2>
-        <p>El sistema reconoce tu cuenta y te lleva a tu espacio. No necesitas elegir un rol.</p>
+        <p>Usa el correo o usuario de tu cuenta para entrar.</p>
       </header>
 
-      <form className="customer-form" onSubmit={submit}>
+      <form className="customer-form" onSubmit={submit} aria-busy={busy}>
         <label>
           <span>Correo electrónico o usuario</span>
           <span className="input-with-icon">
@@ -140,7 +134,6 @@ export function UnifiedLogin({ next, demo, session }: {
         </label>
 
         {error && <p className="customer-form-error" role="alert">{error}</p>}
-        {notice && <p className="unified-login-notice" role="status">{notice}</p>}
 
         <Button type="submit" disabled={busy || Boolean(demoBusy)}>
           {busy ? "Iniciando sesión…" : "Iniciar sesión"}
@@ -168,14 +161,16 @@ export function UnifiedLogin({ next, demo, session }: {
           <small>{item.description}</small>
           <button type="button" disabled={!item.available || busy || Boolean(demoBusy)}
             onClick={() => void demoLogin(item.id)}
-            title={item.available ? "Abrir demostración aislada" : "Demo no disponible en este entorno"}>
-            {item.available ? demoBusy === item.id ? "Iniciando…" : item.label : "No disponible"}
+            >
+            {demoBusy === item.id ? "Iniciando…" : item.label}
             {item.available ? <ArrowRight size={15} aria-hidden /> : <CircleAlert size={15} aria-hidden />}
           </button>
+          {!item.available && <small className="unified-demo-unavailable">No disponible en este entorno</small>}
         </div>)}
       </div>
-      {!demo.client && <p className="unified-demo-note">
-        Las demos automáticas están deshabilitadas para proteger la base comercial. Usa tus credenciales privadas.
+      {demoError && <p className="customer-form-error" role="alert">{demoError}</p>}
+      {demoItems.some((item) => !item.available) && <p className="unified-demo-note">
+        {demoItems.some((item) => item.available) ? "Algunas demos requieren configuración adicional en el entorno aislado." : "Las demos requieren una vista previa autorizada con una base de prueba. Para entrar aquí, usa las credenciales de tu cuenta."}
       </p>}
     </section>
   </section>;
