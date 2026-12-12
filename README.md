@@ -49,7 +49,7 @@ Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test
 ## Probar el flujo
 
 1. Abre `/catalogo` y agrega la Copa Rosinelda de demostración.
-2. En `/constructor`, elige **Copa → Vainilla → Chispas**, cantidad **1**. El subtotal de esa combinación en el seed es **USD 3,25**.
+2. En `/constructor`, elige **Copa → Vainilla → Chispas**, cantidad **1**. El subtotal de esa combinación en el seed es **USD 3,25**. La vista previa tiene dos modos (selector **Realista / Clásico** en la esquina superior derecha); ambos comparten precios y recetas. Consulta [docs/constructor-realista.md](docs/constructor-realista.md).
 3. Agrégala y abre `/carrito`. El subtotal de los dos ítems es **USD 7,75**, antes del IVA configurado. Cambia la cantidad, elimina un ítem y recarga para comprobar que el carrito se conserva en la misma sesión.
 
 ```powershell
