@@ -30,7 +30,45 @@ export const migrationChecks = {
 
 export async function statements(url) {
   const sql = await readFile(url, "utf8");
-  return sql.split(";").map((statement) => statement.trim()).filter(Boolean);
+  return splitSql(sql);
+}
+
+// Divide SQL en sentencias sin cortar por punto y coma dentro de comentarios,
+// cadenas o identificadores. Un archivo antiguo con `;` en un comentario se
+// ejecutaba como sentencia vacía y fallaba con "not an error".
+export function splitSql(sql) {
+  const chunks = [];
+  let start = 0;
+  let quote = null;
+  let i = 0;
+  while (i < sql.length) {
+    const char = sql[i];
+    const next = sql[i + 1];
+    if (quote === null) {
+      if (char === "'" || char === '"' || char === "`") quote = char;
+      else if (char === "[") quote = "]";
+      else if (char === "-" && next === "-") quote = "line";
+      else if (char === "/" && next === "*") quote = "block";
+      else if (char === ";") {
+        chunks.push(sql.slice(start, i));
+        start = i + 1;
+      }
+    } else if (quote === "line") {
+      if (char === "\n") quote = null;
+    } else if (quote === "block") {
+      if (char === "*" && next === "/") { i++; quote = null; }
+    } else if (quote === "]") {
+      if (char === "]") quote = null;
+    } else if (char === quote) {
+      if (next === quote) i++;
+      else quote = null;
+    }
+    i++;
+  }
+  chunks.push(sql.slice(start));
+  return chunks
+    .map((statement) => statement.trim())
+    .filter((statement) => statement && statement.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "").trim());
 }
 
 export async function structureReport(db, checks) {

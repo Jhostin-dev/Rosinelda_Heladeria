@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdir } from "node:fs/promises";
 import { createClient } from "@libsql/client";
-import { migrate, statements } from "../db/migrations/reconcile.mjs";
+import { migrate, splitSql, statements } from "../db/migrations/reconcile.mjs";
 
 const directory = new URL("../db/migrations/", import.meta.url);
 const allFiles = (await readdir(directory)).filter((name) => /^\d{3}_.+\.sql$/.test(name)).sort();
@@ -32,16 +32,28 @@ function ok(label) {
   console.log("  ✔ " + label);
 }
 
+// 0) El separador respeta comentarios, cadenas y punto y coma
+{
+  assert.deepEqual(splitSql("-- comentario; con punto y coma\nCREATE TABLE x(y TEXT);\nSELECT 'a;b';"), [
+    "-- comentario; con punto y coma\nCREATE TABLE x(y TEXT)",
+    "SELECT 'a;b'",
+  ]);
+  assert.deepEqual(splitSql("-- solo; comentario\n"), []);
+  ok("el separador ignora puntos y coma en comentarios y cadenas");
+}
+
 // 1) Base limpia
 {
   const db = newDb();
   const events = [];
   await migrate(db, { directory, files: allFiles, log: (m) => events.push(m) });
   const names = await recorded(db);
-  assert.equal(names.length, 15, "base limpia aplica 15 migraciones");
-  assert(names.includes("014_customer_identity.sql") && names.includes("015_admin_catalog_inventory.sql"));
-  assert.equal(events.filter((e) => e.startsWith("aplicada")).length, 15);
-  ok("base limpia aplica las 15 migraciones");
+  assert.equal(names.length, allFiles.length, "base limpia aplica todas las migraciones");
+  assert(names.includes("014_customer_identity.sql") && names.includes("015_admin_catalog_inventory.sql")
+    && names.includes("016_operations_v2.sql") && names.includes("017_staff_sessions.sql")
+    && names.includes("018_category_admin.sql"));
+  assert.equal(events.filter((e) => e.startsWith("aplicada")).length, allFiles.length);
+  ok(`base limpia aplica las ${allFiles.length} migraciones`);
   db.close();
 }
 
@@ -117,10 +129,10 @@ function ok(label) {
   await migrate(db, { directory, files: allFiles });
   await migrate(db, { directory, files: allFiles });
   const names = await recorded(db);
-  assert.equal(names.length, 15, "no se duplican migraciones");
+  assert.equal(names.length, allFiles.length, "no se duplican migraciones");
   assert.equal(new Set(names).size, names.length, "nombres únicos");
-  ok("segunda ejecución es idempotente (15 únicas)");
+  ok(`segunda ejecución es idempotente (${allFiles.length} únicas)`);
   db.close();
 }
 
-console.log(`Migraciones verificadas: ${passed}/6 escenarios.`);
+console.log(`Migraciones verificadas: ${passed}/7 escenarios.`);
