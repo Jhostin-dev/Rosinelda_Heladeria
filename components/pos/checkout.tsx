@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
 import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
 import { messageOf, posRequest, PosRequestError } from "./client";
-import { PosDashboard } from "./dashboard";
-import { PosRedemptions } from "./redemptions";
+import { useRouter } from "next/navigation";
 
 const checkoutStorage = "rosinelda-awaiting-checkout";
 
@@ -20,6 +19,7 @@ function recoverCheckout() {
 }
 
 export function PosCheckout() {
+  const router = useRouter();
   const [view, setView] = useState<PosView | null>(null);
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -148,6 +148,7 @@ export function PosCheckout() {
       setBusy(true);
       try {
         await posRequest("", { action: "login", code });
+        router.refresh();
         setCode("");
         await refresh();
       } catch (failure) {
@@ -182,19 +183,9 @@ export function PosCheckout() {
             {view.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
           </select>
         </label>}
-        <Button asChild variant="outline"><Link href="/caja/turno">Turno de caja</Link></Button>
-        {view.role === "admin" && <Button asChild variant="outline"><Link href="/admin/finanzas">Finanzas</Link></Button>}
-        <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos en línea</Link></Button>
         <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(view.branchId); }} disabled={busy}>
           <RefreshCw size={16} aria-hidden /> Actualizar
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={async () => {
-          try {
-            await posRequest("", { action: "logout" });
-            setView(null);
-            setLocked(true);
-          } catch (failure) { setError(messageOf(failure)); }
-        }}>Cerrar caja</Button>
       </div>
     </div>
     <div className="pos-grid">
@@ -290,12 +281,11 @@ export function PosCheckout() {
         {unconfirmed && !busy && <p className="pos-error">Hay un cobro pendiente de confirmación. Reinténtalo para consultar su resultado.</p>}
         {error && <p role="alert" className="pos-error">{error}</p>}
         {result && <div role="status" className={result.status === "approved" ? "pos-approved" : "pos-error"}>
-          {result.status === "approved" ? <>Venta aprobada. <Link className="text-link" href={"/caja/facturas/" + result.invoiceId}>Ver factura</Link></>
+          {result.status === "approved" ? <>Venta aprobada. <Link className="text-link" href={"/caja/facturas/" + result.invoiceId}>Ver factura</Link>{" · "}<Link className="text-link" href={"/caja/facturas/" + result.invoiceId + "?formato=80&imprimir=1"}>Imprimir ticket</Link>{" · "}<button type="button" className="text-link" onClick={() => setResult(null)}>Nueva venta</button></>
             : <>Pago rechazado. {result.reason}</>}
         </div>}
       </section>
     </div>
-    <PosDashboard data={view.dashboard} />
-    <PosRedemptions />
+
   </>;
 }

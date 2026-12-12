@@ -1,14 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
 import { invoiceNumber, paymentLabels, type Invoice, type StaffRole } from "@/lib/pos/model";
 import { messageOf, posRequest } from "./client";
 
-export function InvoiceDocument({ initial, role }: { initial: Invoice; role: StaffRole }) {
+const paperSizes = { "58": "58mm 200mm", "80": "80mm 240mm", a4: "A4" };
+export type InvoicePaper = keyof typeof paperSizes;
+
+export function InvoiceDocument({ initial, role, initialPaper, autoPrint }: {
+  initial: Invoice; role: StaffRole; initialPaper: InvoicePaper; autoPrint: boolean;
+}) {
+  const [paper, setPaper] = useState(initialPaper);
+  useEffect(() => {
+    if (!autoPrint) return;
+    const frame = requestAnimationFrame(() => window.print());
+    return () => cancelAnimationFrame(frame);
+  }, [autoPrint]);
   const [invoice, setInvoice] = useState(initial);
   const [reason, setReason] = useState("");
   const [key] = useState(() => globalThis.crypto?.randomUUID() ?? "");
@@ -18,18 +29,27 @@ export function InvoiceDocument({ initial, role }: { initial: Invoice; role: Sta
     .format(new Date(invoice.issuedAt.replace(" ", "T") + "Z"));
 
   return <>
+    <style>{`@page { size: ${paperSizes[paper]}; margin: ${paper === "a4" ? "14mm" : "3mm"}; }`}</style>
     <div className="pos-invoice-actions">
       <Button asChild variant="outline"><Link href="/caja">Volver a caja</Link></Button>
+      <Button asChild variant="outline"><Link href="/caja/facturas">Historial de facturas</Link></Button>
+      <label className="pos-branch">Formato de impresión
+        <select value={paper} onChange={(event) => setPaper(event.target.value as InvoicePaper)}>
+          <option value="58">Ticket 58 mm</option>
+          <option value="80">Ticket 80 mm</option>
+          <option value="a4">A4</option>
+        </select>
+      </label>
       <Button variant="outline" type="button" onClick={() => window.print()}><Printer size={19} aria-hidden /> Imprimir</Button>
     </div>
-    <article className="pos-card invoice-document">
+    <article className="pos-card invoice-document" data-paper={paper}>
       <header>
-        <p className="eyebrow">La Rosinelda · Demostración</p>
+        <p className="eyebrow">La Rosinelda · Comprobante interno</p>
         <h1>Factura interna {invoiceNumber(invoice.series, invoice.number)}</h1>
         <p>{date}</p>
         <p>Sucursal: <strong>{invoice.branchName}</strong></p>
         <p>Cliente: <strong>{invoice.customer}</strong></p>
-        {invoice.voidReason && <p className="pos-error" role="status"><strong>Factura anulada</strong> · {invoice.voidReason}</p>}
+        {invoice.voidReason ? <p className="pos-error" role="status"><strong>Factura anulada</strong> · {invoice.voidReason}</p> : <p>Estado: vigente</p>}
       </header>
       <div className="invoice-table-wrap" role="region" aria-label="Detalle de la factura" tabIndex={0}>
         <table>

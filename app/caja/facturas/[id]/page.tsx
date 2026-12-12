@@ -11,7 +11,10 @@ import "../../pos.css";
 
 export const metadata: Metadata = { title: "Factura interna | La Rosinelda" };
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ formato?: string; imprimir?: string }>;
+}) {
   const cookie = (await cookies()).get(posCookie)?.value;
   const db = getDatabase();
   const staff = db && await authenticate(db, cookie);
@@ -21,7 +24,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const invoice = await readInvoice(db, id);
   if (!invoice) notFound();
   if (!await canUseBranch(db, staff, invoice.branchId)) redirect("/sucursales");
+  const { formato, imprimir } = await searchParams;
+  const paper = formato === "58" || formato === "80" ? formato : "a4";
   return <main id="contenido" tabIndex={-1} className="shell section pos-page invoice-page">
-    <InvoiceDocument initial={invoice} role={staff.role} />
+    <InvoiceDocument initial={invoice} role={staff.role} initialPaper={paper} autoPrint={imprimir === "1"} />
   </main>;
 }

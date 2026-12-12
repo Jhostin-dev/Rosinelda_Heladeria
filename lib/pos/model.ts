@@ -14,7 +14,7 @@ export type Invoice = Totals & {
 };
 export type SaleResult = { status: "approved"; invoiceId: string } | { status: "declined"; reason: string };
 export type Dashboard = {
-  count: number; total: number;
+  count: number; total: number; voidedCount: number;
   products: { name: string; quantity: number }[];
   methods: { method: Method; total: number }[];
   lowStock: { name: string; unit: string; stock: number }[];
