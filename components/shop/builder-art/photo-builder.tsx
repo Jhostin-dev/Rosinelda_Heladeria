@@ -92,7 +92,7 @@ export function PhotoBuilder({ base, flavor, toppings, label }: {
       <path d="M180 292 170 338 M210 285 210 330 M240 292 250 338 M170 338 Q210 348 250 338" />
     </g>}
 
-    <image key={base} className="photo-selection" data-base={base} href={vessel} {...cfg.base} preserveAspectRatio="none" />
+    <image key={"base-" + base} className="photo-selection" data-base={base} href={vessel} {...cfg.base} preserveAspectRatio="none" />
     <image key={flavor} className="photo-selection" data-scoop={flavor} href={scoop} {...cfg.scoop} preserveAspectRatio="none" />
 
     <g mask={`url(#${id}-scoop-mask)`}>
@@ -121,7 +121,7 @@ export function PhotoBuilder({ base, flavor, toppings, label }: {
     </g>
 
     {/* Repaint the photographed front rim over the lower edge of the scoop. */}
-    <image key={base} className="photo-selection" data-photo-lip={base} href={vessel} {...cfg.base} preserveAspectRatio="none" clipPath={`url(#${id}-front-lip)`} />
+    <image data-photo-lip={base} href={vessel} {...cfg.base} preserveAspectRatio="none" clipPath={`url(#${id}-front-lip)`} />
     {!cup && <path d="M181 293Q209 306 239 293" fill="none" stroke={`url(#${id}-steel)`} strokeWidth="3.3" strokeLinecap="round" aria-hidden />}
   </svg>;
 }
