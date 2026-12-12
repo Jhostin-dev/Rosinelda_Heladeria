@@ -18,7 +18,7 @@ export default async function EmployeesPage() {
 
   return <main id="contenido" tabIndex={-1} className="shell section pos-page staff-inventory">
     <h1 className="staff-page-title">Personal</h1>
-    <p>Gestiona cuentas individuales, roles, sucursales, contraseñas y acceso. Los códigos heredados se pueden retirar con <code>STAFF_CODE_LOGIN=0</code> cuando las cuentas estén verificadas.</p>
+    <p>Gestiona las cuentas del personal y asigna el acceso de cada persona a sus sucursales.</p>
     <EmployeeManager employees={employees} branches={branches} />
   </main>;
 }

@@ -480,24 +480,6 @@
 }
 .unified-login-intro .intro { max-width: 31rem; }
 .unified-login-intro .demo-label { margin-top: 1rem; }
-.unified-login-points {
-  list-style: none;
-  padding: 0;
-  margin: 1.7rem 0 0;
-  display: grid;
-  gap: .85rem;
-  max-width: 34rem;
-}
-.unified-login-points li {
-  display: flex;
-  align-items: flex-start;
-  gap: .7rem;
-  color: var(--muted);
-  font-size: .92rem;
-  line-height: 1.5;
-}
-.unified-login-points svg { flex: none; color: var(--action); margin-top: .1rem; }
-.unified-login-points strong { color: var(--ink); }
 
 .unified-login-card {
   display: grid;
@@ -570,15 +552,6 @@
 .unified-login-panel .customer-form { margin-top: 1rem; }
 .unified-login-panel .customer-form > .button { min-height: 3rem; }
 .unified-login-panel .customer-switch { margin-top: -.15rem; font-size: .84rem; }
-.unified-login-notice {
-  padding: .65rem .8rem;
-  border-radius: .65rem;
-  background: var(--sky-surface);
-  color: var(--brand-brown);
-  font-size: .88rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
 
 .unified-session {
   display: flex;
@@ -645,7 +618,11 @@
   .unified-login-intro h1 { font-size: clamp(2.2rem, 8vw, 3.2rem); }
 }
 @media (max-width: 560px) {
-  .unified-login-page { padding-top: 2rem; }
+  .unified-login-page { padding-top: 1.25rem; }
+  .unified-login-layout { gap: 1rem; }
+  .unified-login-brand { display: none; }
+  .unified-login-intro h1 { font-size: clamp(1.75rem, 7vw, 2.2rem); margin-block: 0 .4rem; }
+  .unified-login-intro .intro { font-size: .9rem; }
   .unified-login-card { padding: 1rem; border-radius: 1.2rem; }
   .unified-demo-grid { grid-template-columns: minmax(0, 1fr); }
   .access-copy small { font-size: .78rem; }
@@ -663,7 +640,7 @@
   border-radius: .9rem;
   background: var(--paper);
 }
-.unified-demo-card.is-unavailable { opacity: .62; }
+.unified-demo-card.is-unavailable { background: var(--sand-surface); }
 .unified-demo-card .access-icon { margin-bottom: .2rem; }
 .unified-demo-card strong { font-size: .8rem; font-weight: 850; letter-spacing: .03em; }
 .unified-demo-card small { min-height: 2.4em; color: var(--muted); font-size: .75rem; line-height: 1.35; }
@@ -686,3 +663,8 @@
 }
 .unified-demo-card button:hover:not(:disabled) { border-color: var(--brand-brown-soft); background: var(--sun-surface); }
 .unified-demo-card button:disabled { cursor: not-allowed; background: var(--paper); color: var(--muted); }
+
+.unified-login-panel .password-toggle { min-width: 44px; min-height: 44px; }
+.unified-demo-card button svg { flex: none; }
+
+.unified-demo-card .unified-demo-unavailable { min-height: auto; }

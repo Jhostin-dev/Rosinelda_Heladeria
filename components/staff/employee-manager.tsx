@@ -19,7 +19,7 @@ export function EmployeeManager({ employees, branches }: { employees: Employee[]
   return <>
     <section className="pos-card" aria-labelledby="employee-create-title">
       <h2 id="employee-create-title">Nueva cuenta de personal</h2>
-      <p>La contraseña se guarda con scrypt. La cuenta recibe el rol y las sucursales desde el servidor.</p>
+      <p>Elige el rol y las sucursales a las que tendrá acceso esta persona.</p>
       <AdminForm endpoint="empleados" submit="Crear cuenta" reset>
         <input type="hidden" name="action" value="create" />
         <div className="admin-inventory-grid">
