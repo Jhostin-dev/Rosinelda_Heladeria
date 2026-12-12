@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { PublicChrome } from "@/components/staff/navigation";
 import "@fontsource-variable/open-sans";
 import "./globals.css";
+import "./design-v2.css";
 
 export const metadata: Metadata = {
   title: {

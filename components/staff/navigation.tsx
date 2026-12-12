@@ -33,7 +33,7 @@ export function StaffNavigation({ admin }: { admin: boolean }) {
   return <header className="site-header staff-header">
     <nav className="shell header-inner staff-nav" aria-label="Navegación del personal">
       <Link href="/caja" className="brand" aria-label="La Rosinelda, punto de venta"><BrandLogo /></Link>
-      <div className="staff-links">{links.map(([href, label]) =>
+      <div className="staff-links">{(admin && path === "/admin" ? [["/caja", "Punto de venta"]] : links).map(([href, label]) =>
       <Link key={href} href={href} aria-current={path === href || (
         href === "/caja/facturas" && path.startsWith(href + "/")
       ) || (href === "/admin" && path.startsWith("/admin/") && !links.some(([route]) => route === path)) ? "page" : undefined}>
