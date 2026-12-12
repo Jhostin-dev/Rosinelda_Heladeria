@@ -43,7 +43,7 @@ try {
   assert.equal(fixtures.rows.length, 1, "El producto activo del seed debe existir en la base remota.");
   for (const path of ["/", "/catalogo"]) {
     const html = await (await request(path)).text();
-    assert.match(html, /Demostraci[oó]n/);
+    assert.doesNotMatch(html, /Demostraci[oó]n/, "El producto demo no debe aparecer en público.");
     assert.match(html, /Copa Rosinelda/);
   }
 

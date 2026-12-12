@@ -53,6 +53,9 @@ async function resolveLine(mutation: AddItem) {
   if (mutation.action === "add-product") {
     const product = await getProduct(mutation.productId);
     if (!product) throw new CartConflict("Este producto ya no está disponible.");
+    if (!product.purchasable) {
+      throw new CartConflict("Este producto aún no tiene precio confirmado y no puede comprarse en línea.");
+    }
     return {
       productId: product.id, configuration: null, name: product.name, description: product.category,
       price: product.priceInCents, demo: product.demo, fingerprint: [product.id],

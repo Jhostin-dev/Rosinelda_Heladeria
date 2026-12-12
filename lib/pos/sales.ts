@@ -94,7 +94,8 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
     const slots = input.lines.map(() => "?").join(",");
     const options = await rows(tx, `SELECT p.id,p.name,p.price_cents,r.id AS recipe_id
       FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1
-      LEFT JOIN recipes r ON r.product_id=p.id WHERE p.active=1 AND p.id IN (${slots})`, input.lines.map((line) => line.id));
+      LEFT JOIN recipes r ON r.product_id=p.id
+      WHERE p.active=1 AND p.purchasable=1 AND p.id IN (${slots})`, input.lines.map((line) => line.id));
     if (options.length !== input.lines.length) throw new SaleError("Un producto ya no está disponible. Actualiza la caja.");
 
     const products = new Map(options.map((option) => [String(option.id), option]));
