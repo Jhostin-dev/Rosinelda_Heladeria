@@ -43,5 +43,8 @@ jobs:
       - name: Ejecutar pruebas unitarias
         run: npm test
 
+      - name: Verificar migraciones y seed
+        run: npm run db:verify-fresh
+
       - name: Compilar para producción
         run: npm run build
