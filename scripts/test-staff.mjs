@@ -20,7 +20,7 @@ async function login(context, code) {
 async function screen(page, name) {
   if (!screens) return;
   await mkdir(screens, { recursive: true });
-  await page.screenshot({ path: join(screens, name), fullPage: true });
+  await page.screenshot({ path: join(screens, name), fullPage: true, style: "nextjs-portal { display: none !important; }" });
 }
 
 try {

@@ -111,3 +111,6 @@
 
 .pos-branch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 650; }
 .pos-branch select { width: auto; min-height: 2.6rem; }
+@media (max-width: 520px) {
+  .pos-fields > label:first-child { grid-column: 1 / -1; }
+}
