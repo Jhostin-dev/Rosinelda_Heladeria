@@ -1,6 +1,6 @@
 # Auditoría funcional de operaciones v2
 
-Base: `origin/main` en `df88944` (merge del PR #27). Rama de trabajo: `feat/rosinelda-operations-v2`. Los documentos previos `full-system-audit.md`, `functional-master-audit.md`, `findings.md` y `pr-integration-plan.md` se conservan como antecedente; esta revisión valida solo los puntos afectados por la integración y el código actualizado.
+Base: `origin/main` en `509e0ae` (PR #27 y diseño v2 del PR #29). Rama de trabajo: `feat/rosinelda-operations-v2`. Los documentos previos `full-system-audit.md`, `functional-master-audit.md`, `findings.md` y `pr-integration-plan.md` se conservan como antecedente; esta revisión valida solo los puntos afectados por la integración y el código actualizado. La interfaz administrativa de main se conserva y se amplió con los nuevos indicadores.
 
 ## Estado del PR #28
 

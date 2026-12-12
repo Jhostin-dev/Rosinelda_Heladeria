@@ -209,7 +209,7 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const [name, url] of [["productos", "/admin/productos?id=" + id], ["inventario", "/admin/inventario?branchId=" + branch]]) {
       await page.goto(url);
-      await page.locator("main").waitFor();
+      await page.locator("main.staff-inventory").waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ": " + width);
       if (screenshots) {
         await mkdir(screenshots, { recursive: true });
