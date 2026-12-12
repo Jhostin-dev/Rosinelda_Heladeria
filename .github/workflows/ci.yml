@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main, feat/staff-dashboard-redesign]
+    branches: [main, feat/staff-dashboard-redesign, feat/admin-catalog-inventory]
 
 permissions:
   contents: read
