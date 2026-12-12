@@ -14,6 +14,9 @@ La aplicación se despliega en Vercel con Turso Cloud y Vercel Blob. El build no
 | `TURSO_AUTH_TOKEN` | Sí | Token de escritura leído solo en el servidor. |
 | `POS_ADMIN_CODE` | Sí | Código privado de demostración para administración. |
 | `POS_CASHIER_CODE` | Sí | Código privado de demostración para caja. |
+| `ROSINELDA_DATA_MODE` | No | `demo` solo en el entorno con base aislada; muestra la insignia de demostración. |
+| `DEMO_UNIFIED_LOGIN` | No | `1` habilita demos automáticas solo con base aislada y host `*-demo-*`. Vacío en producción. |
+| `DEMO_STAFF_LOGIN` | No | `1` habilita demos de cajero/administrador; exige `DEMO_UNIFIED_LOGIN=1` y base aislada. Vacío en producción. |
 | `CART_TAX_BPS` | No | Respaldo de IVA si la base no tiene `tax_rates`. La fuente principal es `tax_rates` (15 % en el seed). |
 | `BLOB_READ_WRITE_TOKEN` | No | Token de Vercel Blob para futuras cargas administrativas de imágenes. |
 
@@ -132,6 +135,7 @@ npm.cmd run test:integration -- --demo <URL>
 npm.cmd run test:redemption -- --demo <URL>
 npm.cmd run test:checkout -- --demo <URL>
 npm.cmd run test:finance -- --demo <URL>
+npm.cmd run test:login -- --demo <URL>
 ```
 
 ## Limitaciones conocidas

@@ -22,6 +22,9 @@ La Preview no debe apuntar a la base de demostración compartida ni a Producció
 | `TURSO_AUTH_TOKEN` | Token de escritura de Preview | Token de Producción |
 | `POS_ADMIN_CODE` | Código privado distinto | Código privado distinto |
 | `POS_CASHIER_CODE` | Código privado distinto | Código privado distinto |
+| `ROSINELDA_DATA_MODE` | `demo` si la base es aislada | Vacío |
+| `DEMO_UNIFIED_LOGIN` | `1` solo con base aislada | Vacío |
+| `DEMO_STAFF_LOGIN` | `1` solo con base aislada y autorización | Vacío |
 | `CART_TAX_BPS` | Opcional, `0` solo como respaldo | Según operación |
 | `BLOB_READ_WRITE_TOKEN` | Opcional si se habilitará Blob | Solo Producción si corresponde |
 
@@ -127,6 +130,7 @@ npm.cmd run test:checkout -- --demo
 npm.cmd run test:redemption -- --demo
 npm.cmd run test:finance -- --demo
 npm.cmd run test:security -- --demo
+npm.cmd run test:login -- --demo
 ```
 
 ## Seguridad revisada

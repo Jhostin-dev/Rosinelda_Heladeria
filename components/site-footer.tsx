@@ -31,7 +31,7 @@ export function SiteFooter() {
             <Link href="/mi-cuenta">Mi cuenta</Link>
             <Link href="/mis-pedidos">Mis pedidos</Link>
             <Link href="/mis-recompensas">Mis recompensas</Link>
-            <Link href="/caja">Acceso a caja</Link>
+            <Link href="/iniciar-sesion?access=cashier">Acceso del personal</Link>
             <Link href="/sucursales">Sucursales</Link>
           </div>
         </nav>

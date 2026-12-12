@@ -10,6 +10,7 @@ import {
 } from "@/lib/customers/auth";
 import { identityDigest } from "@/lib/customers/identity";
 import { getDatabase } from "@/lib/db/client";
+import { demoAccess, demoClientCredentials } from "@/lib/auth/demo";
 
 function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -81,6 +82,16 @@ export async function POST(request: NextRequest) {
 
     const db = getDatabase();
     if (!db) throw new CustomerError("Configura Turso Cloud para usar las cuentas del club.", 503);
+
+    if (input.action === "demo-login") {
+      if (!demoAccess().client) {
+        return json({ error: "La demo del Club no está habilitada en este entorno." }, 403);
+      }
+      const result = await login(db, { ...demoClientCredentials, ip: clientIp(request) || undefined });
+      const response = json({ ok: true, customer: result.customer });
+      response.cookies.set(customerCookie, result.token, cookieOptions(request));
+      return response;
+    }
 
     if (input.action === "identity") {
       const customer = await readSession(db, request.cookies.get(customerCookie)?.value);
