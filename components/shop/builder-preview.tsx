@@ -20,9 +20,11 @@ export function BuilderPreview({ presentation, flavor, toppings, subtotal, mode,
   const artProps = { base: baseArt(presentation), flavor: scoopArt(flavor), toppings: toppingsArt, label: title + " · " + detail };
 
   return <figure className="builder-preview">
-    <div className="builder-stage">
-      <span className="builder-stage-star star-top" aria-hidden />
-      <span className="builder-stage-star star-bottom" aria-hidden />
+    <div className={mode === "photo" ? "builder-stage builder-stage-photo" : "builder-stage"}>
+      {mode === "classic" && <>
+        <span className="builder-stage-star star-top" aria-hidden />
+        <span className="builder-stage-star star-bottom" aria-hidden />
+      </>}
       {mode === "photo" ? <PhotoBuilder {...artProps} /> : <IceCreamSvg {...artProps} />}
       <div className="builder-view-toggle" role="group" aria-label="Estilo de la vista previa">
         <button type="button" className={mode === "photo" ? "is-active" : ""} aria-pressed={mode === "photo"}

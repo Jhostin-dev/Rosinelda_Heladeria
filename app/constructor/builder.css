@@ -84,8 +84,19 @@
 }
 .builder-view-toggle button.is-active { background: var(--brand-brown); color: var(--brand-white); }
 
-.photo-builder { transition: opacity .3s var(--ease-out); }
-.photo-builder image { transition: opacity .3s var(--ease-out); }
+.builder-stage-photo {
+  background: #e9d7be url("/images/builder/counter.webp") center bottom / cover no-repeat;
+}
+.builder-stage-photo::before { content: none; }
+.builder-stage-photo .photo-builder {
+  width: 100%;
+  height: clamp(20rem, 36vw, 29.5rem);
+  max-height: none;
+}
+.photo-builder-chips { filter: drop-shadow(.3px .6px .45px #321a1499); }
+@media (max-width: 810px) {
+  .builder-stage-photo .photo-builder { height: clamp(16rem, 68vw, 25rem); }
+}
 
 .builder-stage .ice-layer { animation: builder-layer-in .26s ease-out both; }
 @keyframes builder-layer-in {
@@ -167,7 +178,7 @@
   .builder-layout { grid-template-columns: 1fr; }
   .builder-preview { position: static; }
   .builder-stage { min-height: clamp(16rem, 64vw, 25rem); }
-  .builder-stage .ice-cream-art { max-height: clamp(15rem, 62vw, 24rem); }
+  .builder-stage:not(.builder-stage-photo) .ice-cream-art { max-height: clamp(15rem, 62vw, 24rem); }
 }
 @media (max-width: 390px) {
   .builder-option { padding-inline: .44rem; gap: .38rem; }
@@ -180,5 +191,4 @@
   .builder-option { transition: none; }
   .builder-option:hover:not(:has(input:disabled)) { transform: none; }
   .builder-view-toggle button { transition: none; }
-  .photo-builder, .photo-builder image { transition: none; }
 }
