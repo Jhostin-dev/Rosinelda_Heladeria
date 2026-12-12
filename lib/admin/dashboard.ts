@@ -135,10 +135,14 @@ export async function readAdminDashboard(db: Client, staff: Staff, filters: Dash
   }
   if (sales.period.count) sales.period.averageCents = Math.round(sales.period.cents / sales.period.count);
 
-  const orderCounts: AdminDashboard["orders"] = { pending: 0, confirmed: 0, preparing: 0, ready: 0, delivered: 0, cancelled: 0 };
+  const orderCounts: AdminDashboard["orders"] = { total: 0, pending: 0, confirmed: 0, preparing: 0, ready: 0, delivered: 0, cancelled: 0 };
   for (const row of orders.rows) {
     const status = String(row.status);
-    if (Object.hasOwn(orderCounts, status)) orderCounts[status as keyof typeof orderCounts] = count(row, "count");
+    if (status !== "total" && Object.hasOwn(orderCounts, status)) {
+      const ordersInState = count(row, "count");
+      orderCounts[status as keyof typeof orderCounts] = ordersInState;
+      orderCounts.total += ordersInState;
+    }
   }
   const ranked = (row: Row) => ({ id: row.product_id === null ? null : String(row.product_id), name: String(row.name), units: count(row, "units") });
   const alerts: DashboardAlert[] = stock.rows.map((row) => ({

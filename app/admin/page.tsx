@@ -71,6 +71,7 @@ function Dashboard({ data }: { data: AdminDashboard }) {
           <div><dt>Transferencia</dt><dd>{formatPrice(sales.byMethod.transfer)}</dd></div>
         </dl></section>
         <section className="pos-card"><h3>Pedidos web del período</h3><dl className="pos-totals">
+          <div><dt>Total de pedidos</dt><dd>{orders.total}</dd></div>
           <div><dt>Pendientes</dt><dd>{orders.pending}</dd></div>
           <div><dt>Confirmados</dt><dd>{orders.confirmed}</dd></div>
           <div><dt>En preparación</dt><dd>{orders.preparing}</dd></div>
@@ -112,7 +113,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const db = getDatabase();
   const params = new URLSearchParams();
   for (const [key, values] of Object.entries(await searchParams)) {
-    for (const value of Array.isArray(values) ? values : values ? [values] : []) params.append(key, value);
+    for (const value of Array.isArray(values) ? values : typeof values === "string" ? [values] : []) params.append(key, value);
   }
   const now = new Date();
   let data: AdminDashboard | null = null;

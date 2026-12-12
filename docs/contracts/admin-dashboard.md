@@ -21,7 +21,7 @@ Ejemplo: `GET /api/admin/dashboard?period=custom&from=2026-12-01&to=2026-12-11&b
 | `sales.today`, `sales.month`, `sales.period` | Conteo y centavos cobrados. Hoy y mes son referencias fijas, sujetas a la sucursal. El período incluye promedio redondeado o `null`. |
 | `sales.byBranch[]`, `sales.byMethod` | Desgloses de la venta del período, con ceros para sucursales autorizadas y medios de pago sin actividad. |
 | `sales.onlineCashPending` | Conteo e importe de efectivo web pendiente para pedidos confirmados del período. Es una serie separada. |
-| `orders` | Pedidos web creados en el período, agrupados por estado actual; `ready` es preparado, `delivered` entregado. |
+| `orders` | Total y desglose de pedidos web creados en el período, agrupados por estado actual. `ready` es preparado, `delivered` entregado. |
 | `products.best`, `products.lowRotation` | Hasta 8 más vendidos y hasta 5 de menor rotación entre ventas observadas. Baja rotación devuelve `null` hasta 7 días, 10 ventas y 2 referencias observadas. Un ID nulo representa una configuración personalizada. |
 | `expensesCents`, `cash` | Gastos activos del período, turnos abiertos actuales y diferencia neta/contador de cierres dentro del período. |
 | `stock`, `rewards` | Stock bajo/agotado y solicitudes pendientes en el momento de la consulta, y canjes completados en el período. Los canjes quedan fuera de los ingresos. |

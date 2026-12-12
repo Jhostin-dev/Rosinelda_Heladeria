@@ -28,7 +28,7 @@ export type AdminDashboard = {
     byMethod: { cash: number; card: number; transfer: number };
     onlineCashPending: SalesCount;
   };
-  orders: { pending: number; confirmed: number; preparing: number; ready: number; delivered: number; cancelled: number };
+  orders: { total: number; pending: number; confirmed: number; preparing: number; ready: number; delivered: number; cancelled: number };
   products: { best: RankedProduct[]; lowRotation: RankedProduct[] | null };
   expensesCents: number;
   cash: { openShifts: number; closedWithDifference: number; netDifferenceCents: number };
