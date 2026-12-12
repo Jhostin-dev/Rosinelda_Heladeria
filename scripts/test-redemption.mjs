@@ -198,7 +198,8 @@ try {
   const cashierPage = await cashierContext.newPage();
   cashierPage.setDefaultTimeout(10000);
   await cashierPage.goto("/caja");
-  await cashierPage.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await cashierPage.getByRole("heading", { name: "Productos", exact: true }).waitFor();
+  await cashierPage.getByRole("link", { name: "Recompensas" }).click();
   const redemptionRegion = cashierPage.getByRole("region", { name: "Canje de recompensas" });
   await redemptionRegion.getByRole("heading", { name: "Canje de recompensas" }).waitFor();
   await redemptionRegion.getByLabel("Código de solicitud").fill(requestB.code);

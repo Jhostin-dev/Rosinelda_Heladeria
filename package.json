@@ -24,7 +24,8 @@
     "test:security": "node scripts/test-security.mjs",
     "test:finance": "node scripts/test-finance.mjs",
     "env:check": "node scripts/check-env.mjs",
-    "check:client-secrets": "node scripts/check-client-secrets.mjs"
+    "check:client-secrets": "node scripts/check-client-secrets.mjs",
+    "test:staff": "node scripts/test-staff.mjs"
   },
   "engines": {
     "node": ">=22"

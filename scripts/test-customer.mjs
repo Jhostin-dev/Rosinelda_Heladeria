@@ -178,7 +178,7 @@ try {
   const posPage = await posContext.newPage();
   posPage.setDefaultTimeout(10000);
   await posPage.goto("/caja");
-  await posPage.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await posPage.getByRole("heading", { name: "Productos", exact: true }).waitFor();
   const initialStock = await stock();
   assert(initialStock["demo-vaso"] >= 1 && initialStock["demo-vainilla"] >= 80);
   await posPage.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();

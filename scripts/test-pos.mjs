@@ -63,7 +63,7 @@ try {
   await page.goto("/caja");
   await page.getByLabel("Código de caja").fill(code);
   await page.getByRole("button", { name: "Abrir caja" }).click();
-  await page.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await page.getByRole("heading", { name: "Productos", exact: true }).waitFor();
 
   const initialStock = await stock();
   assert(initialStock["demo-vaso"] >= 2 && initialStock["demo-vainilla"] >= 160, "La demo necesita existencias suficientes.");
@@ -128,12 +128,12 @@ try {
   assert.deepEqual({ ...loyalty }, { points: 0, entries: 2 });
 
   stage = "búsqueda de factura por número";
-  await page.getByRole("link", { name: "Volver a caja" }).click();
+  await page.getByRole("link", { name: "Historial de facturas" }).click();
   await page.getByLabel("Número de factura").fill(invoiceLabel);
-  await page.getByRole("region", { name: "Ventas del día" }).getByRole("button", { name: "Buscar" }).click();
+  await page.getByRole("region", { name: "Historial de facturas" }).getByRole("button", { name: "Buscar" }).click();
   await invoiceHeading.waitFor();
   await page.getByRole("link", { name: "Volver a caja" }).click();
-  await page.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await page.getByRole("heading", { name: "Productos", exact: true }).waitFor();
 
   stage = "tarjeta rechazada desde la interfaz";
   await add();
@@ -226,7 +226,7 @@ try {
   stage = "caja táctil a 390 px";
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await page.getByRole("heading", { name: "Productos", exact: true }).waitFor();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screen(page, "fase3-caja-movil.png");
   console.log("Turso Cloud: efectivo y vuelto, tarjeta aprobada y rechazada, transferencia, factura e impresión, anulación, inventario y concurrencia verificados.");

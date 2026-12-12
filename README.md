@@ -190,3 +190,22 @@ La aplicación utiliza el SVG oficial, las siete variables de color de la guía 
 ## Sucursales y permisos
 
 Consulta la [guía de sucursales](docs/branches.md) para revisar el plan por PR, la asignación de personal y la prueba de aislamiento contra Turso.
+
+## Panel del personal
+
+El administrador y el cajero entran en `/caja` con el código asignado a su rol. En un entorno de demostración, el servidor toma esos códigos de `POS_ADMIN_CODE` y `POS_CASHIER_CODE`. Las cuentas del Club se autentican en `/iniciar-sesion`.
+
+| Ruta | Cajero | Administrador |
+| --- | --- | --- |
+| `/caja`, `/caja/pedidos`, `/caja/turno`, `/caja/canjes` | Sucursales activas asignadas | Sucursales activas de su organización |
+| `/caja/ventas`, `/caja/facturas`, `/caja/facturas/[id]` | Consulta en sucursales asignadas | Consulta y anulación autorizada desde el detalle |
+| `/sucursales` | Consulta sus asignaciones | Gestiona sucursales y asignaciones disponibles |
+| `/admin`, `/admin/finanzas`, `/admin/inventario` | Acceso restringido | Finanzas, gastos e inventario en su organización |
+
+Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan por la fecha de la anulación. El historial muestra las facturas más recientes de la sucursal elegida. La búsqueda exacta permite abrir facturas anteriores de las sucursales autorizadas.
+
+> En el detalle de cada factura, elige **Ticket 58 mm**, **Ticket 80 mm** o **A4**. Activa el tamaño de papel correspondiente en el controlador de impresión y desactiva los encabezados y pies del navegador si están habilitados. La factura es un comprobante interno de la demostración.
+
+Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades) y los últimos 25 movimientos por sucursal. La vista es de consulta. La edición manual de existencias y umbrales no está implementada.
+
+Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando los mismos códigos de demostración.
