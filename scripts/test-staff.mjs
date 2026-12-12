@@ -33,8 +33,9 @@ try {
   await cashier.getByRole("button", { name: "Abrir caja" }).click();
   const nav = cashier.getByRole("navigation", { name: "Navegación del personal" });
   await nav.waitFor();
+  await nav.getByRole("img", { name: "La Rosinelda" }).waitFor();
   await cashier.getByRole("heading", { name: "Productos", exact: true }).waitFor();
-  assert.equal(await cashier.locator(".site-header, .site-footer, .pos-dashboard, .pos-redemptions").count(), 0);
+  assert.equal(await cashier.locator(".site-header:not(.staff-header), .site-footer, .pos-dashboard, .pos-redemptions").count(), 0);
   assert.equal(await nav.getByRole("link", { name: "Administración" }).count(), 0);
   await screen(cashier, "despues-caja-escritorio.png");
   await nav.getByRole("link", { name: "Ventas del día" }).click();
