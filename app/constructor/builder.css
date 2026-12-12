@@ -194,6 +194,8 @@
 }
 
 @media (prefers-reduced-motion:no-preference) {
-  .photo-builder :is(.photo-selection,[data-topping]) { animation:v2-photo-select var(--v2-reveal) var(--v2-ease); }
+  .photo-builder .photo-selection { animation:v2-photo-select var(--v2-fast) var(--v2-ease); }
+  .photo-builder [data-topping] { animation:v2-topping-in var(--v2-fast) var(--v2-ease); }
 }
-@keyframes v2-photo-select { from { opacity:.58; } }
+@keyframes v2-photo-select { from { opacity:.88; } }
+@keyframes v2-topping-in { from { opacity:.62; } }
