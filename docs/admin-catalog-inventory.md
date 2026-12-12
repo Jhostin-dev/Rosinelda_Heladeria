@@ -4,7 +4,7 @@
 
 La rama usa la navegación y el panel administrativo del PR #19 como base e incorpora los commits del catálogo definitivo del PR #20. El PR #17 comparte la misma migración 013 de publicación y propone otra versión del catálogo. Conserva una sola versión del catálogo. El PR #16 puede incorporar su propia migración 013 de identidad, con nombre distinto. Los cambios de constructor del #18 y de privacidad/auditoría del #21 se integran por separado. Conserva la comprobación de precios del checkout y las modificaciones de inicialización de las pruebas al resolver cambios solapados.
 
-Aplica las migraciones con `npm run db:migrate` en la base autorizada antes de habilitar el panel. `014_admin_catalog_inventory.sql` añade el historial de productos, comprobantes de entrada, mínimos por ingrediente y sucursal y una vista de alertas. Los movimientos previos, pedidos y facturas se conservan. El comparador por defecto sigue siendo 100 g o 5 para las demás unidades.
+Aplica las migraciones con `npm run db:migrate` en la base autorizada antes de habilitar el panel. `015_admin_catalog_inventory.sql` añade el historial de productos, comprobantes de entrada, mínimos por ingrediente y sucursal y una vista de alertas. Los movimientos previos, pedidos y facturas se conservan. El comparador por defecto sigue siendo 100 g o 5 para las demás unidades.
 
 ## Operación
 

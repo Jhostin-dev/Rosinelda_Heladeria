@@ -34,7 +34,7 @@ try {
     "012_shifts_expenses.sql",
   ];
   assert.deepEqual(files.slice(0, baseline.length), baseline, "Las migraciones base deben estar completas y ordenadas.");
-  assert(files.includes("013_catalog_publish.sql") && files.includes("013_customer_identity.sql") && files.includes("014_admin_catalog_inventory.sql"),
+  assert(files.includes("013_catalog_publish.sql") && files.includes("014_customer_identity.sql") && files.includes("015_admin_catalog_inventory.sql"),
     "Faltan las migraciones de catálogo, identidad de cliente e inventario administrativo.");
 
   async function migrate() {
