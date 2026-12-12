@@ -15,7 +15,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   await page.goto(target.origin + "/");
   await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Crea tu helado" }).click();
-  await page.locator(".photo-builder").waitFor({ state: "attached" });
+  await page.waitForURL("**/constructor");
+  await page.locator(".builder-stage .photo-builder").waitFor({ state: "attached" });
 
   const baseHref = () => page.locator(".photo-builder image[data-base]").getAttribute("href");
   const scoopHref = () => page.locator(".photo-builder image[data-scoop]").getAttribute("href");

@@ -154,7 +154,14 @@ try {
   assert.equal(saleResponse.status, "approved");
   assert.equal(await stock(), 9);
   const after = await (await admin.request.get("/api/caja?branchId=" + branch)).json();
-  assert(after.dashboard.lowStock.some((item) => item.name === ingredientName && item.stock === 9));
+  const [status] = await query("SELECT available_quantity, threshold FROM branch_inventory_status WHERE branch_id=? AND ingredient_id=?", [branch, ingredient]);
+  assert.equal(status.available_quantity, 9);
+  assert(status.available_quantity <= status.threshold);
+  const lowStock = await query(`SELECT i.name,b.unit,b.available_quantity AS stock FROM branch_inventory_status b
+    JOIN ingredients i ON i.id=b.ingredient_id
+    WHERE b.branch_id=? AND b.available_quantity<=b.threshold
+    ORDER BY b.available_quantity,i.name LIMIT 12`, [branch]);
+  assert.deepEqual(after.dashboard.lowStock, lowStock.map(({ name, unit, stock }) => ({ name, unit, stock })));
   const invoice = await query("SELECT total_cents FROM invoices WHERE id=?", [saleResponse.invoiceId]);
   assert.equal(invoice[0].total_cents, calculate(1));
   await page.getByRole("link", { name: "Ver factura", exact: true }).click();
