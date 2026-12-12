@@ -11,7 +11,10 @@ import { formatPrice } from "@/lib/money";
 import "../../checkout/checkout.css";
 import "./tracking.css";
 
-export const metadata: Metadata = { title: "Seguimiento de pedido | La Rosinelda" };
+export const metadata: Metadata = {
+  title: "Seguimiento de pedido | La Rosinelda",
+  robots: { index: false, follow: false },
+};
 
 const eventLabels: Record<string, string> = {
   created: "Pedido registrado",
@@ -42,7 +45,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ code:
     </header>
 
     {order.status === "cancelled" && <div className="tracking-alert">
-      <p>Este pedido fue cancelado{order.cancelReason ? ": " + order.cancelReason : "."}</p>
+      <p>Este pedido fue cancelado.</p>
     </div>}
 
     <div className="tracking-grid">
@@ -67,8 +70,6 @@ export default async function TrackingPage({ params }: { params: Promise<{ code:
         <dl className="tracking-details">
           <div><dt><MapPin size={15} aria-hidden /> Sucursal</dt><dd>{order.branchName}</dd></div>
           <div><dt><Truck size={15} aria-hidden /> Entrega</dt><dd>{fulfillmentLabel(order.fulfillment)}</dd></div>
-          {order.deliveryNote && <div><dt>Referencia</dt><dd>{order.deliveryNote}</dd></div>}
-          <div><dt>Cliente</dt><dd>{order.customerName}</dd></div>
           <div><dt>Pago</dt><dd>{order.paymentMethod === "card" ? "Tarjeta simulada aprobada" : "Pago al retirar"}</dd></div>
         </dl>
 
@@ -76,7 +77,7 @@ export default async function TrackingPage({ params }: { params: Promise<{ code:
         <ol className="tracking-events">
           {order.events.map((event) => <li key={event.id}>
             <span className="tracking-dot" aria-hidden><CheckCircle2 size={15} /></span>
-            <div><strong>{eventLabels[event.eventType] ?? event.eventType}</strong><p>{formatDate(event.createdAt)}{event.note ? " · " + event.note : ""}</p></div>
+            <div><strong>{eventLabels[event.eventType] ?? event.eventType}</strong><p>{formatDate(event.createdAt)}</p></div>
           </li>)}
         </ol>
         <div className="button-row">
