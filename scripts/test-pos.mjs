@@ -69,6 +69,17 @@ try {
   assert(initialStock["demo-vaso"] >= 2 && initialStock["demo-vainilla"] >= 160, "La demo necesita existencias suficientes.");
   const [product] = await query("SELECT price_cents FROM products WHERE id='demo-copa-rosinelda' AND is_demo=1 AND active=1");
   const view = await (await request.get(apiPath)).json();
+  assert(Array.isArray(view.categories) && view.categories.length >= 1, "La caja debe exponer categorías.");
+  assert(view.products.every((item) => item.categoryId && item.categoryName), "Cada producto debe incluir su categoría.");
+  const demoProduct = view.products.find((item) => item.id === "demo-copa-rosinelda");
+  assert(demoProduct, "La demo debe ofrecer la Copa Rosinelda.");
+  await page.getByLabel("Buscar producto").fill("Copa Rosinelda");
+  await page.getByLabel("Categoría").selectOption(demoProduct.categoryId);
+  assert.equal(await page.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).count(), 1);
+  await page.getByLabel("Buscar producto").fill("producto inexistente");
+  await page.getByText("No hay productos que coincidan con la búsqueda.").waitFor();
+  await page.getByLabel("Buscar producto").fill("");
+  assert.equal(await page.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).count(), 1);
   const gross = (count, discount = 0) => {
     const basePrice = product.price_cents * count - discount;
     return basePrice + Math.floor((basePrice * view.taxBps + 5000) / 10000);
