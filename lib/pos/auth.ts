@@ -10,7 +10,11 @@ const maxFailures = 10;
 const failureWindow = "15 minutes";
 
 export type Staff = { id: string; role: StaffRole };
-export type LoginResult = { token: string } | { limited: true } | null;
+export type LoginResult =
+  | { token: string; role: StaffRole }
+  | { limited: true }
+  | { denied: "admin"; role: StaffRole }
+  | null;
 
 function codeFor(role: StaffRole) {
   const code = role === "admin" ? process.env.POS_ADMIN_CODE : process.env.POS_CASHIER_CODE;
@@ -38,7 +42,28 @@ async function activeStaff(db: Client, role: StaffRole): Promise<Staff | null> {
   return result.rows.length ? { id: accounts[role], role } : null;
 }
 
-export async function login(db: Client, supplied: string, ip?: string): Promise<LoginResult> {
+async function recordAttempt(db: Client, address: string | null, successful: boolean) {
+  if (!address) return;
+  await db.batch([
+    { sql: "INSERT INTO staff_login_attempts(ip_hash,outcome) VALUES(?,?)", args: [address, successful ? "success" : "failed"] },
+    { sql: "DELETE FROM staff_login_attempts WHERE created_at<datetime('now','-1 day')", args: [] },
+  ], "write");
+}
+
+async function openSession(db: Client, staff: Staff) {
+  const token = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
+  const expiresAt = new Date(Date.now() + sessionSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  await db.batch([
+    { sql: "DELETE FROM staff_sessions WHERE expires_at<CURRENT_TIMESTAMP OR (revoked_at IS NOT NULL AND revoked_at<datetime('now','-30 days'))", args: [] },
+    {
+      sql: "INSERT INTO staff_sessions(id,token_hash,staff_id,expires_at) VALUES(?,?,?,?)",
+      args: [randomUUID(), tokenHash(token), staff.id, expiresAt],
+    },
+  ], "write");
+  return { token, role: staff.role };
+}
+
+export async function login(db: Client, supplied: string, ip?: string, expectedRole?: StaffRole): Promise<LoginResult> {
   const address = ip?.trim() ? ipHash(ip) : null;
   if (address) {
     const [recent] = (await db.execute({
@@ -56,24 +81,17 @@ export async function login(db: Client, supplied: string, ip?: string): Promise<
     break;
   }
 
-  if (address) {
-    await db.batch([
-      { sql: "INSERT INTO staff_login_attempts(ip_hash,outcome) VALUES(?,?)", args: [address, staff ? "success" : "failed"] },
-      { sql: "DELETE FROM staff_login_attempts WHERE created_at<datetime('now','-1 day')", args: [] },
-    ], "write");
-  }
+  await recordAttempt(db, address, Boolean(staff));
   if (!staff) return null;
+  if (expectedRole === "admin" && staff.role !== "admin") return { denied: "admin", role: staff.role };
+  return openSession(db, staff);
+}
 
-  const token = randomUUID().replaceAll("-", "") + randomUUID().replaceAll("-", "");
-  const expiresAt = new Date(Date.now() + sessionSeconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
-  await db.batch([
-    { sql: "DELETE FROM staff_sessions WHERE expires_at<CURRENT_TIMESTAMP OR (revoked_at IS NOT NULL AND revoked_at<datetime('now','-30 days'))", args: [] },
-    {
-      sql: "INSERT INTO staff_sessions(id,token_hash,staff_id,expires_at) VALUES(?,?,?,?)",
-      args: [randomUUID(), tokenHash(token), staff.id, expiresAt],
-    },
-  ], "write");
-  return { token };
+export async function loginAsRole(db: Client, role: StaffRole, ip?: string): Promise<LoginResult> {
+  const address = ip?.trim() ? ipHash(ip) : null;
+  const staff = await activeStaff(db, role);
+  await recordAttempt(db, address, Boolean(staff));
+  return staff ? openSession(db, staff) : null;
 }
 
 export async function authenticate(db: Client, cookie?: string) {

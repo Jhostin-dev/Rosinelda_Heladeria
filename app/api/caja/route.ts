@@ -5,7 +5,8 @@ import { identityDigest } from "@/lib/customers/identity";
 import { validMembershipCode } from "@/lib/customers/model";
 import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
-import { authenticate, login, logout, posCookie, sessionSeconds } from "@/lib/pos/auth";
+import { demoAccess } from "@/lib/auth/demo";
+import { authenticate, login, loginAsRole, logout, posCookie, sessionSeconds } from "@/lib/pos/auth";
 import { parseCheckout, validKey } from "@/lib/pos/model";
 import { findInvoice, readInvoice, readPos } from "@/lib/pos/read";
 import { checkout, SaleError, voidInvoice } from "@/lib/pos/sales";
@@ -90,13 +91,30 @@ export async function POST(request: NextRequest) {
 
     const db = getDatabase();
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+      || request.headers.get("x-real-ip") || undefined;
     if (input.action === "login" && typeof input.code === "string" && input.code.length <= 200) {
-      const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-        || request.headers.get("x-real-ip") || undefined;
-      const result = await login(db, input.code, forwarded);
+      const expectedRole = input.expectedRole === "admin" ? "admin"
+        : input.expectedRole === "cashier" ? "cashier" : undefined;
+      const result = await login(db, input.code, forwarded, expectedRole);
       if (result && "limited" in result) return json({ error: "Demasiados intentos. Espera unos minutos." }, 429);
-      if (!result) return json({ error: "Código de caja inválido." }, 401);
-      const response = json({ ok: true });
+      if (result && "denied" in result) {
+        return json({ error: "Ese código pertenece a caja, no a administración. Usa el acceso de cajero.", role: result.role }, 403);
+      }
+      if (!result) return json({ error: "Código de acceso inválido." }, 401);
+      const response = json({ ok: true, role: result.role });
+      response.cookies.set(posCookie, result.token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
+      return response;
+    }
+    if (input.action === "demo-login" && (input.role === "cashier" || input.role === "admin")) {
+      if (!demoAccess().staff) {
+        return json({ error: "La demo del personal no está habilitada en este entorno." }, 403);
+      }
+      const result = await loginAsRole(db, input.role, forwarded);
+      if (!result || !("token" in result)) {
+        return json({ error: "La cuenta demo del personal no está disponible. Revisa el seed y los códigos privados." }, 503);
+      }
+      const response = json({ ok: true, role: result.role });
       response.cookies.set(posCookie, result.token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
       return response;
     }
