@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   },
   description:
     "Descubre nuestros sabores, crea tu helado favorito en línea y conoce el Club Rosinelda en Ibarra, Ecuador.",
+  icons: { icon: { url: "/images/rosinelda-logo.svg", type: "image/svg+xml" } },
   openGraph: {
     title: "La Rosinelda | Heladería en Ibarra, Ecuador",
     description:
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es"><body>
+  return <html lang="es" data-scroll-behavior="smooth"><body>
     <a className="skip-link" href="#contenido">Ir al contenido</a>
     <PublicChrome><Header /></PublicChrome>
     {children}
