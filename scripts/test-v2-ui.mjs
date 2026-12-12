@@ -6,7 +6,7 @@ import "./load-env.mjs";
 
 const baseURL = new URL(process.argv[2] ?? "http://127.0.0.1:3949");
 assert(["127.0.0.1", "localhost"].includes(baseURL.hostname), "Usa el servidor de demostración local.");
-assert(new URL(process.env.TURSO_DATABASE_URL).hostname.startsWith("rosinelda-admin-demo-"));
+assert(/^rosinelda-(?:admin|ops)-demo-/.test(new URL(process.env.TURSO_DATABASE_URL).hostname), "Usa una base Turso aislada de demostración.");
 const output = process.env.V2_SCREENSHOTS_DIR;
 const browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined });
 
@@ -56,6 +56,7 @@ try {
   }
 
   const sale = await cashier.newPage();
+  await sale.setViewportSize({ width: 768, height: 1000 });
   await sale.goto("/caja");
   const input = sale.getByRole("searchbox", { name: "Buscar producto" });
   await input.waitFor();
@@ -64,10 +65,17 @@ try {
   await input.fill("sin coincidencias 781");
   await sale.getByText("No hay productos que coincidan con la búsqueda.").waitFor();
   await input.clear();
+  const categoryFilter = sale.getByRole("combobox", { name: "Categoría" });
+  await categoryFilter.selectOption("demo-helados");
+  assert.equal(await categoryFilter.inputValue(), "demo-helados");
   await sale.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();
   await sale.getByText("1 en venta").waitFor();
+  await sale.getByRole("spinbutton", { name: "Cantidad de Copa Rosinelda" }).waitFor();
+  assert(await sale.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (output) await sale.screenshot({ path: join(output, "caja-venta-768.png"), fullPage: true, style: "nextjs-portal{display:none!important}" });
 
   const operations = await admin.newPage();
+  await operations.setViewportSize({ width: 390, height: 950 });
   await operations.goto("/admin");
   await operations.getByRole("navigation", { name: "Período" }).getByRole("link", { name: "Mes actual" }).click();
   await operations.waitForURL("**/admin?period=month");
@@ -77,6 +85,10 @@ try {
   await branches.getByRole("link", { name: "Todas las sucursales" }).click();
   await operations.waitForURL((url) => !url.searchParams.has("branchId"));
   await operations.getByRole("heading", { name: "Ventas cobradas" }).waitFor();
+  await operations.getByRole("link", { name: "Esta semana", exact: true }).waitFor();
+  await operations.getByRole("heading", { name: "Ventas por categoría" }).waitFor();
+  assert.equal(await branches.getByRole("link", { name: "Todas las sucursales" }).getAttribute("aria-current"), "page");
+  assert(await operations.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   const shop = await guest.newPage();
   await shop.goto("/");

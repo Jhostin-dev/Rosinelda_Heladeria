@@ -1,5 +1,6 @@
 import { readFile, readdir } from "node:fs/promises";
 import { createClient } from "@libsql/client";
+import { splitSql } from "../db/migrations/reconcile.mjs";
 
 const databaseUrl = process.env.PREVIEW_TURSO_DATABASE_URL?.trim();
 const authToken = process.env.PREVIEW_TURSO_AUTH_TOKEN?.trim();
@@ -30,8 +31,7 @@ const db = createClient({ url: url.origin, authToken });
 const directory = new URL("../db/migrations/", import.meta.url);
 
 async function statements(file) {
-  const sql = await readFile(file, "utf8");
-  return sql.split(";").map((statement) => statement.trim()).filter(Boolean);
+  return splitSql(await readFile(file, "utf8"));
 }
 
 try {

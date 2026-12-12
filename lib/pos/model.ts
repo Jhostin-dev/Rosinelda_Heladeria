@@ -4,7 +4,7 @@ import { normalizeMembershipCode, validMembershipCode } from "@/lib/customers/mo
 export const paymentLabels = { cash: "Efectivo", card: "Tarjeta simulada", transfer: "Transferencia simulada" } as const;
 export type Method = keyof typeof paymentLabels;
 export type StaffRole = "admin" | "cashier";
-export type SaleProduct = { id: string; name: string; price: number };
+export type SaleProduct = { id: string; name: string; price: number; categoryId: string; categoryName: string };
 export type Totals = { subtotal: number; discount: number; tax: number; total: number; taxBps: number };
 export type Invoice = Totals & {
   id: string; series: string; number: number; issuedAt: string; customer: string; method: Method;
@@ -27,6 +27,7 @@ export type PosView = {
   branchName: string;
   branches: PosBranch[];
   products: SaleProduct[];
+  categories: { id: string; name: string }[];
   taxBps: number;
   dashboard: Dashboard;
 };

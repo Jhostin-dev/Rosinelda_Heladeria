@@ -7,8 +7,9 @@ import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
 
 assert(process.argv.includes("--demo"), "Usa --demo con la base aislada de administración.");
-assert(new URL(process.env.TURSO_DATABASE_URL ?? "").hostname.startsWith("rosinelda-admin-demo-"),
-  "Esta prueba escribe fixtures y solo admite la base rosinelda-admin-demo.");
+const databaseHost = new URL(process.env.TURSO_DATABASE_URL ?? "").hostname;
+assert(databaseHost.startsWith("rosinelda-admin-demo-") || databaseHost.startsWith("rosinelda-ops-demo-"),
+  "Esta prueba escribe fixtures y solo admite una base aislada rosinelda-admin-demo o rosinelda-ops-demo.");
 const baseURL = process.argv.find((value) => /^https?:/.test(value)) ?? "http://127.0.0.1:3945";
 const screenshots = process.env.ADMIN_SCREENSHOTS_DIR;
 const db = openDatabase();
@@ -39,6 +40,11 @@ async function stock() {
   return row.available_quantity;
 }
 
+async function stockAt(branchId) {
+  const [row] = await query("SELECT available_quantity FROM branch_inventory_balances WHERE branch_id=? AND ingredient_id=?", [branchId, ingredient]);
+  return Number(row?.available_quantity ?? 0);
+}
+
 try {
   await db.batch([
     { sql: "INSERT INTO ingredients(id,name,unit) VALUES(?,?,'g')", args: [ingredient, ingredientName] },
@@ -57,9 +63,10 @@ try {
 
   stage = "crear producto desde administración";
   await page.goto("/admin/productos");
-  await page.getByLabel("Nombre", { exact: true }).fill(productName);
-  await page.getByLabel("Descripción").fill("Producto ficticio para validar administración.");
-  await page.getByLabel("Categoría").selectOption("copas");
+  const productForm = page.getByRole("region", { name: "Crear producto" });
+  await productForm.getByLabel("Nombre", { exact: true }).fill(productName);
+  await productForm.getByLabel("Descripción").fill("Producto ficticio para validar administración.");
+  await productForm.getByLabel("Categoría").selectOption("copas");
   await page.getByLabel("Precio en centavos").fill("450");
   await page.getByLabel("Activo", { exact: true }).check();
   await page.getByLabel("Comprable", { exact: true }).check();
@@ -70,6 +77,17 @@ try {
   await page.waitForURL("**/admin/productos?id=" + id);
   assert.equal((await query("SELECT price_cents,purchasable FROM products WHERE id=?", [id]))[0].price_cents, 450);
   assert.equal((await query("SELECT quantity FROM recipe_items JOIN recipes ON id=recipe_id WHERE product_id=?", [id]))[0].quantity, 3);
+
+  stage = "categorías del catálogo";
+  const categoryName = "Categoría ficticia " + suffix;
+  const createdCategory = await admin.request.post("/api/admin/categorias", { form: { action: "create", name: categoryName } });
+  assert.equal(createdCategory.status(), 200, await createdCategory.text());
+  const category = await createdCategory.json();
+  assert.equal((await admin.request.post("/api/admin/categorias", { form: { action: "create", name: categoryName.toUpperCase() } })).status(), 409);
+  assert.equal((await cashier.request.post("/api/admin/categorias", { form: { action: "create", name: categoryName + " cajero" } })).status(), 403);
+  assert.equal((await admin.request.post("/api/admin/categorias", { form: { action: "toggle", id: category.id, active: "0" } })).status(), 200);
+  assert.equal((await query("SELECT active FROM categories WHERE id=?", [category.id]))[0].active, 0);
+  assert.equal((await admin.request.post("/api/admin/categorias", { form: { action: "toggle", id: category.id, active: "1" } })).status(), 200);
 
   const invalidProduct = { id, revision: "0", name: productName, description: "Producto ficticio para validación.",
     category: "copas", active: "on", purchasable: "on", ["ingredient:" + ingredient]: "3" };
@@ -136,11 +154,34 @@ try {
   assert.equal(saleResponse.status, "approved");
   assert.equal(await stock(), 9);
   const after = await (await admin.request.get("/api/caja?branchId=" + branch)).json();
-  assert(after.dashboard.lowStock.some((item) => item.name === ingredientName && item.stock === 9));
+  const [status] = await query("SELECT available_quantity, threshold FROM branch_inventory_status WHERE branch_id=? AND ingredient_id=?", [branch, ingredient]);
+  assert.equal(status.available_quantity, 9);
+  assert(status.available_quantity <= status.threshold);
+  const lowStock = await query(`SELECT i.name,b.unit,b.available_quantity AS stock FROM branch_inventory_status b
+    JOIN ingredients i ON i.id=b.ingredient_id
+    WHERE b.branch_id=? AND b.available_quantity<=b.threshold
+    ORDER BY b.available_quantity,i.name LIMIT 12`, [branch]);
+  assert.deepEqual(after.dashboard.lowStock, lowStock.map(({ name, unit, stock }) => ({ name, unit, stock })));
   const invoice = await query("SELECT total_cents FROM invoices WHERE id=?", [saleResponse.invoiceId]);
   assert.equal(invoice[0].total_cents, calculate(1));
   await page.getByRole("link", { name: "Ver factura", exact: true }).click();
   await page.getByRole("heading", { name: /Factura interna/ }).waitFor();
+
+  stage = "resumen administrativo";
+  const dashboard = await admin.request.get("/api/admin/dashboard?period=today&branchId=" + branch);
+  assert.equal(dashboard.status(), 200, await dashboard.text());
+  const summary = await dashboard.json();
+  assert.equal(summary.sales.byHour.length, 24);
+  assert(summary.sales.period.count >= 1);
+  assert(summary.sales.byCategory.some((category) => category.units >= 1));
+  assert.equal(typeof summary.sales.previous.from, "string");
+  assert.equal(typeof summary.orders.attention.open, "number");
+  assert(Array.isArray(summary.products.unavailable));
+  assert(Array.isArray(summary.expenses.byCategory));
+  assert(summary.preparation.averageMinutes === null || Number.isInteger(summary.preparation.averageMinutes));
+  assert.equal((await admin.request.get("/api/admin/dashboard?period=semester")).status(), 400);
+  assert.equal((await cashier.request.get("/api/admin/dashboard")).status(), 403);
+  assert.equal((await admin.request.get("/caja/cocina")).status(), 200);
 
   stage = "desactivación e historial";
   await page.goto("/admin/productos?id=" + id);
@@ -153,12 +194,29 @@ try {
   assert.equal((await guest.request.get("/catalogo/" + id)).status(), 404);
   assert.equal((await query("SELECT COUNT(*) AS count FROM invoices WHERE id=?", [saleResponse.invoiceId]))[0].count, 1);
 
+  stage = "mermas y transferencias auditadas";
+  const waste = { action: "waste", branch, ingredient, unit: "g", amount: "2", reason: "Merma ficticia " + suffix, key: randomUUID() };
+  assert.equal((await admin.request.post(inventoryApi, { form: waste })).status(), 200);
+  assert.equal((await admin.request.post(inventoryApi, { form: waste })).status(), 200);
+  assert.equal(await stock(), 7);
+  assert.equal((await admin.request.post(inventoryApi, { form: { ...waste, amount: "3" } })).status(), 409);
+  assert.equal((await admin.request.post(inventoryApi, { form: { ...waste, key: randomUUID(), amount: "999999" } })).status(), 409);
+  const transfer = { action: "transfer", branch, toBranch: "demo-local-2", ingredient, unit: "g", amount: "3",
+    reason: "Traslado ficticio " + suffix, key: randomUUID() };
+  assert.equal((await admin.request.post(inventoryApi, { form: transfer })).status(), 200);
+  assert.equal((await admin.request.post(inventoryApi, { form: transfer })).status(), 200);
+  assert.equal(await stock(), 4);
+  assert.equal(await stockAt("demo-local-2"), 3);
+  assert.equal((await admin.request.post(inventoryApi, { form: { ...transfer, key: randomUUID(), toBranch: foreignBranch } })).status(), 403);
+  assert.equal((await query("SELECT COUNT(*) AS count FROM inventory_writeoffs WHERE branch_id=? AND ingredient_id=?", [branch, ingredient]))[0].count, 1);
+  assert.equal((await query("SELECT COUNT(*) AS count FROM inventory_transfers WHERE from_branch_id=? AND ingredient_id=?", [branch, ingredient]))[0].count, 1);
+
   stage = "adaptación móvil, tablet y escritorio";
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [name, url] of [["productos", "/admin/productos?id=" + id], ["inventario", "/admin/inventario?branchId=" + branch]]) {
       await page.goto(url);
-      await page.locator("main").waitFor();
+      await page.locator("main.staff-inventory").waitFor();
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + ": " + width);
       if (screenshots) {
         await mkdir(screenshots, { recursive: true });

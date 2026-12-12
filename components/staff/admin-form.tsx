@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
 export function AdminForm({ children, endpoint, submit, reset = false }: {
-  children: ReactNode; endpoint: "productos" | "inventario"; submit: string; reset?: boolean;
+  children: ReactNode; endpoint: "productos" | "inventario" | "categorias"; submit: string; reset?: boolean;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);

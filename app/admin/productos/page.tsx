@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { AdminForm } from "@/components/staff/admin-form";
+import { CategoryManager } from "@/components/staff/category-manager";
 import { checkAdmin } from "@/lib/admin/context";
 import { getDatabase } from "@/lib/db/client";
 import { formatPrice } from "@/lib/money";
@@ -16,7 +17,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   if (!db) throw new Error("Configura Turso para editar el catálogo.");
   await checkAdmin(db, staff);
   const { id } = await searchParams;
-  const [products, categories, ingredients, selected, recipe, history] = await db.batch([
+  const [products, categories, ingredients, selected, recipe, history, categoryList] = await db.batch([
     "SELECT id,name,active,purchasable,price_cents FROM products ORDER BY name,id",
     "SELECT id,name FROM categories WHERE active=1 ORDER BY name",
     "SELECT id,name,unit FROM ingredients ORDER BY name",
@@ -26,6 +27,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       WHERE r.product_id=?`, args: [id ?? ""] },
     { sql: `SELECT revision,staff_id,created_at,snapshot FROM admin_product_changes
       WHERE product_id=? ORDER BY revision DESC LIMIT 20`, args: [id ?? ""] },
+    "SELECT id,name,active FROM categories ORDER BY name",
   ], "read");
   const [product] = selected.rows;
   if (id && !product) notFound();
@@ -82,6 +84,9 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         </AdminForm>
       </section>
     </div>
+    <CategoryManager categories={categoryList.rows.map((row) => ({
+      id: String(row.id), name: String(row.name), active: Number(row.active) === 1,
+    }))} />
     {product && <section className="pos-card">
       <h2>Historial de modificaciones</h2>
       {history.rows.length ? history.rows.map((row) => {

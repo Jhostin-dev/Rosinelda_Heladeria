@@ -137,6 +137,18 @@ La migración `012_shifts_expenses.sql` agrega:
 
 Los turnos calculan el efectivo esperado con las ventas en efectivo enlazadas al turno y los gastos en efectivo creados durante su vigencia. Los gastos anulados no se borran ni afectan el resultado activo. Las consultas financieras solo incluyen sucursales activas de la organización del administrador. Consulta la [guía financiera](finance.md).
 
+## Operaciones v2 y administración
+
+Las migraciones `014` a `018` son aditivas:
+
+- `014_customer_identity.sql`: digest HMAC de cédula, índice único y bitácora de consultas por personal.
+- `015_admin_catalog_inventory.sql`: historial de productos, comprobantes de entrada, mínimos por ingrediente y sucursal y vista de alertas.
+- `016_operations_v2.sql`: índices para el dashboard y tablas `inventory_writeoffs` e `inventory_transfers`. La transferencia enlaza dos movimientos de inventario y la merma uno negativo; ambas conservan clave idempotente, actor y motivo.
+- `017_staff_sessions.sql`: sesiones de personal revocables (hash del token, vencimiento y revocación) y límite de intentos de acceso por IP seudonimizada.
+- `018_category_admin.sql`: historial de cambios de categorías.
+
+El migrador reconoce migraciones renombradas mediante comprobaciones de estructura declaradas en `db/migrations/reconcile.mjs`. Si la estructura está completa pero el nombre no está registrado, reconcilia el nombre; si está parcial, falla con detalle. No se ignora ningún error SQL de forma global. El separador de sentencias respeta punto y coma dentro de comentarios, cadenas e identificadores. `npm run test:migrations` cubre base limpia, historial antiguo, nombres nuevos, migración interrumpida, esquema incompatible e idempotencia.
+
 ## Reproducción y verificación
 
 Configura `TURSO_DATABASE_URL` y `TURSO_AUTH_TOKEN` de una base de demostración con permisos de escritura. En Vercel configura las variables privadas del entorno correspondiente. Ejecuta desde PowerShell:

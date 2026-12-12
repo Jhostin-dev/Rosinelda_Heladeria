@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ArrowDownRight, ArrowRight, CalendarDays, CircleAlert, ClipboardList, Gift, LayoutDashboard, Package, ReceiptText, Store, Timer, Wallet } from "lucide-react";
+import { ArrowDownRight, ArrowRight, CalendarDays, ChevronDown, CircleAlert, ClipboardList, Gift, LayoutDashboard, Package, ReceiptText, Store, Timer, Wallet } from "lucide-react";
 import type { AdminDashboard } from "@/lib/admin/dashboard-model";
 import { formatPrice } from "@/lib/money";
 
 const menus = [
-  { label: "Operación", links: [[LayoutDashboard, "/admin", "Resumen"], [ClipboardList, "/caja/pedidos", "Pedidos web"], [Timer, "/caja/turno", "Turnos"], [ReceiptText, "/caja/facturas", "Facturas"]] },
+  { label: "Operación", links: [[LayoutDashboard, "/admin", "Resumen"], [ClipboardList, "/caja/pedidos", "Pedidos web"], [ClipboardList, "/caja/cocina", "Cocina"], [Timer, "/caja/turno", "Turnos"], [ReceiptText, "/caja/facturas", "Facturas"]] },
   { label: "Gestión", links: [[Package, "/admin/productos", "Productos"], [Store, "/admin/inventario", "Inventario"], [Wallet, "/admin/finanzas", "Finanzas y gastos"], [Store, "/sucursales", "Sucursales"], [Gift, "/caja/canjes", "Recompensas"]] },
 ] as const;
-const periods = { today: "Hoy", yesterday: "Ayer", last7: "Últimos 7 días", month: "Mes actual" };
+const periods = { today: "Hoy", yesterday: "Ayer", week: "Esta semana", last7: "Últimos 7 días", month: "Mes actual" };
 const alerts = {
   stock_out: ["Agotado", "/admin/inventario"], stock_low: ["Stock bajo", "/admin/inventario"],
   pending_order: ["Pedido pendiente", "/caja/pedidos"], long_shift: ["Turno prolongado", "/caja/turno"],
@@ -15,7 +15,8 @@ const alerts = {
   missing_image: ["Imágenes faltantes", "/admin/productos"],
 } as const;
 const activityLabels: Record<string, string> = {
-  inventory_receipt: "Entrada de mercadería", expense_created: "Gasto registrado", expense_voided: "Gasto anulado",
+  inventory_receipt: "Entrada de mercadería", inventory_writeoff: "Merma registrada", inventory_transfer: "Transferencia entre sucursales",
+  expense_created: "Gasto registrado", expense_voided: "Gasto anulado",
   shift_opened: "Turno abierto", shift_closed: "Turno cerrado", product_change: "Producto actualizado",
 };
 const dateLabel = new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeZone: "UTC" });
@@ -62,12 +63,12 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
       <p className="ops-date"><CalendarDays size={17} aria-hidden /> {dateRange[0]}{filters.from !== filters.to && " – " + dateRange[1]}</p>
     </header>
     <div className="ops-filters">
-      <nav aria-label="Período" className="ops-pills">
+      <nav aria-label="Período" className="ops-pills ops-period">
         {Object.entries(periods).map(([period, label]) => <Link key={period} aria-current={filters.period === period ? "page" : undefined}
           href={{ pathname: "/admin", query: { period, ...(filters.branchId ? { branchId: filters.branchId } : {}) } }}>{label}</Link>)}
       </nav>
       <details className="ops-custom" open={filters.period === "custom" || undefined}>
-        <summary>Rango personalizado</summary>
+        <summary>Rango personalizado <ChevronDown size={15} aria-hidden /></summary>
         <form action="/admin" method="get">
           <input type="hidden" name="period" value="custom" />
           {filters.branchId && <input type="hidden" name="branchId" value={filters.branchId} />}
@@ -77,6 +78,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
         </form>
       </details>
       <nav aria-label="Sucursal del resumen" className="ops-pills ops-branches">
+        <span className="ops-filter-label" aria-hidden>Sucursal</span>
         {branches.map((branch) => <Link key={branch.id} aria-current={(filters.branchId ?? "") === branch.id ? "page" : undefined}
           href={{ pathname: "/admin", query: { ...periodQuery, ...(branch.id ? { branchId: branch.id } : {}) } }}>{branch.name}</Link>)}
       </nav>
@@ -87,15 +89,16 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
           <h2 id="ops-sales">Ventas cobradas</h2>
           <p className="ops-amount">{formatPrice(sales.period.cents)}</p>
           <p>{sales.period.count} {sales.period.count === 1 ? "venta" : "ventas"} en el período</p>
+          <p className="ops-comparison">Período anterior: {formatPrice(sales.previous.cents)} · {sales.previous.deltaPercent === null ? "sin base comparable" : (sales.previous.deltaPercent > 0 ? "+" : "") + sales.previous.deltaPercent + " %"}</p>
           <dl>
             <div><dt>Hoy</dt><dd>{formatPrice(sales.today.cents)}</dd></div>
             <div><dt>Mes actual</dt><dd>{formatPrice(sales.month.cents)}</dd></div>
-            <div><dt>Ticket promedio</dt><dd>{sales.period.averageCents === null ? "—" : formatPrice(sales.period.averageCents)}</dd></div>
+            <div><dt>Ticket promedio</dt><dd>{sales.period.averageCents === null ? "-" : formatPrice(sales.period.averageCents)}</dd></div>
           </dl>
         </section>
         <section className="ops-focus" aria-labelledby="ops-focus">
           <h2 id="ops-focus">Requiere atención</h2>
-          <Link href="/caja/pedidos"><span><ClipboardList size={20} aria-hidden /> Pedidos pendientes del período</span><strong>{orders.pending}</strong></Link>
+          <Link href="/caja/pedidos"><span><ClipboardList size={20} aria-hidden /> Pedidos por atender ahora</span><strong>{orders.attention.open}</strong></Link>
           <Link href="/admin/inventario"><span><CircleAlert size={20} aria-hidden /> Insumos agotados</span><strong>{stock.out}</strong></Link>
           <Link href="/caja/turno"><span><Timer size={20} aria-hidden /> Turnos abiertos</span><strong>{cash.openShifts}</strong></Link>
         </section>
@@ -113,6 +116,16 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
         <section className="ops-panel"><h2>Formas de pago</h2>
           <Bars entries={[{ name: "Efectivo", value: sales.byMethod.cash }, { name: "Tarjeta", value: sales.byMethod.card }, { name: "Transferencia", value: sales.byMethod.transfer }]} money />
         </section>
+        <section className="ops-panel"><h2>Ventas por hora</h2>
+          <Bars entries={sales.byHour.filter((bucket) => bucket.count > 0)
+            .map((bucket) => ({ name: String(bucket.hour).padStart(2, "0") + ":00", value: bucket.cents }))} money />
+        </section>
+        <section className="ops-panel"><h2>Ventas por categoría</h2>
+          <Bars entries={sales.byCategory.map((category) => ({ name: category.name, value: category.cents }))} money />
+        </section>
+        <section className="ops-panel"><h2>Gastos por categoría</h2>
+          <Bars entries={data.expenses.byCategory.map((expense) => ({ name: expense.category, value: expense.cents }))} money />
+        </section>
         <section className="ops-panel"><h2>Alertas operativas</h2>
           {data.alerts.length ? <ul className="ops-alerts">{data.alerts.slice(0, 5).map((alert) => <li key={[alert.kind, alert.branchId, alert.subject].join(":")}>
             <Link href={alertTarget(alert)}><span><strong>{alerts[alert.kind][0]}</strong><small>{alert.subject} · {branchName(alert.branchId)}{alert.unit && " · " + (alert.unit === "centavos" ? formatPrice(alert.value) : alert.value + " " + alert.unit)}</small></span><ArrowDownRight size={16} aria-hidden /></Link>
@@ -129,6 +142,11 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
           {data.products.lowRotation ? <Bars entries={data.products.lowRotation.map((item) => ({ name: item.name, value: item.units }))} /> : <p className="ops-empty">Muestra insuficiente en el período.</p>}
         </section>
       </div>
+      <section className="ops-panel"><h2>Productos sin insumos suficientes</h2>
+        {data.products.unavailable.length ? <ul className="ops-alerts">{data.products.unavailable.map((product) => <li key={product.id + product.branchId}>
+          <span><strong>{product.name}</strong><small>{branchName(product.branchId)}</small></span>
+        </li>)}</ul> : <p className="ops-empty">Todos los productos con receta tienen insumos suficientes.</p>}
+      </section>
       <section className="ops-panel"><h2>Actividad administrativa</h2>
         {data.activity.length ? <table className="ops-activity">
           <thead><tr><th scope="col">Actividad</th><th scope="col">Sucursal</th><th scope="col">Hora local</th></tr></thead>
@@ -145,6 +163,10 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
           <div><dt>Cancelados</dt><dd>{orders.cancelled}</dd></div><div><dt>Insumos bajo el mínimo</dt><dd>{stock.low}</dd></div>
           <div><dt>Cierres con diferencia</dt><dd>{cash.closedWithDifference} · {formatPrice(cash.netDifferenceCents)}</dd></div>
           <div><dt>Canjes completados</dt><dd>{rewards.completed}</dd></div>
+          <div><dt>Pendientes sin confirmar</dt><dd>{orders.attention.pending}</dd></div>
+          <div><dt>Pendiente más antiguo</dt><dd>{orders.attention.oldestMinutes === null ? "-" : orders.attention.oldestMinutes + " min"}</dd></div>
+          <div><dt>Tiempo medio de preparación</dt><dd>{data.preparation.averageMinutes === null ? "Sin datos" : data.preparation.averageMinutes + " min"} · {data.preparation.samples} pedidos</dd></div>
+          <div><dt>Productos sin insumos</dt><dd>{data.products.unavailable.length}</dd></div>
         </dl>
       </details>
     </>}
