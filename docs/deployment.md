@@ -12,11 +12,13 @@ La aplicación se despliega en Vercel con Turso Cloud y Vercel Blob. El build no
 | --- | --- | --- |
 | `TURSO_DATABASE_URL` | Sí | URL `libsql://...turso.io` de la base del entorno. |
 | `TURSO_AUTH_TOKEN` | Sí | Token de escritura leído solo en el servidor. |
-| `POS_ADMIN_CODE` | Sí | Código privado de demostración para administración. |
-| `POS_CASHIER_CODE` | Sí | Código privado de demostración para caja. |
+| `POS_ADMIN_CODE` | No | Código legado de administración; dejar de usar tras migrar a cuentas. |
+| `POS_CASHIER_CODE` | No | Código legado de caja; dejar de usar tras migrar a cuentas. |
+| `STAFF_CODE_LOGIN` | No | `0` desactiva los códigos legados; las cuentas individuales siguen funcionando. |
 | `ROSINELDA_DATA_MODE` | No | `demo` solo en el entorno con base aislada; muestra la insignia de demostración. |
-| `DEMO_UNIFIED_LOGIN` | No | `1` habilita demos automáticas solo con base aislada y host `*-demo-*`. Vacío en producción. |
-| `DEMO_STAFF_LOGIN` | No | `1` habilita demos de cajero/administrador; exige `DEMO_UNIFIED_LOGIN=1` y base aislada. Vacío en producción. |
+| `DEMO_UNIFIED_LOGIN` | No | `1` habilita demos automáticas solo con base aislada, marca demo y host `*-demo-*`. Vacío en producción. |
+| `DEMO_STAFF_LOGIN` | No | `1` habilita demos de cajero/administrador; exige las demás condiciones. Vacío en producción. |
+| `DEMO_CLIENT_*`, `DEMO_ADMIN_*`, `DEMO_CASHIER_*` | No | Correo y contraseña privados de las cuentas demo; solo en Preview aislada. |
 | `CART_TAX_BPS` | No | Respaldo de IVA si la base no tiene `tax_rates`. La fuente principal es `tax_rates` (15 % en el seed). |
 | `BLOB_READ_WRITE_TOKEN` | No | Token de Vercel Blob para futuras cargas administrativas de imágenes. |
 
@@ -51,8 +53,11 @@ El build de Vercel es `npm run build`. No se ejecuta `db:migrate` automáticamen
 - Las credenciales solo se leen en el servidor y en scripts administrativos.
 - El cliente de Turso no se expone al navegador.
 - Las migraciones se aplican con `npm run db:migrate` desde un entorno autorizado.
+- Migraciones `019`/`020` añaden cuentas individuales y la marca de entorno demo. Tras aprovisionar el administrador, las cuentas se gestionan en `/admin/empleados`.
+- `STAFF_CODE_LOGIN=0` retira los códigos heredados cuando las cuentas están verificadas.
+- La marca `environment_markers.profile=demo-isolated` solo se crea en la base aislada de demostración; nunca en producción.
 - El seed `npm run db:seed -- --demo` solo se ejecuta en una base de demostración.
-- No renombrar migraciones ya aplicadas. Las nuevas usan el siguiente número disponible (`012_*` o posterior).
+- No renombrar migraciones ya aplicadas. Las nuevas usan el siguiente número disponible.
 - No ejecutar operaciones destructivas ni borrar datos de producción.
 
 ## Vercel Blob e imágenes
