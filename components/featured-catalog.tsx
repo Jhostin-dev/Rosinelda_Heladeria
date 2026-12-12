@@ -3,7 +3,7 @@ import { getCategories, getProducts } from "@/lib/catalog";
 import { CatalogBrowser } from "./shop/catalog-browser";
 import { ShopNotice } from "./shop/notice";
 
-export async function FeaturedCatalog({ featured = true }: { featured?: boolean }) {
+export async function FeaturedCatalog({ featured = true, initialCategory }: { featured?: boolean; initialCategory?: string }) {
   await connection();
 
   const [products, categories] = await Promise.all([
@@ -30,5 +30,5 @@ export async function FeaturedCatalog({ featured = true }: { featured?: boolean 
     );
   }
 
-  return <CatalogBrowser products={products} categories={categories} />;
+  return <CatalogBrowser key={initialCategory ?? "all"} initialCategory={categories.some((category) => category.id === initialCategory) ? initialCategory : undefined} products={products} categories={featured ? categories.filter((category) => products.some((product) => product.categoryId === category.id)) : categories} />;
 }

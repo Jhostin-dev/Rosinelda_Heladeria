@@ -92,8 +92,8 @@ export function PhotoBuilder({ base, flavor, toppings, label }: {
       <path d="M180 292 170 338 M210 285 210 330 M240 292 250 338 M170 338 Q210 348 250 338" />
     </g>}
 
-    <image data-base={base} href={vessel} {...cfg.base} preserveAspectRatio="none" />
-    <image data-scoop={flavor} href={scoop} {...cfg.scoop} preserveAspectRatio="none" />
+    <image key={"base-" + base} className="photo-selection" data-base={base} href={vessel} {...cfg.base} preserveAspectRatio="none" />
+    <image key={flavor} className="photo-selection" data-scoop={flavor} href={scoop} {...cfg.scoop} preserveAspectRatio="none" />
 
     <g mask={`url(#${id}-scoop-mask)`}>
       <svg x={cfg.scoop.x} y={cfg.scoop.y} width={cfg.scoop.width} height={cfg.scoop.height} viewBox="0 0 100 100" preserveAspectRatio="none">

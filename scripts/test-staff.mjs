@@ -72,7 +72,7 @@ try {
   await login(adminContext, adminCode);
   const admin = await adminContext.newPage();
   await admin.goto("/admin");
-  await admin.getByRole("heading", { name: "Administración" }).waitFor();
+  await admin.getByRole("heading", { name: "Resumen operativo" }).waitFor();
   await screen(admin, "despues-administracion-escritorio.png");
   await admin.goto("/admin/finanzas");
   await admin.getByRole("heading", { name: "Dashboard financiero" }).waitFor();
