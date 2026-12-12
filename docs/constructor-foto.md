@@ -1,51 +1,58 @@
-# Constructor con capas fotográficas (experimental)
+# Constructor fotográfico — recuperación y corrección
 
-Versión experimental del preview de `/constructor` que compone el helado con **capas fotográficas PNG/WebP con transparencia**, en lugar de dibujarlo con SVG. Es un configurador visual: la base (recipiente) va detrás, la bola de helado encima y las coberturas arriba, en un mismo encuadre.
+Continuación del trabajo de Codex sobre el constructor con capas fotográficas (PR #22 `feat/photoreal-builder`). Se recuperó el trabajo no confirmado del worktree `builder-photoreal-fix` y se continuó en la rama `feat/builder-photo-final`.
 
-## Cómo se compone el preview
+## Qué se recuperó
 
-`components/shop/builder-art/photo-builder.tsx` renderiza un SVG con `<image>` superpuestos en un `viewBox` fijo (`0 0 360 440`), lo que garantiza el **mismo encuadre/cámara** al cambiar opciones:
+Del worktree de Codex (`C:\Users\jhost\.codex\worktrees\builder-photoreal-fix\Rosinelda_Heladeria`), con cambios sin confirmar:
 
-1. Sombra ambiental sobre la superficie.
-2. **Base** (cono o vaso) al fondo.
-3. **Logotipo auténtico** sobre el vaso (el recurso del vaso trae un logo generado no oficial).
+- `components/shop/builder-art/photo-builder.tsx` — compositor reescrito.
+- `components/shop/builder-preview.tsx` — clase `builder-stage-photo`.
+- `app/constructor/builder.css` — fondo y tamaño del escenario.
+- Recursos nuevos: `chocolate-chips.webp` (fragmentos de chocolate), `strawberry-drizzle.webp` (salsa de fresa), `counter.webp` (fondo de mostrador).
+
+Esos cambios se conservaron intactos y se copiaron a la rama nueva.
+
+## Correcciones aplicadas (sobre lo recuperado)
+
+- **`data-topping` unificado**: Codex usaba `data-photo-topping`, lo que rompía la prueba de regresión `test:builder-ui`; se restauró a `data-topping` para que base, sabor y coberturas sigan siendo verificables por igual.
+
+## Técnica de composición
+
+`photo-builder.tsx` compone el helado en un `viewBox` fijo (`0 0 420 380`) con capas fotográficas:
+
+1. **Sombra de piso** (gradiente radial) sobre la superficie.
+2. **Fondo de mostrador** (`counter.webp` en `builder.css`).
+3. **Recipiente** (cono o vaso) según la presentación.
 4. **Bola de helado** según el sabor.
-5. **Coberturas** encima.
+5. **Coberturas enmascaradas a la silueta de la bola** (máscara `scoop-mask`), para que no floten fuera.
+6. **Sombra de contacto** (trazado difuminado) entre la bola y el recipiente.
+7. **Oclusión**: se vuelve a pintar el borde delantero del recipiente (recorte `lip`) **sobre** el borde inferior de la bola, de modo que la bola queda físicamente asentada y no suspendida.
 
-Al cambiar sabor cambia la **imagen de la bola** (no solo el color); al cambiar presentación cambia el recipiente; al elegir cobertura aparece su capa.
+La corrección de la «bola flotante» se logra con la **oclusión** (paso 7) y la **sombra de contacto** (paso 6). Existen composiciones distintas para **cono** y **vaso** (posición, escala, recorte del borde y sombra), no un ajuste universal.
 
-## Mapeo de recursos → opciones de Turso
+### Coberturas reales
 
-Los recursos están en `public/images/builder/` (recortados a su contenido y convertidos a WebP con alfa). Origen: `C:\Users\jhost\Documents\rosinelda_assets_constructor` (paquete proporcionado por el cliente).
+| Topping (Turso) | Recurso | Cómo se pinta |
+| --- | --- | --- |
+| Chispas | `chocolate-chips.webp` | 19 fragmentos recortados con `clipPath` distribuidos sobre la bola |
+| Salsa de fresa | `strawberry-drizzle.webp` | recorte del goteo (`drizzleOutline`) aplicado sobre la bola |
+| Salsa de chocolate | `sauce-chocolate.webp` | capa directa (disponible, sin opción activa en el seed) |
+| Trozos | `topping-cookie.webp` | capa directa (disponible, sin opción activa en el seed) |
 
-| Opción (Turso) | Recurso |
-| --- | --- |
-| Copa | `base-cup.webp` |
-| Cono | `base-cone.webp` |
-| Vainilla | `scoop-vanilla.webp` |
-| Chocolate | `scoop-chocolate.webp` |
-| Fresa | `scoop-strawberry.webp` |
-| Chispas | ⚠️ **sin foto** → fallback SVG |
-| Salsa de fresa | ⚠️ **sin foto** → fallback SVG |
+Al desmarcar un topping, su capa desaparece de inmediato. No se sustituye un ingrediente faltante por otro.
 
-Las coberturas de demostración (Chispas, Salsa de fresa) **no tienen recurso fotográfico** en este lote. Se renderizan con el SVG clásico como **fallback visible y etiquetado**, sin sustituir por otro ingrediente (no se usa caramelo/galleta como si fueran chispas o salsa de fresa).
+## Reglas de negocio
 
-## Cómo volver al SVG clásico
+Precios, IVA, recetas, carrito, inventario, pagos, pedidos, fidelización, caja y facturas no cambian. El botón de agregar al carrito funciona igual en modo foto y clásico. El SVG original se conserva como respaldo (selector «Foto / Clásico»).
 
-En la vista previa hay un selector **«Foto / Clásico»** (esquina superior derecha). «Clásico» restaura el SVG original, que permanece intacto.
+## Pruebas
 
-## Limitaciones conocidas (pendientes de validación visual)
+- `test:builder-ui` — flujo completo (copa/cono, sabores, toppings, teclado, movimiento reducido, subtotal, carrito) con el modo foto por defecto.
+- `test:builder-photo` — nueva regresión del modo foto: cambio real de imagen de base y sabor, oclusión del cono, coberturas que aparecen/desaparecen y carrito.
 
-1. **Los recursos son ilustrativos generados por IA, no fotos oficiales** de La Rosinelda (así lo indica el `README.md` del paquete). No se declara el modo como fotorrealista hasta aprobación visual del cliente.
-2. **Posiciones/escasas calibradas a mano**: los valores de `layout` (cone/cup) en `photo-builder.tsx` son una primera estimación; si el cliente ve desalineaciones, se ajustan ahí.
-3. **Faltan fotografías** de «chispas» (sprinkles) y «salsa de fresa» para representar las coberturas con foto. Se solicitan al cliente.
-4. **Logo del vaso**: el PNG del vaso trae un logo generado; se superpone el SVG auténtico (`/images/rosinelda-logo.svg`) en una posición aproximada.
+## Limitaciones
 
-## Reglas de negocio intactas
-
-Precios, IVA, carrito, inventario, recetas y validaciones no cambian: el cambio es solo la capa de presentación. El subtotal permanece visible y el flujo de agregar al carrito usa la misma lógica que el modo clásico.
-
-## Verificación
-
-- `test:builder-ui` recorre copa/cono, 3 sabores, toppings, teclado, movimiento reducido, subtotal y carrito con el modo foto por defecto.
-- Capturas de 3 combinaciones (escritorio y móvil) y comparativa con el SVG clásico en `docs/capturas/constructor-foto/`.
+1. **Recursos ilustrativos generados por IA**, no fotos oficiales (así lo indica el paquete).
+2. **Verificación visual pendiente**: este agente no puede inspeccionar imágenes; la confirmación final de que no hay bolas flotantes ni desalineaciones corresponde al revisor humano sobre las capturas en `docs/capturas/constructor-final/`.
+3. Las posiciones/recortes (`scene`, `chipShapes`, `drizzleOutline`, `pieces`) están calibrados a mano; si se observan desviaciones, se ajustan en `photo-builder.tsx`.
