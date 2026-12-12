@@ -30,5 +30,5 @@ export async function FeaturedCatalog({ featured = true }: { featured?: boolean 
     );
   }
 
-  return <CatalogBrowser products={products} categories={categories} />;
+  return <CatalogBrowser products={products} categories={featured ? categories.filter((category) => products.some((product) => product.categoryId === category.id)) : categories} />;
 }

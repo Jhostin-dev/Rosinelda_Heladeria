@@ -4,7 +4,6 @@ import Image from "next/image";
 import {
   ArrowRight,
   Gift,
-  HeartHandshake,
   IceCreamCone,
   Layers,
   MapPin,
@@ -18,58 +17,30 @@ import { PwaInstallButton } from "@/components/pwa-install-button";
 import { BrandLogo } from "@/components/brand-logo";
 import { IceCreamSvg } from "@/components/shop/builder-art/ice-cream-svg";
 import { Button } from "@/components/ui/button";
+import "./landing-v2.css";
 
 export default function Home() {
   return (
     <main id="contenido" tabIndex={-1}>
-      <section id="inicio" tabIndex={-1} className="hero" aria-labelledby="hero-title">
-        <div className="hero-backdrop" aria-hidden>
-          <span className="hero-orb hero-orb-beige" />
-          <span className="hero-orb hero-orb-blue" />
-          <span className="hero-orb hero-orb-yellow" />
-        </div>
-        <div className="shell hero-grid">
-          <div className="hero-copy" data-enter>
-            <p className="eyebrow">
-              <MapPin size={15} aria-hidden /> Ibarra, Ecuador
-            </p>
-            <h1 id="hero-title">
-              ¡Cada momento sabe mejor con <em>La Rosinelda!</em>
-            </h1>
-            <p className="intro">
-              Descubre nuestros sabores, crea tu helado favorito y disfruta una experiencia llena de dulzura.
-            </p>
+      <section id="inicio" tabIndex={-1} className="v2-hero" aria-labelledby="hero-title">
+        <div className="shell v2-hero-grid">
+          <div className="v2-hero-copy">
+            <p className="eyebrow"><MapPin size={15} aria-hidden /> La Rosinelda · Ibarra</p>
+            <h1 id="hero-title">Una tarde en Ibarra <em>sabe a helado.</em></h1>
+            <p className="intro">Copas, café y una carta para compartir. Ven por tu favorito o crea una combinación a tu gusto.</p>
             <div className="button-row">
-              <Button asChild>
-                <a href="#helados">
-                  Explorar helados <ArrowRight size={17} aria-hidden />
-                </a>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/constructor">Crea tu helado</Link>
-              </Button>
+              <Button asChild><Link href="/catalogo">Explorar la carta <ArrowRight size={17} aria-hidden /></Link></Button>
+              <Button asChild variant="outline"><Link href="/constructor">Crea tu helado</Link></Button>
             </div>
+            <a href="#visitanos" className="v2-visit-jump"><MapPin size={16} aria-hidden /> Cómo llegar</a>
           </div>
-
-          <figure className="hero-visual" data-enter>
-            <div className="hero-blob" aria-hidden />
-            <div className="hero-photo">
-              <Image
-                src="/images/copa-rosinelda.webp"
-                alt="Copa Rosinelda con helado, fruta fresca y una fresa encima"
-                fill
-                sizes="(max-width: 700px) 84vw, (max-width: 1100px) 42vw, 480px"
-                preload
-              />
-            </div>
-            <div className="hero-stamp" aria-hidden>
-              <IceCreamCone size={32} strokeWidth={1.6} />
-            </div>
-            <figcaption>Copa Rosinelda</figcaption>
+          <figure className="v2-hero-photo">
+            <div><Image src="/images/catalog/copa-rosinelda.webp" alt="Copa Rosinelda servida con fruta y helado"
+              fill sizes="(max-width: 740px) 92vw, 55vw" preload /></div>
+            <figcaption><span>Copa Rosinelda</span><Link href="/catalogo/copa-rosinelda">Ver en la carta <ArrowRight size={15} aria-hidden /></Link></figcaption>
           </figure>
         </div>
       </section>
-
       <section id="helados" tabIndex={-1} className="catalog section" aria-labelledby="helados-title">
         <div className="shell">
           <div className="section-header-split">
@@ -77,9 +48,9 @@ export default function Home() {
               <p className="eyebrow">
                 <IceCreamCone size={15} aria-hidden /> Nuestra carta
               </p>
-              <h2 id="helados-title">Catálogo de helados</h2>
+              <h2 id="helados-title">Especialidades de la casa</h2>
               <p className="intro">
-                Productos publicados en tiempo real desde nuestra tienda. Filtra por categoría y agrégalos directo a tu carrito.
+                Descubre una selección de nuestras copas y especialidades.
               </p>
             </div>
             <Button asChild variant="outline" className="shop-link">
@@ -90,7 +61,7 @@ export default function Home() {
           </div>
 
           <Suspense fallback={<p className="catalog-status" role="status">Cargando helados…</p>}>
-            <FeaturedCatalog featured={false} />
+            <FeaturedCatalog />
           </Suspense>
         </div>
       </section>
@@ -183,34 +154,26 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="nosotros" tabIndex={-1} className="story section" aria-labelledby="story-title">
-        <div className="shell story-grid">
-          <div className="story-copy">
-            <p className="eyebrow">
-              <HeartHandshake size={15} aria-hidden /> Identidad local
-            </p>
-            <h2 id="story-title">Cercanía, calidad y dulzura en Ibarra</h2>
-            <p className="intro">
-              En La Rosinelda preparamos cada copa, cono y combinación con dedicación para acompañarte en tus tardes en familia, con amigos o en un antojo especial.
-            </p>
+      <section id="visitanos" tabIndex={-1} className="v2-visit section" aria-labelledby="visit-title">
+        <div className="shell v2-visit-grid">
+          <div>
+            <p className="eyebrow"><MapPin size={17} aria-hidden /> Ibarra, Ecuador</p>
+            <h2 id="visit-title">Visítanos</h2>
+            <address>Bartolomé García 345 y Av. Teodoro Gómez de la Torre</address>
+            <div className="button-row">
+              <Button asChild><a href="https://maps.app.goo.gl/9uK4Ueocj9g15CEJ6">Abrir en Google Maps <ArrowRight size={17} aria-hidden /></a></Button>
+            </div>
+            <div className="v2-visit-social">
+              <a href="https://www.instagram.com/rosinelda_ec" className="text-link">Instagram</a>
+              <a href="https://www.facebook.com/rosineldaec" className="text-link">Facebook</a>
+            </div>
           </div>
-          <div className="story-pillars">
-            <article className="story-pillar">
-              <h3>Cercanía</h3>
-              <p>Un espacio pensado para disfrutar con tranquilidad en el corazón de Ibarra.</p>
-            </article>
-            <article className="story-pillar">
-              <h3>Calidad</h3>
-              <p>Ingredientes seleccionados y preparación cuidada en cada presentación.</p>
-            </article>
-            <article className="story-pillar">
-              <h3>Alegría</h3>
-              <p>Sabores y combinaciones para personalizar cada visita a tu gusto.</p>
-            </article>
-          </div>
+          <figure className="v2-visit-photo">
+            <Image src="/images/catalog/banana-split.webp" alt="Banana Split de La Rosinelda" fill
+              sizes="(max-width: 740px) 92vw, 45vw" />
+          </figure>
         </div>
       </section>
-
       <section id="app" tabIndex={-1} className="install section" aria-labelledby="install-title">
         <div className="shell feature-grid">
           <div className="app-preview" aria-hidden>
