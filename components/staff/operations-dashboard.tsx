@@ -49,6 +49,11 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
   const periodQuery = { period: filters.period, ...(filters.period === "custom" ? { from: filters.from, to: filters.to } : {}) };
   const branchName = (id: string | null) => id ? data.branches.find((item) => item.id === id)?.name ?? id : "Negocio";
   const branches = [{ id: "", name: "Todas las sucursales" }, ...data.branches];
+  const alertTarget = (alert: AdminDashboard["alerts"][number]) => {
+    const path = alerts[alert.kind][1];
+    return path === "/admin/inventario" && alert.branchId
+      ? { pathname: path, query: { branchId: alert.branchId } } : path;
+  };
   const dateRange = [filters.from, filters.to].map((date) => dateLabel.format(new Date(date + "T00:00:00Z")));
   return <section className="ops-content" aria-labelledby="overview-title">
     <header className="ops-heading">
@@ -59,7 +64,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
     <div className="ops-filters">
       <nav aria-label="Período" className="ops-pills">
         {Object.entries(periods).map(([period, label]) => <Link key={period} aria-current={filters.period === period ? "page" : undefined}
-          href={{ pathname: "/admin", query: { period, branchId: filters.branchId } }}>{label}</Link>)}
+          href={{ pathname: "/admin", query: { period, ...(filters.branchId ? { branchId: filters.branchId } : {}) } }}>{label}</Link>)}
       </nav>
       <details className="ops-custom" open={filters.period === "custom" || undefined}>
         <summary>Rango personalizado</summary>
@@ -73,7 +78,7 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
       </details>
       <nav aria-label="Sucursal del resumen" className="ops-pills ops-branches">
         {branches.map((branch) => <Link key={branch.id} aria-current={(filters.branchId ?? "") === branch.id ? "page" : undefined}
-          href={{ pathname: "/admin", query: { ...periodQuery, branchId: branch.id || undefined } }}>{branch.name}</Link>)}
+          href={{ pathname: "/admin", query: { ...periodQuery, ...(branch.id ? { branchId: branch.id } : {}) } }}>{branch.name}</Link>)}
       </nav>
     </div>
     {!data.branches.length ? <p className="ops-empty">No hay sucursales activas autorizadas.</p> : <>
@@ -110,11 +115,11 @@ export function OperationsDashboard({ data }: { data: AdminDashboard }) {
         </section>
         <section className="ops-panel"><h2>Alertas operativas</h2>
           {data.alerts.length ? <ul className="ops-alerts">{data.alerts.slice(0, 5).map((alert) => <li key={[alert.kind, alert.branchId, alert.subject].join(":")}>
-            <Link href={alerts[alert.kind][1]}><span><strong>{alerts[alert.kind][0]}</strong><small>{alert.subject} · {branchName(alert.branchId)}{alert.unit && " · " + (alert.unit === "centavos" ? formatPrice(alert.value) : alert.value + " " + alert.unit)}</small></span><ArrowDownRight size={16} aria-hidden /></Link>
+            <Link href={alertTarget(alert)}><span><strong>{alerts[alert.kind][0]}</strong><small>{alert.subject} · {branchName(alert.branchId)}{alert.unit && " · " + (alert.unit === "centavos" ? formatPrice(alert.value) : alert.value + " " + alert.unit)}</small></span><ArrowDownRight size={16} aria-hidden /></Link>
           </li>)}</ul> : <p className="ops-empty">Sin alertas en las sucursales elegidas.</p>}
           {data.alerts.length > 5 && <details className="ops-more"><summary>Ver {data.alerts.length - 5} alertas más</summary>
             <ul className="ops-alerts">{data.alerts.slice(5).map((alert) => <li key={[alert.kind, alert.branchId, alert.subject].join(":")}>
-              <Link href={alerts[alert.kind][1]}><span><strong>{alerts[alert.kind][0]}</strong><small>{alert.subject} · {branchName(alert.branchId)}{alert.unit && " · " + (alert.unit === "centavos" ? formatPrice(alert.value) : alert.value + " " + alert.unit)}</small></span><ArrowDownRight size={16} aria-hidden /></Link>
+              <Link href={alertTarget(alert)}><span><strong>{alerts[alert.kind][0]}</strong><small>{alert.subject} · {branchName(alert.branchId)}{alert.unit && " · " + (alert.unit === "centavos" ? formatPrice(alert.value) : alert.value + " " + alert.unit)}</small></span><ArrowDownRight size={16} aria-hidden /></Link>
             </li>)}</ul>
           </details>}
         </section>
