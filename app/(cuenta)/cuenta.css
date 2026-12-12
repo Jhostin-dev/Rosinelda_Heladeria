@@ -460,3 +460,197 @@
 .status-badge.status-preparing,
 .status-badge.status-ready { background: var(--sky-surface); color: var(--brand-brown); }
 .status-badge.status-delivered { background: color-mix(in srgb, #1d6b3d 12%, var(--paper)); color: #1d6b3d; }
+
+/* Acceso unificado: clientes, caja y administración */
+.unified-login-page { min-height: 70vh; }
+.unified-login-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+  gap: clamp(2rem, 6vw, 5rem);
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
+}
+.unified-login-brand { display: inline-flex; width: 68px; margin-bottom: 1.1rem; }
+.unified-login-intro h1 {
+  font: 800 clamp(2.35rem, 5vw, 4rem)/1.02 var(--display);
+  letter-spacing: -.045em;
+  margin-block: .65rem 1rem;
+  text-wrap: balance;
+}
+.unified-login-intro .intro { max-width: 31rem; }
+.unified-login-intro .demo-label { margin-top: 1rem; }
+.unified-login-points {
+  list-style: none;
+  padding: 0;
+  margin: 1.7rem 0 0;
+  display: grid;
+  gap: .85rem;
+  max-width: 34rem;
+}
+.unified-login-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: .7rem;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.unified-login-points svg { flex: none; color: var(--action); margin-top: .1rem; }
+.unified-login-points strong { color: var(--ink); }
+
+.unified-login-card {
+  display: grid;
+  gap: 1.15rem;
+  padding: clamp(1.2rem, 3vw, 1.8rem);
+  border: 1px solid var(--v2-rule);
+  border-radius: 1.5rem;
+  background: var(--paper);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--brand-brown) 10%, transparent);
+}
+.access-choice { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: .55rem; }
+.access-choice legend {
+  padding: 0;
+  margin-bottom: .55rem;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.access-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .7rem;
+  align-items: center;
+  padding: .75rem .8rem;
+  border: 1px solid var(--v2-rule);
+  border-radius: .9rem;
+  background: var(--paper);
+  cursor: pointer;
+  transition: background-color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease);
+}
+.access-card:hover { background: var(--sand-surface); border-color: var(--brand-brown-soft); }
+.access-card.is-active {
+  background: var(--sun-surface);
+  border-color: var(--brand-brown);
+  box-shadow: inset 3px 0 var(--brand-brown);
+}
+.access-card > input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.access-card:has(input:focus-visible) { outline: 3px solid var(--action); outline-offset: 3px; }
+.access-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.45rem;
+  block-size: 2.45rem;
+  border: 1px solid var(--v2-rule);
+  border-radius: .75rem;
+  background: var(--paper);
+  color: var(--brand-brown);
+}
+.access-card.is-active .access-icon { background: var(--brand-brown); border-color: var(--brand-brown); color: var(--brand-white); }
+.access-copy { display: grid; gap: .12rem; min-width: 0; }
+.access-copy strong { font-size: .73rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.access-copy small { color: var(--muted); font-size: .8rem; font-weight: 500; line-height: 1.35; }
+
+.unified-login-panel { animation: unified-panel-in var(--v2-reveal) var(--v2-ease); }
+.unified-login-panel header h2 {
+  font: 780 clamp(1.55rem, 3vw, 1.9rem)/1.1 var(--display);
+  letter-spacing: -.025em;
+  margin-block: .35rem .4rem;
+}
+.unified-login-panel header > p:not(.eyebrow) { color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.unified-login-panel .customer-form { margin-top: 1rem; }
+.unified-login-panel .customer-form > .button { min-height: 3rem; }
+.unified-login-panel .customer-switch { margin-top: -.15rem; font-size: .84rem; }
+.unified-login-notice {
+  padding: .65rem .8rem;
+  border-radius: .65rem;
+  background: var(--sky-surface);
+  color: var(--brand-brown);
+  font-size: .88rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.unified-session {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .8rem;
+  align-items: baseline;
+  padding: .6rem .8rem;
+  border: 1px dashed var(--v2-rule);
+  border-radius: .7rem;
+  background: var(--sand-surface);
+  color: var(--muted);
+  font-size: .82rem;
+}
+.unified-session strong { color: var(--ink); }
+.unified-session a { color: var(--action); font-weight: 750; text-decoration: underline; text-underline-offset: .2em; }
+
+.unified-demo {
+  display: grid;
+  gap: .65rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--v2-rule);
+}
+.unified-demo header { display: flex; gap: .55rem; align-items: flex-start; }
+.unified-demo-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  border-radius: .6rem;
+  background: var(--sun-surface);
+  color: var(--brand-brown);
+}
+.unified-demo h2 { font-size: .95rem; font-weight: 800; }
+.unified-demo header p { margin-top: .1rem; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+.unified-demo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.unified-demo-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .35rem;
+  min-height: 44px;
+  padding: .5rem .6rem;
+  border: 1px solid var(--v2-rule);
+  border-radius: .6rem;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease);
+}
+.unified-demo-button:hover:not(:disabled) { background: var(--sand-surface); border-color: var(--brand-brown-soft); }
+.unified-demo-button:disabled { cursor: not-allowed; opacity: .62; }
+.unified-demo-button span { display: grid; gap: .05rem; min-width: 0; }
+.unified-demo-button strong { font-size: .76rem; font-weight: 800; }
+.unified-demo-button small { color: var(--muted); font-size: .7rem; }
+.unified-demo-note { color: var(--muted); font-size: .76rem; line-height: 1.4; }
+
+@keyframes unified-panel-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (max-width: 900px) {
+  .unified-login-layout { grid-template-columns: minmax(0, 1fr); max-width: 42rem; }
+  .unified-login-intro h1 { font-size: clamp(2.2rem, 8vw, 3.2rem); }
+}
+@media (max-width: 560px) {
+  .unified-login-page { padding-top: 2rem; }
+  .unified-login-card { padding: 1rem; border-radius: 1.2rem; }
+  .unified-demo-grid { grid-template-columns: minmax(0, 1fr); }
+  .access-copy small { font-size: .78rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unified-login-panel { animation: none; }
+  .access-card, .unified-demo-button { transition: none; }
+}
