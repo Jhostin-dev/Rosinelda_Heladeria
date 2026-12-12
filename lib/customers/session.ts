@@ -5,9 +5,9 @@ import { getDatabase } from "@/lib/db/client";
 import { customerCookie, readSession } from "./auth";
 
 export async function currentCustomer() {
+  const store = await cookies();
   const db = getDatabase();
   if (!db) return null;
-  const store = await cookies();
   return readSession(db, store.get(customerCookie)?.value);
 }
 
