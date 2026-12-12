@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
 import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
 import { messageOf, posRequest, PosRequestError } from "./client";
-import { PosDashboard } from "./dashboard";
-import { PosRedemptions } from "./redemptions";
+import { useRouter } from "next/navigation";
 
 const checkoutStorage = "rosinelda-awaiting-checkout";
 
@@ -20,6 +19,7 @@ function recoverCheckout() {
 }
 
 export function PosCheckout() {
+  const router = useRouter();
   const [view, setView] = useState<PosView | null>(null);
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -31,6 +31,8 @@ export function PosCheckout() {
   const [reference, setReference] = useState("");
   const [scenario, setScenario] = useState<"approve" | "decline">("approve");
   const [customer, setCustomer] = useState<CustomerChoice>("final");
+  const [confirmedMember, setConfirmedMember] = useState("");
+  const [lookupBy, setLookupBy] = useState<"membership" | "identity">("membership");
   const [memberCode, setMemberCode] = useState("");
   const [member, setMember] = useState<PosMember | null>(null);
   const [memberError, setMemberError] = useState("");
@@ -84,15 +86,19 @@ export function PosCheckout() {
   async function lookupMember() {
     setMemberError("");
     setMember(null);
+    setConfirmedMember("");
     const code = memberCode.trim().toUpperCase();
-    if (!/^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(code)) {
-      setMemberError("Escribe un código de membresía válido.");
+    if (!(lookupBy === "identity" ? /^[0-9]{10}$/.test(code) : /^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(code))) {
+      setMemberError("Revisa el identificador de la membresía.");
       return;
     }
     setMemberBusy(true);
     try {
-      const data = await posRequest<{ member: PosMember }>("?cliente=" + encodeURIComponent(code));
+      const data = await posRequest<{ member: PosMember }>("", lookupBy === "identity"
+        ? { action: "member-lookup", identity: code, branchId: view?.branchId }
+        : { action: "member-lookup", memberCode: code, branchId: view?.branchId });
       setMember(data.member);
+      setLookupBy("membership");
       setMemberCode(data.member.accountCode);
     } catch (failure) {
       setMemberError(messageOf(failure));
@@ -148,6 +154,7 @@ export function PosCheckout() {
       setBusy(true);
       try {
         await posRequest("", { action: "login", code });
+        router.refresh();
         setCode("");
         await refresh();
       } catch (failure) {
@@ -169,7 +176,7 @@ export function PosCheckout() {
   const amount = totals(subtotal, validDiscount ? discountCents : 0, view.taxBps);
   const cash = toCents(tendered);
   const memberReady = customer !== "member"
-    || Boolean(member && member.accountCode === memberCode.trim().toUpperCase());
+    || Boolean(member && confirmedMember === view.branchId + ":" + member.accountCode && member.accountCode === memberCode.trim().toUpperCase());
   const canPay = lines.length > 0 && validDiscount && memberReady && (method !== "cash" || cash !== null)
     && (method !== "transfer" || /^[A-Za-z][A-Za-z0-9-]{5,31}$/.test(reference.trim()));
 
@@ -182,19 +189,9 @@ export function PosCheckout() {
             {view.branches.map((branch) => <option key={branch.id} value={branch.id}>{branch.name} · {branch.code}</option>)}
           </select>
         </label>}
-        <Button asChild variant="outline"><Link href="/caja/turno">Turno de caja</Link></Button>
-        {view.role === "admin" && <Button asChild variant="outline"><Link href="/admin/finanzas">Finanzas</Link></Button>}
-        <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos en línea</Link></Button>
         <Button type="button" variant="outline" onClick={() => { setError(""); void refresh(view.branchId); }} disabled={busy}>
           <RefreshCw size={16} aria-hidden /> Actualizar
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={async () => {
-          try {
-            await posRequest("", { action: "logout" });
-            setView(null);
-            setLocked(true);
-          } catch (failure) { setError(messageOf(failure)); }
-        }}>Cerrar caja</Button>
       </div>
     </div>
     <div className="pos-grid">
@@ -250,8 +247,10 @@ export function PosCheckout() {
               <option value="demo">Cliente ficticio</option>
             </select></label>
             {customer === "member" && <div className="pos-member">
-              <label>Código de membresía<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX"
+              <label>Buscar por<select value={lookupBy} onChange={(e) => { setLookupBy(e.target.value === "identity" ? "identity" : "membership"); setMemberCode(""); setMember(null); setConfirmedMember(""); }}><option value="membership">Código de membresía</option><option value="identity">Cédula</option></select></label>
+              <label>{lookupBy === "identity" ? "Cédula" : "Código de membresía"}<input value={memberCode} maxLength={24} placeholder="ROS-XXXXXX o 10 dígitos"
                 onChange={(event) => { setMemberCode(event.target.value.toUpperCase()); setMember(null); setMemberError(""); }} /></label>
+              {member && <label><input type="checkbox" checked={confirmedMember === view.branchId + ":" + member.accountCode && memberCode === member.accountCode} onChange={(e) => setConfirmedMember(e.target.checked ? view.branchId + ":" + member.accountCode : "")} /> Confirmé la membresía con el cliente</label>}
               <Button type="button" variant="outline" disabled={memberBusy} onClick={() => void lookupMember()}>
                 {memberBusy ? "Consultando…" : "Consultar"}
               </Button>
@@ -290,12 +289,11 @@ export function PosCheckout() {
         {unconfirmed && !busy && <p className="pos-error">Hay un cobro pendiente de confirmación. Reinténtalo para consultar su resultado.</p>}
         {error && <p role="alert" className="pos-error">{error}</p>}
         {result && <div role="status" className={result.status === "approved" ? "pos-approved" : "pos-error"}>
-          {result.status === "approved" ? <>Venta aprobada. <Link className="text-link" href={"/caja/facturas/" + result.invoiceId}>Ver factura</Link></>
+          {result.status === "approved" ? <>Venta aprobada. <Link className="text-link" href={"/caja/facturas/" + result.invoiceId}>Ver factura</Link>{" · "}<Link className="text-link" href={"/caja/facturas/" + result.invoiceId + "?formato=80&imprimir=1"}>Imprimir ticket</Link>{" · "}<button type="button" className="text-link" onClick={() => setResult(null)}>Nueva venta</button></>
             : <>Pago rechazado. {result.reason}</>}
         </div>}
       </section>
     </div>
-    <PosDashboard data={view.dashboard} />
-    <PosRedemptions />
+
   </>;
 }

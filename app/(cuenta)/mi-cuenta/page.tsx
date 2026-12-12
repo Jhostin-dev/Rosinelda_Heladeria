@@ -1,3 +1,4 @@
+import { IdentityForm } from "@/components/customer/identity-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Gift, IceCreamCone, Mail, ReceiptText, Sparkles } from "lucide-react";
@@ -17,6 +18,7 @@ export default async function AccountPage() {
   const customer = await requireCustomer();
   const db = getDatabase();
   if (!db) throw new Error("Configura Turso Cloud para consultar la cuenta.");
+  const identity = await db.execute({sql: "SELECT 1 FROM customer_accounts WHERE customer_id=? AND identity_digest IS NOT NULL", args:[customer.id]});
   const dashboard = await getCustomerDashboard(db, customer);
 
   return <main id="contenido" tabIndex={-1} className="shell section customer-page">
@@ -40,6 +42,7 @@ export default async function AccountPage() {
           <div><dt>Sellos actuales</dt><dd>{dashboard.stamps} de 10</dd></div>
           <div><dt>Compra acumulada</dt><dd>{formatPrice(dashboard.orders.filter((order) => order.status === "paid").reduce((sum, order) => sum + order.total, 0))}</dd></div>
         </dl>
+        {!identity.rows.length && <IdentityForm />}
         <div className="account-panel-actions">
           <Button asChild variant="outline"><Link href="/catalogo"><IceCreamCone size={17} aria-hidden /> Ver catálogo</Link></Button>
           <Button asChild><Link href="/constructor"><Sparkles size={17} aria-hidden /> Crear mi helado</Link></Button>

@@ -1,7 +1,7 @@
-INSERT INTO categories(id, name) VALUES ('demo-helados', 'Copas') ON CONFLICT(id) DO NOTHING;
+INSERT INTO categories(id, name) VALUES ('demo-helados', 'Copas (demostración)') ON CONFLICT(id) DO NOTHING;
 
-INSERT INTO products(id, category_id, name, description, price_cents, active, featured, is_demo)
-VALUES ('demo-copa-rosinelda', 'demo-helados', 'Copa Rosinelda', 'Copa de helado con fruta y una fresa encima.', 450, 1, 1, 1)
+INSERT INTO products(id, category_id, name, description, price_cents, active, featured, is_demo, purchasable)
+VALUES ('demo-copa-rosinelda', 'demo-helados', 'Copa Rosinelda', 'Copa de helado con fruta y una fresa encima.', 450, 1, 1, 1, 1)
 ON CONFLICT(id) DO NOTHING;
 
 INSERT INTO product_images(product_id, src, alt, width, height)

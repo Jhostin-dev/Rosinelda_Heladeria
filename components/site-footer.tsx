@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, MapPin, Phone, Share2 } from "lucide-react";
+import { MapPin, Share2 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
 import { navigation } from "@/lib/navigation";
 
@@ -41,19 +41,11 @@ export function SiteFooter() {
           <ul className="footer-info-list">
             <li>
               <MapPin size={16} aria-hidden />
-              <span>Ubicación: Ibarra, Ecuador (dirección exacta por confirmar en configuración)</span>
-            </li>
-            <li>
-              <Clock size={16} aria-hidden />
-              <span>Horarios: por confirmar según sucursal</span>
-            </li>
-            <li>
-              <Phone size={16} aria-hidden />
-              <span>Contacto oficial: disponible próximamente</span>
+              <a href="https://maps.app.goo.gl/9uK4Ueocj9g15CEJ6">Ubicación en Google Maps</a>
             </li>
             <li>
               <Share2 size={16} aria-hidden />
-              <span>Redes sociales: canales oficiales por publicar</span>
+              <span><a href="https://www.instagram.com/rosinelda_ec">Instagram</a> · <a href="https://www.facebook.com/rosineldaec">Facebook</a></span>
             </li>
           </ul>
         </div>

@@ -1,3 +1,10 @@
+import { randomInt as identityRandomInt } from "node:crypto";
+function syntheticIdentity() {
+  const prefix = "00" + String(identityRandomInt(6_000_000)).padStart(7, "0");
+  const sum = [...prefix].reduce((total, digit, index) => { const n = Number(digit) * (index % 2 ? 1 : 2); return total + (n > 9 ? n - 9 : n); }, 0);
+  return prefix + ((10 - sum % 10) % 10);
+}
+const syntheticNumber = syntheticIdentity();
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -124,7 +131,7 @@ try {
   browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined, headless: true });
   const customerContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 1440, height: 1080 }, reducedMotion: "reduce" });
   const registration = await request(customerContext, "/api/cuenta", 200, {
-    action: "register", name: testName, email: testEmail, password: testPassword,
+    action: "register", identity: syntheticNumber, name: testName, email: testEmail, password: testPassword,
   });
   const customer = registration.customer;
   assert.match(customer.accountCode, /^ROS-[A-Z0-9]{6}$/);
@@ -198,7 +205,8 @@ try {
   const cashierPage = await cashierContext.newPage();
   cashierPage.setDefaultTimeout(10000);
   await cashierPage.goto("/caja");
-  await cashierPage.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await cashierPage.getByRole("heading", { name: "Productos", exact: true }).waitFor();
+  await cashierPage.getByRole("link", { name: "Recompensas" }).click();
   const redemptionRegion = cashierPage.getByRole("region", { name: "Canje de recompensas" });
   await redemptionRegion.getByRole("heading", { name: "Canje de recompensas" }).waitFor();
   await redemptionRegion.getByLabel("Código de solicitud").fill(requestB.code);

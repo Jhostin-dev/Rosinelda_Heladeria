@@ -18,12 +18,19 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
     ?? (branches.some((branch) => branch.id === legacyBranchId) ? legacyBranchId : branches[0]?.id);
   if (!branchId || !await canUseBranch(db, staff, branchId)) throw new SaleError("No tienes acceso a esta sucursal.", 403);
   const rate = await currentTax(db);
-  const [products, totals, best, methods, low, recent] = await db.batch([
+  const [products, totals, voided, best, methods, low, recent] = await db.batch([
     `SELECT p.id,p.name,p.price_cents FROM products p
-      JOIN categories c ON c.id=p.category_id AND c.active=1 WHERE p.active=1 ORDER BY p.name,p.id`,
+      JOIN categories c ON c.id=p.category_id AND c.active=1
+      WHERE p.active=1 AND p.purchasable=1 AND p.price_cents>0 ORDER BY p.name,p.id`,
     {
       sql: `SELECT COUNT(*) AS count,COALESCE(SUM(o.total_cents),0) AS total
         FROM orders o WHERE o.status='paid' AND o.branch_id=? AND ${today}`,
+      args: [branchId],
+    },
+    {
+      sql: `SELECT COUNT(*) AS count FROM invoice_voids v
+        JOIN invoices i ON i.id=v.invoice_id JOIN orders o ON o.id=i.order_id
+        WHERE o.branch_id=? AND ${today.replaceAll("o.created_at", "v.voided_at")}`,
       args: [branchId],
     },
     {
@@ -39,9 +46,9 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
       args: [branchId],
     },
     {
-      sql: `SELECT i.name,b.unit,b.available_quantity FROM branch_inventory_balances b
+      sql: `SELECT i.name,b.unit,b.available_quantity FROM branch_inventory_status b
         JOIN ingredients i ON i.id=b.ingredient_id
-        WHERE b.branch_id=? AND b.available_quantity <= CASE WHEN b.unit='g' THEN 100 ELSE 5 END
+        WHERE b.branch_id=? AND b.available_quantity <= b.threshold
         ORDER BY b.available_quantity,i.name LIMIT 12`,
       args: [branchId],
     },
@@ -63,7 +70,7 @@ export async function readPos(db: Client, staff: Staff, requested?: string): Pro
     products: products.rows.map((p) => ({ id: String(p.id), name: String(p.name), price: Number(p.price_cents) })),
     taxBps: rate.bps,
     dashboard: {
-      count: Number(totals.rows[0].count), total: Number(totals.rows[0].total),
+      count: Number(totals.rows[0].count), voidedCount: Number(voided.rows[0].count), total: Number(totals.rows[0].total),
       products: best.rows.map((p) => ({ name: String(p.name), quantity: Number(p.quantity) })),
       methods: methods.rows.map((p) => ({ method: p.method as Method, total: Number(p.total) })),
       lowStock: low.rows.map((p) => ({ name: String(p.name), unit: String(p.unit), stock: Number(p.available_quantity) })),

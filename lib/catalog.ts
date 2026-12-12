@@ -11,6 +11,7 @@ export type CatalogProduct = {
   priceInCents: number;
   featured: boolean;
   demo: boolean;
+  purchasable: boolean;
   image: { src: string; alt: string; width: number; height: number } | null;
 };
 
@@ -33,6 +34,7 @@ export type CatalogPromotion = {
 
 const productQuery = `
   SELECT p.id, p.name, p.description, p.price_cents, p.featured, p.is_demo,
+         p.purchasable,
          c.id AS category_id, c.name AS category,
          i.src, i.alt, i.width, i.height
   FROM products p
@@ -61,6 +63,7 @@ function readProduct(row: Row): CatalogProduct {
     priceInCents: Number(row.price_cents),
     featured: row.featured === 1,
     demo: row.is_demo === 1,
+    purchasable: row.purchasable === 1 && Number(row.price_cents) > 0,
     category: String(row.category),
     categoryId: String(row.category_id),
     image: isPublicImage(src) ? {
@@ -77,7 +80,7 @@ export async function getProducts(featured = false): Promise<CatalogProduct[]> {
   if (!database) return [];
 
   const result = await database.execute({
-    sql: productQuery + " AND (? = 0 OR p.featured = 1) ORDER BY p.featured DESC, c.name, p.name, p.id",
+    sql: productQuery + " AND p.is_demo = 0 AND (? = 0 OR p.featured = 1) ORDER BY p.featured DESC, c.name, p.name, p.id",
     args: [Number(featured)],
   });
   return result.rows.map(readProduct);
@@ -99,8 +102,8 @@ export async function getCategories(): Promise<CatalogCategory[]> {
     sql: `
       SELECT c.id, c.name, COUNT(p.id) AS product_count
       FROM categories c
-      LEFT JOIN products p ON p.category_id = c.id AND p.active = 1
-      WHERE c.active = 1
+      LEFT JOIN products p ON p.category_id = c.id AND p.active = 1 AND p.is_demo = 0
+      WHERE c.active = 1 AND c.id NOT LIKE 'demo-%'
       GROUP BY c.id, c.name
       ORDER BY c.name
     `,

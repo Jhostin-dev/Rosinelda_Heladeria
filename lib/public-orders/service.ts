@@ -90,7 +90,7 @@ async function repriceCart(db: Executor, cartId: string) {
       const [product] = await rows(db, `SELECT p.id,p.name,p.price_cents,r.id AS recipe_id
         FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1
         LEFT JOIN recipes r ON r.product_id=p.id
-        WHERE p.id=? AND p.active=1`, [String(item.product_id)]);
+        WHERE p.id=? AND p.active=1 AND p.purchasable=1 AND p.price_cents>0`, [String(item.product_id)]);
       if (!product || product.recipe_id === null) {
         throw new CheckoutError("Un producto del carrito ya no está disponible. Actualiza el carrito.");
       }
@@ -306,7 +306,23 @@ export async function listStaffPublicOrders(db: Client, staff: Staff) {
 
 export async function getPublicOrderByCode(db: Client, code: string) {
   const [order] = await rows(db, "SELECT id FROM public_orders WHERE code=?", [normalizePublicOrderCode(code)]);
-  return order ? orderDetail(db, String(order.id)) : null;
+  const detail = order && await orderDetail(db, String(order.id));
+  if (!detail) return null;
+
+  return {
+    code: detail.code,
+    status: detail.status,
+    createdAt: detail.createdAt,
+    branchName: detail.branchName,
+    fulfillment: detail.fulfillment,
+    paymentMethod: detail.paymentMethod,
+    subtotal: detail.subtotal,
+    tax: detail.tax,
+    taxBps: detail.taxBps,
+    total: detail.total,
+    lines: detail.lines.map(({ name, quantity, subtotal }) => ({ name, quantity, subtotal })),
+    events: detail.events.map(({ id, eventType, createdAt }) => ({ id, eventType, createdAt })),
+  };
 }
 
 export async function createPublicOrder(db: Client, input: {

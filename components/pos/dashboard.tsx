@@ -9,15 +9,10 @@ import { paymentLabels, type Dashboard } from "@/lib/pos/model";
 import { messageOf, posRequest } from "./client";
 
 export function PosDashboard({ data }: { data: Dashboard }) {
-  const [query, setQuery] = useState("");
-  const [error, setError] = useState("");
-  const [searching, setSearching] = useState(false);
-  const router = useRouter();
-
   return <section className="pos-dashboard" aria-labelledby="pos-dashboard-title">
     <div className="pos-heading-row">
-      <div><p className="eyebrow">Resumen de caja</p><h2 id="pos-dashboard-title">Ventas del día</h2></div>
-      <div className="pos-sales-total"><strong>{formatPrice(data.total)}</strong><span>{data.count} ventas vigentes</span></div>
+      <div><p className="eyebrow">Resumen de caja</p><h2 id="pos-dashboard-title">Resumen de ventas</h2></div>
+      <div className="pos-sales-total"><strong>{formatPrice(data.total)}</strong><span>{data.count} ventas vigentes</span><span>{data.voidedCount} anulaciones hoy</span></div>
     </div>
     <div className="pos-metrics">
       <section><h3>Productos más vendidos</h3>{data.products.length ? <ul>{data.products.map((product, index) =>
@@ -28,8 +23,18 @@ export function PosDashboard({ data }: { data: Dashboard }) {
         <li key={item.name + index}><span>{item.name}</span><strong>{item.stock} {item.unit}</strong></li>)}</ul> : <p>Sin alertas de stock bajo.</p>}</section>
     </div>
 
+  </section>;
+}
+
+export function InvoiceHistory({ invoices }: { invoices: Dashboard["invoices"] }) {
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const [searching, setSearching] = useState(false);
+  const router = useRouter();
+
+  return <section className="pos-dashboard" aria-label="Historial de facturas">
     <div className="pos-invoices">
-      <h3>Facturas internas</h3>
+      <h2>Historial y búsqueda</h2>
       <form className="pos-search" onSubmit={async (event) => {
         event.preventDefault();
         setError("");
@@ -48,9 +53,9 @@ export function PosDashboard({ data }: { data: Dashboard }) {
         <Button type="submit" variant="outline" disabled={searching}>Buscar</Button>
       </form>
       {error && <p role="alert" className="pos-error">{error}</p>}
-      {data.invoices.length ? <ul>{data.invoices.map((invoice) =>
+      {invoices.length ? <ul>{invoices.map((invoice) =>
         <li key={invoice.id}><Link className="text-link" href={"/caja/facturas/" + invoice.id}>{invoice.label}</Link>
-          <span>{invoice.voided ? "Anulada" : formatPrice(invoice.total)}</span></li>)}</ul>
+          <span>{invoice.voided ? "Anulada" : "Vigente"} · {formatPrice(invoice.total)}</span></li>)}</ul>
         : <p>Todavía no se han emitido facturas.</p>}
     </div>
   </section>;

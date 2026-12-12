@@ -178,14 +178,14 @@ export async function getCustomerOrder(db: Client, customerId: string, orderId: 
   };
 }
 
-export async function findMemberForPos(db: Client, code: string) {
-  const normalized = normalizeMembershipCode(code);
+export async function findMemberForPos(db: Client, code: string, byIdentity = false) {
+  const normalized = byIdentity ? code : normalizeMembershipCode(code);
   const result = await db.execute({
     sql: `SELECT c.id,c.account_code,a.display_name,COALESCE(b.points,0) AS points
       FROM customers c
       JOIN customer_accounts a ON a.customer_id=c.id
       LEFT JOIN loyalty_available_balances b ON b.customer_id=c.id
-      WHERE c.account_code=? AND c.active=1`,
+      WHERE (${byIdentity ? "a.identity_digest" : "c.account_code"})=? AND c.active=1`,
     args: [normalized],
   });
   const row = result.rows[0];

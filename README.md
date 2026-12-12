@@ -32,6 +32,17 @@ npm.cmd run dev
 
 Abre la URL que imprima Next.js, normalmente [http://localhost:3000](http://localhost:3000). La aplicación usa Turso Cloud también cuando Next.js se ejecuta en tu equipo. Sin las variables de Turso puede mostrar la landing y los estados vacíos, y rechaza las escrituras del carrito.
 
+## Catálogo oficial
+
+Tras aplicar las migraciones, importa el catálogo real de La Rosinelda (idempotente y no destructivo) sobre la base de demostración:
+
+```powershell
+npm.cmd run import:catalog -- --yes
+npm.cmd run test:catalog
+```
+
+Publica 21 productos visibles en 8 categorías (Copas, Especialidades, Frozen y Granizados, Helados, Sanduches, Waffles y Crepes, Desayunos y Café y Bebidas) con fotografía real optimizada. El producto de demostración queda oculto del público (`is_demo = 0`). Como el material de marca no documenta precios, los productos se muestran con «Precio por confirmar» y no son comprables hasta validar el precio. El mapeo de categorías y los pendientes están en [docs/catalog-mapping.md](docs/catalog-mapping.md).
+
 ## Integración continua
 
 El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada Pull Request hacia `main` y en cada push a `main`. Comprueba:
@@ -143,6 +154,8 @@ npm.cmd run test:builder-ui -- http://localhost:3000
 
 La prueba recorre el flujo desde la landing y verifica capas SVG, teclado, movimiento reducido, subtotal y carrito real. Las ilustraciones se asignan por ID o nombre. La combinación, los precios y las recetas se consultan en Turso.
 
+El constructor incluye un **modo experimental con capas fotográficas** (selector «Foto / Clásico» en la vista previa). Documentación, mapeo de recursos y limitaciones en [docs/constructor-foto.md](docs/constructor-foto.md).
+
 [Escritorio](docs/capturas/constructor-escritorio.webp) · [Móvil](docs/capturas/constructor-movil.webp) · [Cono de fresa](docs/capturas/constructor-cono-fresa.webp)
 
 ## Estructura e integración
@@ -190,3 +203,26 @@ La aplicación utiliza el SVG oficial, las siete variables de color de la guía 
 ## Sucursales y permisos
 
 Consulta la [guía de sucursales](docs/branches.md) para revisar el plan por PR, la asignación de personal y la prueba de aislamiento contra Turso.
+
+## Panel del personal
+
+El administrador y el cajero entran en `/caja` con el código asignado a su rol. En un entorno de demostración, el servidor toma esos códigos de `POS_ADMIN_CODE` y `POS_CASHIER_CODE`. Las cuentas del Club se autentican en `/iniciar-sesion`.
+
+| Ruta | Cajero | Administrador |
+| --- | --- | --- |
+| `/caja`, `/caja/pedidos`, `/caja/turno`, `/caja/canjes` | Sucursales activas asignadas | Sucursales activas de su organización |
+| `/caja/ventas`, `/caja/facturas`, `/caja/facturas/[id]` | Consulta en sucursales asignadas | Consulta y anulación autorizada desde el detalle |
+| `/sucursales` | Consulta sus asignaciones | Gestiona sucursales y asignaciones disponibles |
+| `/admin`, `/admin/finanzas`, `/admin/inventario` | Acceso restringido | Finanzas, gastos e inventario en su organización |
+
+Ventas del día usa la hora de Ecuador continental. Las anulaciones se cuentan por la fecha de la anulación. El historial muestra las facturas más recientes de la sucursal elegida. La búsqueda exacta permite abrir facturas anteriores de las sucursales autorizadas.
+
+> En el detalle de cada factura, elige **Ticket 58 mm**, **Ticket 80 mm** o **A4**. Activa el tamaño de papel correspondiente en el controlador de impresión y desactiva los encabezados y pies del navegador si están habilitados. La factura es un comprobante interno de la demostración.
+
+Inventario muestra el saldo calculado por ingredientes, el umbral de alerta (100 g o 5 para las demás unidades) y los últimos 25 movimientos por sucursal. La vista es de consulta. La edición manual de existencias y umbrales no está implementada.
+
+Para comprobar el panel, inicia el servidor conectado a una base Turso de demostración con facturas ficticias ya emitidas y ejecuta `npm run test:staff -- http://127.0.0.1:3000`. El escenario comprueba permisos, navegación, anchura de los PDF y disposición móvil. `STAFF_SCREENSHOTS_DIR` guarda capturas y `STAFF_BASELINE_URL` permite capturar la versión anterior usando los mismos códigos de demostración.
+
+## Operaciones de administración
+
+Consulta el [panel de productos e inventario](docs/admin-catalog-inventory.md) para preparar las migraciones, fotos y pruebas.

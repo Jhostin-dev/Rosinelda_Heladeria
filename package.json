@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "node scripts/database.mjs migrate",
     "db:seed": "node scripts/database.mjs seed",
+    "import:catalog": "node scripts/import-catalog.mjs",
     "test:integration": "node scripts/test-turso.mjs",
     "test": "tsx --test tests/*.test.ts",
     "db:verify": "node scripts/verify-schema.mjs",
@@ -17,14 +18,19 @@
     "preview:db": "node scripts/preview-db.mjs",
     "test:pos": "node scripts/test-pos.mjs",
     "test:builder-ui": "node scripts/test-builder-ui.mjs",
+    "test:builder-photo": "node scripts/test-builder-photo.mjs",
     "test:customer": "node scripts/test-customer.mjs",
     "test:branches": "node scripts/test-branches.mjs",
     "test:redemption": "node scripts/test-redemption.mjs",
     "test:checkout": "node scripts/test-checkout.mjs",
     "test:security": "node scripts/test-security.mjs",
     "test:finance": "node scripts/test-finance.mjs",
+    "test:catalog": "node scripts/test-catalog.mjs",
     "env:check": "node scripts/check-env.mjs",
-    "check:client-secrets": "node scripts/check-client-secrets.mjs"
+    "check:client-secrets": "node scripts/check-client-secrets.mjs",
+    "test:staff": "node scripts/test-staff.mjs",
+    "test:admin": "node scripts/test-admin.mjs",
+    "demo:accounts": "tsx scripts/demo-accounts.ts"
   },
   "engines": {
     "node": ">=22"
@@ -33,6 +39,7 @@
     "@fontsource-variable/open-sans": "^5.3.1",
     "@libsql/client": "^0.18.0",
     "@radix-ui/react-slot": "^1.2.4",
+    "@vercel/blob": "2.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.90.0",
@@ -41,6 +48,7 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "server-only": "^0.0.1",
+    "sharp": "^0.35.6",
     "tailwind-merge": "^3.4.0"
   },
   "devDependencies": {

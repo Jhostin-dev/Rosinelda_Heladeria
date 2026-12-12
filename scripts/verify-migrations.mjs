@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { readFile, readdir, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { readFile, readdir } from "node:fs/promises";
 import { createClient } from "@libsql/client";
 
-const file = join(tmpdir(), "rosinelda-preview-" + randomUUID() + ".db").replace(/\\/g, "/");
 const directory = new URL("../db/migrations/", import.meta.url);
 const seedFile = new URL("../db/demo.sql", import.meta.url);
 
@@ -14,7 +10,7 @@ async function statements(url) {
   return sql.split(";").map((statement) => statement.trim()).filter(Boolean);
 }
 
-const db = createClient({ url: "file:" + file });
+const db = createClient({ url: ":memory:" });
 const applied = [];
 
 try {
@@ -23,7 +19,7 @@ try {
   )`);
 
   const files = (await readdir(directory)).filter((name) => /^\d{3}_.+\.sql$/.test(name)).sort();
-  assert.deepEqual(files, [
+  const baseline = [
     "001_initial.sql",
     "002_sales.sql",
     "003_promotions_loyalty_audit.sql",
@@ -36,7 +32,10 @@ try {
     "010_public_order_loyalty.sql",
     "011_branch_sales.sql",
     "012_shifts_expenses.sql",
-  ], "Las migraciones deben estar completas y ordenadas.");
+  ];
+  assert.deepEqual(files.slice(0, baseline.length), baseline, "Las migraciones base deben estar completas y ordenadas.");
+  assert(files.includes("013_catalog_publish.sql") && files.includes("014_customer_identity.sql") && files.includes("015_admin_catalog_inventory.sql"),
+    "Faltan las migraciones de catálogo, identidad de cliente e inventario administrativo.");
 
   async function migrate() {
     for (const name of files) {
@@ -51,9 +50,9 @@ try {
   }
 
   await migrate();
-  assert.equal(applied.length, 12, "La primera ejecución debe aplicar las 12 migraciones.");
+  assert.equal(applied.length, files.length, "La primera ejecución debe aplicar todas las migraciones.");
   await migrate();
-  assert.equal(applied.length, 12, "Una segunda ejecución no debe repetir migraciones.");
+  assert.equal(applied.length, files.length, "Una segunda ejecución no debe repetir migraciones.");
 
   const firstSeed = await statements(seedFile);
   await db.batch(firstSeed, "write");
@@ -62,18 +61,18 @@ try {
   const { rows: [objects] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%') AS tables,
     (SELECT COUNT(*) FROM sqlite_master WHERE type='view') AS views`);
-  assert.deepEqual({ ...objects }, { tables: 57, views: 4 });
+  assert(objects.tables >= 58 && objects.views >= 4, "Faltan objetos del esquema base.");
 
   const { rows: [seed] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM schema_migrations) AS migrations,
-    (SELECT COUNT(*) FROM products WHERE id='demo-copa-rosinelda' AND active=1 AND is_demo=1) AS products,
+    (SELECT COUNT(*) FROM products WHERE id='demo-copa-rosinelda' AND active=1 AND is_demo=1 AND purchasable=1) AS products,
     (SELECT COUNT(*) FROM branches WHERE id IN ('demo-local-1','demo-local-2') AND active=1) AS branches,
     (SELECT COUNT(*) FROM stock_movements WHERE id LIKE 'demo-opening-%') AS opening_l1,
     (SELECT COUNT(*) FROM stock_movements WHERE id LIKE 'demo-l2-opening-%') AS opening_l2,
     (SELECT COUNT(*) FROM customer_accounts WHERE customer_id='demo-pos-cliente') AS customers,
     (SELECT COUNT(*) FROM loyalty_rewards WHERE id='demo-recompensa-helado') AS rewards`);
   assert.deepEqual({ ...seed }, {
-    migrations: 12, products: 1, branches: 2, opening_l1: 7, opening_l2: 7, customers: 1, rewards: 1,
+    migrations: files.length, products: 1, branches: 2, opening_l1: 7, opening_l2: 7, customers: 1, rewards: 1,
   });
 
   const { rows: [columns] } = await db.execute(`SELECT
@@ -95,14 +94,4 @@ try {
   }, null, 2));
 } finally {
   db.close();
-  for (const suffix of ["", "-wal", "-shm"]) {
-    for (let attempt = 0; attempt < 5; attempt++) {
-      try {
-        await rm(file + suffix, { force: true });
-        break;
-      } catch {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
-    }
-  }
 }

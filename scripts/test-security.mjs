@@ -1,3 +1,10 @@
+import { randomInt as identityRandomInt } from "node:crypto";
+function syntheticIdentity() {
+  const prefix = "00" + String(identityRandomInt(6_000_000)).padStart(7, "0");
+  const sum = [...prefix].reduce((total, digit, index) => { const n = Number(digit) * (index % 2 ? 1 : 2); return total + (n > 9 ? n - 9 : n); }, 0);
+  return prefix + ((10 - sum % 10) % 10);
+}
+const syntheticNumber = syntheticIdentity();
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { chromium } from "playwright";
@@ -41,13 +48,13 @@ try {
   browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined, headless: true });
   const context = await browser.newContext({ baseURL: base.origin, extraHTTPHeaders: { "x-forwarded-for": ip } });
   const limited = await context.request.post("/api/cuenta", {
-    data: { action: "register", name: "Intento limitado", email, password: "Rosinelda2026!" },
+    data: { action: "register", identity: syntheticNumber, name: "Intento limitado", email, password: "Rosinelda2026!" },
   });
   assert.equal(limited.status(), 429);
 
   const crossOrigin = await context.request.post("/api/cuenta", {
     headers: { Origin: "https://example.invalid" },
-    data: { action: "register", name: "Origen inválido", email: "origen@demo.rosinelda", password: "Rosinelda2026!" },
+    data: { action: "register", identity: syntheticNumber, name: "Origen inválido", email: "origen@demo.rosinelda", password: "Rosinelda2026!" },
   });
   assert.equal(crossOrigin.status(), 403);
 

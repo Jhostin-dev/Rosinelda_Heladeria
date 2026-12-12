@@ -77,7 +77,13 @@
   body:has(.invoice-document) .site-header, body:has(.invoice-document) .site-footer,
   .pos-invoice-actions, .pos-void, body:has(.invoice-document) .skip-link { display: none !important; }
   .invoice-page { width: 100%; padding: 0; }
-  .invoice-document { border: none; color: var(--brand-brown); background: var(--paper); }
+  .invoice-document { margin: 0; padding: 0; border: 0; box-shadow: none; color: black; background: white; }
+  .invoice-document header, .invoice-document tr, .invoice-totals { break-inside: avoid; }
+  .invoice-document .invoice-table-wrap { overflow: visible; }
+  .invoice-document:not([data-paper="a4"]) { font-size: 9pt; gap: .35rem; }
+  .invoice-document:not([data-paper="a4"]) h1 { font-size: 13pt; }
+  .invoice-document:not([data-paper="a4"]) table { font-size: 8pt; overflow-wrap: anywhere; }
+  .invoice-document:not([data-paper="a4"]) :is(td, th) { padding: .2rem .12rem; }
 }
 
 .pos-redemptions { margin-top: 1.25rem; }
@@ -105,3 +111,6 @@
 
 .pos-branch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 650; }
 .pos-branch select { width: auto; min-height: 2.6rem; }
+@media (max-width: 520px) {
+  .pos-fields > label:first-child { grid-column: 1 / -1; }
+}

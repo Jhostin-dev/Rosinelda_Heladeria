@@ -1,3 +1,10 @@
+import { randomInt as identityRandomInt } from "node:crypto";
+function syntheticIdentity() {
+  const prefix = "00" + String(identityRandomInt(6_000_000)).padStart(7, "0");
+  const sum = [...prefix].reduce((total, digit, index) => { const n = Number(digit) * (index % 2 ? 1 : 2); return total + (n > 9 ? n - 9 : n); }, 0);
+  return prefix + ((10 - sum % 10) % 10);
+}
+const syntheticNumber = syntheticIdentity();
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -133,7 +140,7 @@ try {
   browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined, headless: true });
   const customerContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 1440, height: 1080 }, reducedMotion: "reduce" });
   await call(customerContext, "/api/cuenta", 200, {
-    action: "register", name: testName, email: testEmail, password: testPassword,
+    action: "register", identity: syntheticNumber, name: testName, email: testEmail, password: testPassword,
   });
   const [customerRow] = await query(`SELECT c.id FROM customers c JOIN customer_accounts a ON a.customer_id=c.id WHERE a.email=?`, [testEmail]);
   const customerId = String(customerRow.id);
@@ -203,13 +210,18 @@ try {
   stage = "pedido de invitado y seguimiento público";
   const guestContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const guestCart = await addProduct(guestContext);
-  const guestCheckout = await checkout(guestContext, guestCart, { guestName, guestEmail });
+  const deliveryNote = "Referencia ficticia de entrega para auditoría";
+  const guestCheckout = await checkout(guestContext, guestCart, { guestName, guestEmail, fulfillment: "delivery", deliveryNote });
   assert.equal(guestCheckout.status(), 200);
   const guestOrder = (await guestCheckout.json()).order;
   assert.equal(guestOrder.customerId, null);
   const guestPage = await guestContext.newPage();
   await guestPage.goto("/pedido/" + guestOrder.code);
   await guestPage.getByRole("heading", { name: guestOrder.code }).waitFor();
+  for (const privateValue of [guestName, guestEmail, deliveryNote]) {
+    assert.equal(await guestPage.getByText(privateValue, { exact: true }).count(), 0);
+    assert.equal((await guestPage.content()).includes(privateValue), false);
+  }
   assert(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screen(guestPage, "checkout-seguimiento-movil.webp");
 

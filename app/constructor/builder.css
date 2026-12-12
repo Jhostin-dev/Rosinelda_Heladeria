@@ -58,6 +58,46 @@
 .builder-stage-star.star-top { top: 24%; right: 22%; }
 .builder-stage-star.star-bottom { bottom: 28%; left: 20%; width: .8rem; height: .8rem; }
 
+.builder-view-toggle {
+  position: absolute;
+  top: .85rem;
+  right: .85rem;
+  z-index: 2;
+  display: inline-flex;
+  gap: .18rem;
+  padding: .22rem;
+  border: 1px solid var(--control-line);
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 .3rem .9rem var(--depth);
+}
+.builder-view-toggle button {
+  padding: .34rem .74rem;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--muted);
+  font: 650 .78rem/1 var(--display);
+  cursor: pointer;
+  transition: background-color .18s var(--ease-out), color .18s var(--ease-out);
+}
+.builder-view-toggle button.is-active { background: var(--brand-brown); color: var(--brand-white); }
+
+.builder-stage-photo {
+  background: #e9d7be url("/images/builder/counter.webp") center bottom / cover no-repeat;
+}
+.builder-stage-photo::before { content: none; }
+.builder-stage-photo .photo-builder {
+  width: 100%;
+  height: clamp(20rem, 36vw, 29.5rem);
+  max-height: none;
+}
+.photo-builder-chips { filter: drop-shadow(.3px .6px .45px #321a1499); }
+@media (max-width: 810px) {
+  .builder-stage-photo .photo-builder { height: clamp(16rem, 68vw, 25rem); }
+}
+
 .builder-stage .ice-layer { animation: builder-layer-in .26s ease-out both; }
 @keyframes builder-layer-in {
   from { opacity: .46; transform: translateY(3px); }
@@ -138,7 +178,7 @@
   .builder-layout { grid-template-columns: 1fr; }
   .builder-preview { position: static; }
   .builder-stage { min-height: clamp(16rem, 64vw, 25rem); }
-  .builder-stage .ice-cream-art { max-height: clamp(15rem, 62vw, 24rem); }
+  .builder-stage:not(.builder-stage-photo) .ice-cream-art { max-height: clamp(15rem, 62vw, 24rem); }
 }
 @media (max-width: 390px) {
   .builder-option { padding-inline: .44rem; gap: .38rem; }
@@ -150,4 +190,5 @@
   .builder-stage .ice-layer { animation: none; }
   .builder-option { transition: none; }
   .builder-option:hover:not(:has(input:disabled)) { transform: none; }
+  .builder-view-toggle button { transition: none; }
 }

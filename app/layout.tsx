@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
+import { PublicChrome } from "@/components/staff/navigation";
 import "@fontsource-variable/open-sans";
 import "./globals.css";
 
@@ -24,8 +25,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="es"><body>
     <a className="skip-link" href="#contenido">Ir al contenido</a>
-    <Header />
+    <PublicChrome><Header /></PublicChrome>
     {children}
-    <SiteFooter />
+    <PublicChrome><SiteFooter /></PublicChrome>
   </body></html>;
 }
