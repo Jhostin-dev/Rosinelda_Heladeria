@@ -7,15 +7,13 @@ import {
   IceCreamCone,
   Layers,
   MapPin,
-  Smartphone,
   Sparkles,
   Utensils,
 } from "lucide-react";
 import { FeaturedCatalog } from "@/components/featured-catalog";
 import { PromotionsSection } from "@/components/promotions-section";
 import { PwaInstallButton } from "@/components/pwa-install-button";
-import { BrandLogo } from "@/components/brand-logo";
-import { IceCreamSvg } from "@/components/shop/builder-art/ice-cream-svg";
+import { PhotoBuilder } from "@/components/shop/builder-art/photo-builder";
 import { Button } from "@/components/ui/button";
 import "./landing-v2.css";
 
@@ -82,12 +80,12 @@ export default function Home() {
       <section id="crea-tu-helado" tabIndex={-1} className="builder-promo section" aria-labelledby="builder-promo-title">
         <div className="shell feature-grid">
           <div className="builder-promo-visual">
-            <div className="builder-promo-stage">
-              <IceCreamSvg
+            <div className="builder-promo-stage v2-photo-promo">
+              <PhotoBuilder
                 base="cone"
                 flavor="strawberry"
                 toppings={["strawberry-sauce", "sprinkles"]}
-                label="Ilustración de un helado en cono personalizado con sabor fresa y toppings"
+                label="Vista fotográfica ilustrativa de un cono de fresa con coberturas"
               />
             </div>
           </div>
@@ -176,33 +174,12 @@ export default function Home() {
               <a href="https://www.instagram.com/rosinelda_ec" className="text-link">Instagram</a>
               <a href="https://www.facebook.com/rosineldaec" className="text-link">Facebook</a>
             </div>
+            <PwaInstallButton />
           </div>
           <figure className="v2-visit-photo">
             <Image src="/images/catalog/banana-split.webp" alt="Banana Split de La Rosinelda" fill
               sizes="(max-width: 740px) 92vw, 45vw" />
           </figure>
-        </div>
-      </section>
-      <section id="app" tabIndex={-1} className="install section" aria-labelledby="install-title">
-        <div className="shell feature-grid">
-          <div className="app-preview" aria-hidden>
-            <div className="app-preview-screen">
-              <Smartphone size={31} strokeWidth={1.5} />
-              <BrandLogo />
-            </div>
-          </div>
-          <div>
-            <p className="eyebrow">
-              <Smartphone size={15} aria-hidden /> Experiencia móvil
-            </p>
-            <h2 id="install-title">Tu heladería favorita, siempre contigo</h2>
-            <p className="intro">
-              Rosinelda Smart está optimizada para celulares: explora el catálogo, arma tu helado y gestiona tu carrito desde cualquier pantalla.
-            </p>
-            <div className="pwa-actions">
-              <PwaInstallButton />
-            </div>
-          </div>
         </div>
       </section>
     </main>

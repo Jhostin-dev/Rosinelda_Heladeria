@@ -31,3 +31,6 @@
  .v2-hero-photo > div { aspect-ratio: 5 / 4; }
 }
 @media(prefers-reduced-motion:reduce) { .v2-hero-photo,.v2-hero-copy,.v2-visit-photo { animation:none; } }
+
+.builder-promo-stage.v2-photo-promo { padding:0; border-radius:1rem; background:var(--sand-surface) url("/images/builder/counter.webp") center bottom / cover no-repeat; }
+.v2-photo-promo .ice-cream-art { width:100%; max-height:23rem; }
