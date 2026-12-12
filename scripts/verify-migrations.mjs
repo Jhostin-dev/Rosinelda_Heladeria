@@ -34,8 +34,8 @@ try {
     "012_shifts_expenses.sql",
   ];
   assert.deepEqual(files.slice(0, baseline.length), baseline, "Las migraciones base deben estar completas y ordenadas.");
-  assert(files.includes("013_catalog_publish.sql") && files.includes("014_admin_catalog_inventory.sql"),
-    "Faltan las migraciones de catálogo e inventario administrativo.");
+  assert(files.includes("013_catalog_publish.sql") && files.includes("013_customer_identity.sql") && files.includes("014_admin_catalog_inventory.sql"),
+    "Faltan las migraciones de catálogo, identidad de cliente e inventario administrativo.");
 
   async function migrate() {
     for (const name of files) {
@@ -61,7 +61,7 @@ try {
   const { rows: [objects] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%') AS tables,
     (SELECT COUNT(*) FROM sqlite_master WHERE type='view') AS views`);
-  assert(objects.tables >= 57 && objects.views >= 4, "Faltan objetos del esquema base.");
+  assert(objects.tables >= 58 && objects.views >= 4, "Faltan objetos del esquema base.");
 
   const { rows: [seed] } = await db.execute(`SELECT
     (SELECT COUNT(*) FROM schema_migrations) AS migrations,

@@ -28,7 +28,8 @@
     "env:check": "node scripts/check-env.mjs",
     "check:client-secrets": "node scripts/check-client-secrets.mjs",
     "test:staff": "node scripts/test-staff.mjs",
-    "test:admin": "node scripts/test-admin.mjs"
+    "test:admin": "node scripts/test-admin.mjs",
+    "demo:accounts": "tsx scripts/demo-accounts.ts"
   },
   "engines": {
     "node": ">=22"

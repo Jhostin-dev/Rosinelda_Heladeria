@@ -8,6 +8,7 @@ import {
   logout,
   readSession,
 } from "@/lib/customers/auth";
+import { identityDigest } from "@/lib/customers/identity";
 import { getDatabase } from "@/lib/db/client";
 
 function json(data: unknown, status = 200) {
@@ -81,12 +82,23 @@ export async function POST(request: NextRequest) {
     const db = getDatabase();
     if (!db) throw new CustomerError("Configura Turso Cloud para usar las cuentas del club.", 503);
 
+    if (input.action === "identity") {
+      const customer = await readSession(db, request.cookies.get(customerCookie)?.value);
+      if (!customer) return json({ error: "Inicia sesión." }, 401);
+      const digest = typeof input.identity === "string" ? identityDigest(input.identity) : null;
+      if (!digest) return json({ error: "Escribe una cédula ecuatoriana válida." }, 400);
+      const result = await db.execute({
+        sql: "UPDATE OR IGNORE customer_accounts SET identity_digest=? WHERE customer_id=? AND identity_digest IS NULL",
+        args: [digest, customer.id],
+      });
+      return result.rowsAffected ? json({ ok: true }) : json({ error: "No se pudo asociar la cédula." }, 409);
+    }
     if (input.action === "register") {
-      if (typeof input.name !== "string" || typeof input.email !== "string" || typeof input.password !== "string") {
-        return json({ error: "Revisa tu nombre, correo y contraseña." }, 400);
+      if (typeof input.identity !== "string" || typeof input.name !== "string" || typeof input.email !== "string" || typeof input.password !== "string") {
+        return json({ error: "Revisa tu nombre, correo, cédula y contraseña." }, 400);
       }
       const result = await createAccount(db, {
-        name: input.name, email: input.email, password: input.password,
+        name: input.name, email: input.email, password: input.password, identity: input.identity,
         ip: clientIp(request) || undefined,
       });
       const response = json({ ok: true, customer: result.customer });
