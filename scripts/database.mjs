@@ -17,6 +17,14 @@ async function statements(file) {
   return sql.split(";").map((statement) => statement.trim()).filter(Boolean);
 }
 
+// Tolerante a reejecución: si una base ya tiene la columna, tabla o índice
+// (por ejemplo, porque aplicó la migración bajo un nombre anterior), se omite
+// la sentencia en lugar de abortar.
+function alreadyExists(error) {
+  const message = String(error?.message ?? error);
+  return /duplicate column name|already exists/i.test(message);
+}
+
 try {
   if (mode === "migrate") {
     const directory = new URL("../db/migrations/", import.meta.url);
@@ -29,10 +37,17 @@ try {
       const found = await db.execute({ sql: "SELECT 1 FROM schema_migrations WHERE name = ?", args: [file] });
       if (found.rows.length) continue;
 
-      await db.batch([
-        ...await statements(new URL(file, directory)),
-        { sql: "INSERT INTO schema_migrations(name) VALUES (?) ON CONFLICT(name) DO NOTHING", args: [file] },
-      ], "write");
+      // Aplicar cada sentencia de forma idempotente: los objetos ya existentes
+      // se omiten sin error, para que bases con historial previo no fallen.
+      for (const statement of await statements(new URL(file, directory))) {
+        try {
+          await db.execute(statement);
+        } catch (error) {
+          if (alreadyExists(error)) continue;
+          throw error;
+        }
+      }
+      await db.execute({ sql: "INSERT INTO schema_migrations(name) VALUES (?) ON CONFLICT(name) DO NOTHING", args: [file] });
       console.log("Migración aplicada: " + file);
     }
   } else {
