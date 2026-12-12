@@ -82,7 +82,7 @@ try {
   await shop.goto("/");
   assert.equal(await shop.locator(".v2-hero-copy").evaluate((node) => getComputedStyle(node).animationName), "none");
   await shop.getByRole("navigation", { name: "Explorar categorías de la carta" }).getByRole("link", { name: "Café y bebidas" }).click();
-  const category = shop.getByRole("button", { name: /^Café y bebidas/ });
+  const category = shop.getByRole("button", { name: /^Café y bebidas/i });
   await category.waitFor();
   assert.equal(await category.getAttribute("aria-pressed"), "true");
   await shop.goto("/constructor");
