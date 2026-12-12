@@ -1,6 +1,6 @@
 import { randomInt as identityRandomInt } from "node:crypto";
 function syntheticIdentity() {
-  const prefix = "00" + String(identityRandomInt(10_000_000)).padStart(7, "0");
+  const prefix = "00" + String(identityRandomInt(6_000_000)).padStart(7, "0");
   const sum = [...prefix].reduce((total, digit, index) => { const n = Number(digit) * (index % 2 ? 1 : 2); return total + (n > 9 ? n - 9 : n); }, 0);
   return prefix + ((10 - sum % 10) % 10);
 }
