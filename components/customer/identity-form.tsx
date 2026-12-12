@@ -1,5 +1,6 @@
 "use client";
 
+import { IdCard } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { validIdentity } from "@/lib/customers/identity-format";
@@ -23,7 +24,13 @@ export function IdentityForm() {
     } catch { setStatus("No se pudo guardar. Intenta de nuevo."); }
     finally { setBusy(false); }
   }}>
-    <label>Cédula ecuatoriana<input name="identity" inputMode="numeric" pattern="[0-9]{10}" maxLength={10} required />
+    <label>
+      <span>Cédula ecuatoriana</span>
+      <span className="input-with-icon">
+        <IdCard size={18} aria-hidden />
+        <input name="identity" aria-label="Cédula ecuatoriana" autoComplete="off" inputMode="numeric"
+          pattern="[0-9]{10}" maxLength={10} required placeholder="10 dígitos" />
+      </span>
       <small>Permite localizar tu membresía al comprar en caja.</small></label>
     <Button type="submit" disabled={busy}>Asociar cédula</Button>
     <p role="status">{status}</p>

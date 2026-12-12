@@ -4,7 +4,7 @@ import { validIdentity } from "@/lib/customers/identity-format";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react";
+import { Eye, EyeOff, IdCard, LockKeyhole, Mail, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notifyCustomerChange } from "./client";
 
@@ -85,7 +85,16 @@ export function AuthForm({ mode, next }: AuthFormProps) {
         </span>
       </label>
 
-      {register && <label>Cédula ecuatoriana<input inputMode="numeric" pattern="[0-9]{10}" maxLength={10} required value={identity} onChange={(event) => setIdentity(event.target.value)} /><small>Se usa para localizar tu membresía al comprar presencialmente.</small></label>}
+      {register && <label>
+        <span>Cédula ecuatoriana</span>
+        <span className="input-with-icon">
+          <IdCard size={18} aria-hidden />
+          <input name="identity" aria-label="Cédula ecuatoriana" autoComplete="off" inputMode="numeric"
+            pattern="[0-9]{10}" maxLength={10} required placeholder="10 dígitos"
+            value={identity} onChange={(event) => setIdentity(event.target.value)} />
+        </span>
+        <small>Se usa para localizar tu membresía al comprar presencialmente.</small>
+      </label>}
       <label>
         <span>Contraseña</span>
         <span className="input-with-icon">
