@@ -56,6 +56,7 @@ try {
   }
 
   const sale = await cashier.newPage();
+  await sale.setViewportSize({ width: 768, height: 1000 });
   await sale.goto("/caja");
   const input = sale.getByRole("searchbox", { name: "Buscar producto" });
   await input.waitFor();
@@ -69,8 +70,12 @@ try {
   assert.equal(await categoryFilter.inputValue(), "copas");
   await sale.getByRole("button", { name: "Agregar Copa Rosinelda", exact: true }).click();
   await sale.getByText("1 en venta").waitFor();
+  await sale.getByRole("spinbutton", { name: "Cantidad de Copa Rosinelda" }).waitFor();
+  assert(await sale.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (output) await sale.screenshot({ path: join(output, "caja-venta-768.png"), fullPage: true, style: "nextjs-portal{display:none!important}" });
 
   const operations = await admin.newPage();
+  await operations.setViewportSize({ width: 390, height: 950 });
   await operations.goto("/admin");
   await operations.getByRole("navigation", { name: "Período" }).getByRole("link", { name: "Mes actual" }).click();
   await operations.waitForURL("**/admin?period=month");
@@ -82,6 +87,8 @@ try {
   await operations.getByRole("heading", { name: "Ventas cobradas" }).waitFor();
   await operations.getByRole("link", { name: "Esta semana", exact: true }).waitFor();
   await operations.getByRole("heading", { name: "Ventas por categoría" }).waitFor();
+  assert.equal(await branches.getByRole("link", { name: "Todas las sucursales" }).getAttribute("aria-current"), "page");
+  assert(await operations.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 
   const shop = await guest.newPage();
   await shop.goto("/");
