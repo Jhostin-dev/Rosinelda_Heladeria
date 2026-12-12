@@ -57,7 +57,7 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, códigos privados de caja y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 

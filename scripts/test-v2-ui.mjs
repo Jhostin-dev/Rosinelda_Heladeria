@@ -45,6 +45,7 @@ try {
       await page.setViewportSize({ width, height: 960 });
       const response = await page.goto(url, { waitUntil: "networkidle" });
       assert.equal(response.status(), 200, name);
+      assert.equal(await page.locator("main").count(), 1, name + " mantiene un solo landmark principal");
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name + " desborda a " + width);
       assert(await page.locator("img").evaluateAll((images) => images.every((img) => !img.complete || img.naturalWidth > 0)),
         name + " contiene una imagen rota");

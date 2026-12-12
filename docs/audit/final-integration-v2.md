@@ -35,7 +35,28 @@ Playwright requiere un navegador instalado. La suite V2 admite `V2_SCREENSHOTS_D
 
 ## Evidencia visual
 
-| Caja a 768 px | Administración a 390 px |
+| Caja a 768 px | Administración a 390 px | Constructor a 390 px |
+| --- | --- | --- |
+| ![Caja con filtro y venta activa](./integration-v2/caja-768.webp) | ![Dashboard con filtros y métricas](./integration-v2/dashboard-390.webp) | ![Constructor fotográfico en móvil](./integration-v2/constructor-390.png) |
+
+## Verificación posterior a la integración
+
+La integración se revisó sobre `main` en `f67c0ad` (PR #32) usando la base Turso aislada `rosinelda-ops-demo`, sin tocar producción.
+
+| Comando | Resultado |
 | --- | --- |
-| ![Caja con filtro y venta activa](./integration-v2/caja-768.webp) | ![Dashboard con filtros y métricas](./integration-v2/dashboard-390.webp) |
+| `lint`, `typecheck`, `test`, `build` | Pasan; 24 pruebas unitarias. |
+| `db:verify-fresh`, `test:migrations` | Pasan; 18 migraciones, 0 violaciones FK y 7/7 escenarios. |
+| `check:client-secrets` | Pasa; 97 archivos revisados y 0 valores privados expuestos. |
+| `test:admin` | Pasa; dashboard, categorías, inventario, mermas, transferencias e idempotencia. |
+| `test:pos` | Pasa; búsqueda, filtro de categoría, pagos, factura, anulación y concurrencia. |
+| `test:finance` | Pasa; turnos, gastos, reportes y exportaciones. |
+| `test:security` | Pasa; origen, sesiones revocables, límites de acceso y encabezados. |
+| `test:integration` | Pasa; catálogo, constructor, recetas, carrito e IVA. |
+| `test:checkout`, `test:customer`, `test:redemption`, `test:branches`, `test:staff`, `test:catalog` | Pasan. |
+| `test:builder-ui`, `test:builder-photo` | Pasan; teclado, movimiento reducido, capas fotográficas y carrito. |
+| `test:v2-ui` | Pasa; 32 vistas a 390, 768, 1024 y 1440 px, sin desbordes, imágenes rotas ni errores de consola. Comprueba caja táctil a 768 px, dashboard a 390 px, constructor a 390 px y un único landmark principal. |
+
+Las suites que escriben inventario se ejecutaron secuencialmente sobre la base aislada. `test:v2-ui` quedó disponible como script reproducible y admite `V2_SCREENSHOTS_DIR` para guardar capturas.
+
 
