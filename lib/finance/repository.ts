@@ -4,6 +4,7 @@ import { listBranches } from "@/lib/branches/repository";
 import { listShifts, type ShiftView } from "@/lib/cash/shifts";
 import type { Staff } from "@/lib/pos/auth";
 import { listExpenses, type ExpenseView } from "./expenses";
+import { onlineAccountingDate, recognizedOnline } from "./recognition";
 
 export class FinanceError extends Error {
   constructor(message: string, readonly status = 400) {
@@ -142,8 +143,8 @@ export async function getFinanceReport(db: Client, staff: Staff, input: { from: 
     {
       sql: `SELECT p.branch_id,COUNT(*) AS count,SUM(p.total_cents) AS total,
         SUM(p.tax_cents) AS tax,SUM(p.discount_cents) AS discount
-        FROM public_orders p WHERE p.status IN ('confirmed','preparing','ready','delivered')
-          AND date(p.created_at,'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
+        FROM public_orders p WHERE ${recognizedOnline}
+          AND date(${onlineAccountingDate},'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
         GROUP BY p.branch_id`,
       args,
     },
@@ -164,8 +165,8 @@ export async function getFinanceReport(db: Client, staff: Staff, input: { from: 
     {
       sql: `SELECT pp.method,SUM(pp.amount_cents) AS total FROM public_order_payments pp
         JOIN public_orders p ON p.id=pp.order_id
-        WHERE p.status IN ('confirmed','preparing','ready','delivered')
-          AND date(p.created_at,'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
+        WHERE pp.status='authorized' AND pp.method='card' AND ${recognizedOnline}
+          AND date(${onlineAccountingDate},'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
         GROUP BY pp.method`,
       args,
     },
@@ -177,10 +178,10 @@ export async function getFinanceReport(db: Client, staff: Staff, input: { from: 
       args,
     },
     {
-      sql: `SELECT date(p.created_at,'-5 hours') AS period,p.branch_id,COUNT(*) AS count,
+      sql: `SELECT date(${onlineAccountingDate},'-5 hours') AS period,p.branch_id,COUNT(*) AS count,
         SUM(p.total_cents) AS total,SUM(p.tax_cents) AS tax,SUM(p.discount_cents) AS discount
-        FROM public_orders p WHERE p.status IN ('confirmed','preparing','ready','delivered')
-          AND date(p.created_at,'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
+        FROM public_orders p WHERE ${recognizedOnline}
+          AND date(${onlineAccountingDate},'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
         GROUP BY period,p.branch_id`,
       args,
     },
@@ -198,10 +199,10 @@ export async function getFinanceReport(db: Client, staff: Staff, input: { from: 
       args,
     },
     {
-      sql: `SELECT strftime('%Y-%m',p.created_at,'-5 hours') AS period,p.branch_id,COUNT(*) AS count,
+      sql: `SELECT strftime('%Y-%m',${onlineAccountingDate},'-5 hours') AS period,p.branch_id,COUNT(*) AS count,
         SUM(p.total_cents) AS total,SUM(p.tax_cents) AS tax,SUM(p.discount_cents) AS discount
-        FROM public_orders p WHERE p.status IN ('confirmed','preparing','ready','delivered')
-          AND date(p.created_at,'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
+        FROM public_orders p WHERE ${recognizedOnline}
+          AND date(${onlineAccountingDate},'-5 hours') BETWEEN ? AND ? AND ${onlineScope}
         GROUP BY period,p.branch_id`,
       args,
     },

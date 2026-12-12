@@ -34,6 +34,7 @@ let shiftId = null;
 let invoiceId = null;
 let expenseId = null;
 let publicOrderId = null;
+let pendingPublicOrderId = null;
 let publicTotal = 0;
 let publicTax = 0;
 let step = "preparación";
@@ -97,9 +98,9 @@ async function cleanup() {
       await tx.execute({ sql: `DELETE FROM expense_audit_events WHERE expense_id IN (${list})`, args: expenseIds });
       await tx.execute({ sql: `DELETE FROM expenses WHERE id IN (${list})`, args: expenseIds });
     }
-    if (publicOrderId) {
-      await tx.execute({ sql: "DELETE FROM public_order_payments WHERE order_id=?", args: [publicOrderId] });
-      await tx.execute({ sql: "DELETE FROM public_orders WHERE id=?", args: [publicOrderId] });
+    for (const id of [publicOrderId, pendingPublicOrderId].filter(Boolean)) {
+      await tx.execute({ sql: "DELETE FROM public_order_payments WHERE order_id=?", args: [id] });
+      await tx.execute({ sql: "DELETE FROM public_orders WHERE id=?", args: [id] });
     }
     await tx.commit();
   } catch (error) {
@@ -115,10 +116,14 @@ try {
 
   step = "sesión y permisos administrativos";
   await json(admin, "/api/finanzas", 401);
+  await json(admin, "/api/admin/dashboard", 401);
   await json(admin, "/api/finanzas/export?format=csv", 401);
   await json(admin, "/api/caja", 200, { action: "login", code: adminCode });
   await json(cashier, "/api/caja", 200, { action: "login", code: cashierCode });
   await json(cashier, "/api/finanzas", 403);
+  await json(cashier, "/api/admin/dashboard", 403);
+  await json(admin, "/api/admin/dashboard?branchId=foreign-dashboard", 403);
+  await json(admin, "/api/admin/dashboard?period=custom&from=2026-02-30&to=2026-03-03", 400);
   await json(cashier, "/api/finanzas/gastos", 403, {
     action: "create", key: randomUUID(), branchId: local2, category: "Prueba",
     description: "Gasto no autorizado", amount: 100, method: "cash", date: today,
@@ -126,6 +131,10 @@ try {
   await json(admin, "/api/finanzas?branchId=" + emptyBranch, 403);
 
   const initial = await report(admin);
+  const dashboardPath = "/api/admin/dashboard?period=today&branchId=" + local2;
+  const overviewBefore = await json(admin, dashboardPath, 200);
+  const yesterdayPath = "/api/admin/dashboard?period=yesterday&branchId=" + local2;
+  const yesterdayBefore = await json(admin, yesterdayPath, 200);
 
   step = "apertura de turno idempotente en Local 2";
   const opened = await json(admin, "/api/caja/turno", 200, {
@@ -213,14 +222,28 @@ try {
   publicTotal = publicSubtotal + publicTax;
   await db.execute({
     sql: `INSERT INTO public_orders(id,order_key,code,guest_name,branch_id,fulfillment,status,payment_method,payment_status,
-      tax_bps,subtotal_cents,tax_cents,total_cents,inventory_state)
-      VALUES (?,?,?,?,?,'pickup','confirmed','cash','pending',?,?,?,?,'none')`,
-    args: [publicOrderId, publicOrderKey, publicCode, "Invitado Finanzas", local2, view.taxBps, publicSubtotal, publicTax, publicTotal],
+      tax_bps,subtotal_cents,tax_cents,total_cents,inventory_state,created_at,confirmed_at)
+      VALUES (?,?,?,?,?,'pickup','confirmed','card','authorized',?,?,?,?,'none',?,?)`,
+    args: [publicOrderId, publicOrderKey, publicCode, "Invitado Finanzas", local2, view.taxBps, publicSubtotal, publicTax, publicTotal,
+      today + "T04:59:59Z", today + "T05:00:00Z"],
   });
   await db.execute({
-    sql: "INSERT INTO public_order_payments(order_id,amount_cents,method,status) VALUES (?,?,'cash','pending')",
+    sql: "INSERT INTO public_order_payments(order_id,amount_cents,method,status) VALUES (?,?,'card','authorized')",
     args: [publicOrderId, publicTotal],
   });
+  pendingPublicOrderId = "finance-cash-" + randomUUID();
+  await db.batch([
+    {
+      sql: `INSERT INTO public_orders(id,order_key,code,guest_name,branch_id,fulfillment,status,payment_method,payment_status,
+        tax_bps,subtotal_cents,tax_cents,total_cents,confirmed_at)
+        VALUES (?,?,?,?,?,'pickup','confirmed','cash','pending',?,?,?,?,CURRENT_TIMESTAMP)`,
+      args: [pendingPublicOrderId, randomUUID(), "PED-CASH-" + randomUUID(), "Invitado ficticio", local2, view.taxBps, publicSubtotal, publicTax, publicTotal],
+    },
+    {
+      sql: "INSERT INTO public_order_payments(order_id,amount_cents,method,status) VALUES (?,?,'cash','pending')",
+      args: [pendingPublicOrderId, publicTotal],
+    },
+  ], "write");
   const [posDuplicate] = await query("SELECT COUNT(*) AS count FROM orders WHERE checkout_key=? OR id=?", [publicOrderKey, publicOrderId]);
   assert.equal(posDuplicate.count, 0, "El pedido público no debe crear una venta de caja paralela.");
 
@@ -238,7 +261,15 @@ try {
   assert.equal(delta(afterBranch, initialBranch, "operatingResult"), expectedTotal - invoice.tax - 1000 + publicTotal - publicTax);
   assert.equal(delta(afterSale.totals, initial.totals, "net"), expectedTotal + publicTotal);
   assert.equal(delta(afterSale.totals, initial.totals, "onlineCount"), 1);
-  assert.equal(delta(afterSale.totals.payments, initial.totals.payments, "cash"), expectedTotal + publicTotal);
+  assert.equal(delta(afterSale.totals.payments, initial.totals.payments, "cash"), expectedTotal);
+  assert.equal(delta(afterSale.totals.payments, initial.totals.payments, "card"), publicTotal);
+  const overview = await json(admin, dashboardPath, 200);
+  assert.equal(delta(overview.sales.period, overviewBefore.sales.period, "cents"), expectedTotal + publicTotal);
+  assert.equal(delta(overview.sales.period, overviewBefore.sales.period, "count"), 2);
+  assert.equal(delta(overview.sales.onlineCashPending, overviewBefore.sales.onlineCashPending, "cents"), publicTotal);
+  assert.deepEqual(overview.sales.byBranch.map((item) => item.id), [local2]);
+  assert.deepEqual((await json(admin, yesterdayPath, 200)).sales.period, yesterdayBefore.sales.period);
+  assert.equal(overview.timeZone, "America/Guayaquil");
   const day = afterSale.daily.find((item) => item.period === today && item.id === local2);
   assert(day, "El dashboard debe incluir el día y la sucursal.");
   assert.equal(day.net - (initial.daily.find((item) => item.period === today && item.id === local2)?.net ?? 0), expectedTotal + publicTotal);
@@ -267,6 +298,9 @@ try {
   const financePage = await admin.newPage();
   financePage.setDefaultTimeout(12000);
   await financePage.setViewportSize({ width: 1440, height: 1000 });
+  await financePage.goto("/admin?period=today&branchId=" + local2);
+  await financePage.getByRole("heading", { name: "Resumen operativo" }).waitFor();
+  await screen(financePage, "dashboard-operativo-escritorio.png");
   await financePage.goto("/admin/finanzas");
   await financePage.getByRole("heading", { name: "Dashboard financiero", exact: true }).waitFor();
   await financePage.getByRole("heading", { name: /Comparación por sucursal/ }).waitFor();
@@ -287,7 +321,7 @@ try {
   await financePage.close();
 
   step = "cierre de turno con efectivo esperado y diferencia";
-  // El pedido público en efectivo se reporta una sola vez, pero no pertenece al turno de caja.
+  // El efectivo web pendiente se muestra aparte y no pertenece al turno de caja.
   const expectedCash = 10000 + expectedTotal - 1000;
   const closeKey = randomUUID();
   const closed = await json(admin, "/api/caja/turno", 200, {
