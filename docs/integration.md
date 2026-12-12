@@ -12,6 +12,7 @@ Rama `integration/rosinelda-unified`: reúne todos los avances aprobados sobre `
 | #22 | Constructor con capas fotográficas | integrado |
 | #24 | Correcciones finales del constructor | integrado |
 | #25 | Análisis competitivo (docs) | integrado |
+| #26 | Dashboard administrativo y conciliación financiera | integrado |
 
 **No integrados (obsoletos):** #17 (catálogo anterior, sustituido por #20) y #18 (constructor SVG anterior, sustituido por #22+#24).
 
@@ -26,6 +27,14 @@ Rama `integration/rosinelda-unified`: reúne todos los avances aprobados sobre `
 | `014_customer_identity.sql` | identidad sintética (renombrada desde `013_customer_identity.sql`) |
 | `015_admin_catalog_inventory.sql` | historial de productos y entradas de inventario (renombrada desde `014_admin_catalog_inventory.sql`) |
 
+### Estrategia para bases existentes (idempotencia)
+
+Se detectó que `rosinelda-identity-preview` tiene registrada `013_customer_identity.sql` (nombre anterior), mientras `rosinelda-smart-db` usa los nombres nuevos. Para que **cualquier** base (limpia, actualizada o con historial anterior) migre sin errores:
+
+- `scripts/database.mjs` aplica cada sentencia tolerando `duplicate column name` y `already exists` (objetos ya creados se omiten).
+- Las migraciones usan `IF NOT EXISTS` en tablas, índices y vistas.
+- `db:verify-fresh` valida 15 migraciones, 61 tablas, 5 vistas, 0 violaciones de claves foráneas, en base limpia y con reaplicación simulada (sin duplicados).
+
 ## Conflictos resueltos
 
 - `package.json`: scripts `test:staff`/`test:admin` + `demo:accounts`.
@@ -34,9 +43,9 @@ Rama `integration/rosinelda-unified`: reúne todos los avances aprobados sobre `
 
 ## Pruebas ejecutadas (base de demostración)
 
-`lint`, `typecheck`, `test` (20), `build`, `db:verify-fresh`, `db:verify`, `test:catalog`, `test:integration`, `test:security`, `test:branches`, `test:customer`, `test:checkout`, `test:redemption`, `test:pos`, `test:finance`, `test:staff`, `test:builder-ui`, `test:builder-photo` — **todas pasan**.
+`lint`, `typecheck`, `test` (22), `build`, `db:verify-fresh`, `db:verify`, `test:catalog`, `test:integration`, `test:security`, `test:branches`, `test:customer`, `test:checkout`, `test:redemption`, `test:pos`, `test:finance`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:admin` — **todas pasan**.
 
-`test:admin` **no se ejecutó**: exige una base dedicada `rosinelda-admin-demo-*` (guarda de seguridad de escritura) que no está disponible en este entorno.
+`test:admin` se ejecutó contra la base dedicada `rosinelda-admin-demo` (creación de producto, receta, foto, entrada de mercadería, mínimos, cambio de precio, venta, factura, desactivación, permisos y diseño responsive).
 
 ## Variables de entorno nuevas (identidad)
 
