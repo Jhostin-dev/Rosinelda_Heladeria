@@ -3,6 +3,7 @@ export const legacyBranchId = "demo-local-1";
 export type Branch = { id: string; code: string; name: string; active: boolean };
 export type BranchAccess = {
   organization: string;
+  organizationId: string;
   staff: string;
   role: "admin" | "cashier";
   branches: Branch[];

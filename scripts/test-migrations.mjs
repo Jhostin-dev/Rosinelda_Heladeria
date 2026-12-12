@@ -51,7 +51,8 @@ function ok(label) {
   assert.equal(names.length, allFiles.length, "base limpia aplica todas las migraciones");
   assert(names.includes("014_customer_identity.sql") && names.includes("015_admin_catalog_inventory.sql")
     && names.includes("016_operations_v2.sql") && names.includes("017_staff_sessions.sql")
-    && names.includes("018_category_admin.sql"));
+    && names.includes("018_category_admin.sql") && names.includes("019_staff_accounts.sql")
+    && names.includes("020_demo_environment.sql"));
   assert.equal(events.filter((e) => e.startsWith("aplicada")).length, allFiles.length);
   ok(`base limpia aplica las ${allFiles.length} migraciones`);
   db.close();

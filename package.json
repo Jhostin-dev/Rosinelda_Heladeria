@@ -33,7 +33,8 @@
     "check:client-secrets": "node scripts/check-client-secrets.mjs",
     "test:staff": "node scripts/test-staff.mjs",
     "test:admin": "node scripts/test-admin.mjs",
-    "demo:accounts": "tsx scripts/demo-accounts.ts"
+    "demo:accounts": "tsx scripts/demo-accounts.ts",
+    "provision:staff": "tsx scripts/provision-staff.ts"
   },
   "engines": {
     "node": ">=22"

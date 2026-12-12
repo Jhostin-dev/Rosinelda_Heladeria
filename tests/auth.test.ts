@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { demoCapabilities } from "../lib/auth/demo-policy";
+import { demoCapabilities, isDemoMarker } from "../lib/auth/demo-policy";
 import { destinationForRole, parseAccessRole } from "../lib/auth/access";
 
 const isolated = "libsql://rosinelda-ops-demo-jhostin-dev.aws-sa-east-1.turso.io";
@@ -18,6 +18,13 @@ test("la demo solo se habilita con banderas explícitas y una base aislada", () 
   }), { client: false, staff: false });
   assert.deepEqual(demoCapabilities({ databaseUrl: "not-a-url", unified: "1", staff: "1" }),
     { client: false, staff: false });
+});
+
+test("la marca de entorno demo debe existir en la base", () => {
+  assert.equal(isDemoMarker("demo-isolated"), true);
+  assert.equal(isDemoMarker("production"), false);
+  assert.equal(isDemoMarker(null), false);
+  assert.equal(isDemoMarker(""), false);
 });
 
 test("el rol de acceso se limita a las tres opciones conocidas", () => {

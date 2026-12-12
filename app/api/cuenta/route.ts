@@ -84,10 +84,12 @@ export async function POST(request: NextRequest) {
     if (!db) throw new CustomerError("Configura Turso Cloud para usar las cuentas del club.", 503);
 
     if (input.action === "demo-login") {
-      if (!demoAccess().client) {
+      if (!(await demoAccess(db)).client) {
         return json({ error: "La demo del Club no está habilitada en este entorno." }, 403);
       }
-      const result = await login(db, { ...demoClientCredentials, ip: clientIp(request) || undefined });
+      const credentials = demoClientCredentials();
+      if (!credentials) return json({ error: "La demo del Club no está configurada." }, 503);
+      const result = await login(db, { ...credentials, ip: clientIp(request) || undefined });
       const response = json({ ok: true, customer: result.customer });
       response.cookies.set(customerCookie, result.token, cookieOptions(request));
       return response;

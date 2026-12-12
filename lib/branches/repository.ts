@@ -30,13 +30,14 @@ function branchFrom(row: Row): Branch {
 
 export async function listBranches(db: Client, staff: Staff): Promise<BranchAccess | null> {
   const [identity, branches] = await db.batch([
-    { sql: `SELECT o.name AS organization,so.display_name,s.role ${membership} WHERE so.staff_id=?`, args: [staff.id] },
+    { sql: `SELECT so.organization_id,o.name AS organization,so.display_name,s.role ${membership} WHERE so.staff_id=?`, args: [staff.id] },
     { sql: visibleBranches + " ORDER BY b.code", args: [staff.id] },
   ], "read");
   const [actor] = identity.rows;
   if (!actor) return null;
   return {
     organization: String(actor.organization),
+    organizationId: String(actor.organization_id),
     staff: String(actor.display_name),
     role: actor.role === "admin" ? "admin" : "cashier",
     branches: branches.rows.map(branchFrom),

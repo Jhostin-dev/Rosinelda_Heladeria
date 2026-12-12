@@ -5,8 +5,9 @@ import { identityDigest } from "@/lib/customers/identity";
 import { validMembershipCode } from "@/lib/customers/model";
 import { findMemberForPos } from "@/lib/customers/repository";
 import { getDatabase } from "@/lib/db/client";
-import { demoAccess } from "@/lib/auth/demo";
-import { authenticate, login, loginAsRole, logout, posCookie, sessionSeconds } from "@/lib/pos/auth";
+import { demoAccess, demoStaffCredentials } from "@/lib/auth/demo";
+import { authenticate, codeLoginEnabled, login, logout, posCookie, sessionSeconds } from "@/lib/pos/auth";
+import { loginStaffWithPassword } from "@/lib/pos/accounts";
 import { parseCheckout, validKey } from "@/lib/pos/model";
 import { findInvoice, readInvoice, readPos } from "@/lib/pos/read";
 import { checkout, SaleError, voidInvoice } from "@/lib/pos/sales";
@@ -94,6 +95,9 @@ export async function POST(request: NextRequest) {
     const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
       || request.headers.get("x-real-ip") || undefined;
     if (input.action === "login" && typeof input.code === "string" && input.code.length <= 200) {
+      if (!codeLoginEnabled()) {
+        return json({ error: "El acceso por código está desactivado. Usa tu cuenta individual en /iniciar-sesion." }, 403);
+      }
       const expectedRole = input.expectedRole === "admin" ? "admin"
         : input.expectedRole === "cashier" ? "cashier" : undefined;
       const result = await login(db, input.code, forwarded, expectedRole);
@@ -107,12 +111,20 @@ export async function POST(request: NextRequest) {
       return response;
     }
     if (input.action === "demo-login" && (input.role === "cashier" || input.role === "admin")) {
-      if (!demoAccess().staff) {
+      if (!(await demoAccess(db)).staff) {
         return json({ error: "La demo del personal no está habilitada en este entorno." }, 403);
       }
-      const result = await loginAsRole(db, input.role, forwarded);
-      if (!result || !("token" in result)) {
-        return json({ error: "La cuenta demo del personal no está disponible. Revisa el seed y los códigos privados." }, 503);
+      const credentials = demoStaffCredentials(input.role);
+      if (!credentials) {
+        return json({ error: "La cuenta demo del personal no está configurada en este entorno." }, 503);
+      }
+      const result = await loginStaffWithPassword(db, {
+        identifier: credentials.email, password: credentials.password, ip: forwarded,
+      });
+      if (result.status === "limited") return json({ error: "Demasiados intentos. Espera unos minutos." }, 429);
+      if (result.status !== "ok" || result.role !== input.role) {
+        if (result.status === "ok") await logout(db, result.token);
+        return json({ error: "La cuenta demo del personal no está disponible." }, 503);
       }
       const response = json({ ok: true, role: result.role });
       response.cookies.set(posCookie, result.token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
