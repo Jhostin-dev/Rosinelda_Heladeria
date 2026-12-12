@@ -203,13 +203,18 @@ try {
   stage = "pedido de invitado y seguimiento público";
   const guestContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const guestCart = await addProduct(guestContext);
-  const guestCheckout = await checkout(guestContext, guestCart, { guestName, guestEmail });
+  const deliveryNote = "Referencia ficticia de entrega para auditoría";
+  const guestCheckout = await checkout(guestContext, guestCart, { guestName, guestEmail, fulfillment: "delivery", deliveryNote });
   assert.equal(guestCheckout.status(), 200);
   const guestOrder = (await guestCheckout.json()).order;
   assert.equal(guestOrder.customerId, null);
   const guestPage = await guestContext.newPage();
   await guestPage.goto("/pedido/" + guestOrder.code);
   await guestPage.getByRole("heading", { name: guestOrder.code }).waitFor();
+  for (const privateValue of [guestName, guestEmail, deliveryNote]) {
+    assert.equal(await guestPage.getByText(privateValue, { exact: true }).count(), 0);
+    assert.equal((await guestPage.content()).includes(privateValue), false);
+  }
   assert(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screen(guestPage, "checkout-seguimiento-movil.webp");
 

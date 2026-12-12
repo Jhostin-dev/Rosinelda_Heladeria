@@ -306,7 +306,23 @@ export async function listStaffPublicOrders(db: Client, staff: Staff) {
 
 export async function getPublicOrderByCode(db: Client, code: string) {
   const [order] = await rows(db, "SELECT id FROM public_orders WHERE code=?", [normalizePublicOrderCode(code)]);
-  return order ? orderDetail(db, String(order.id)) : null;
+  const detail = order && await orderDetail(db, String(order.id));
+  if (!detail) return null;
+
+  return {
+    code: detail.code,
+    status: detail.status,
+    createdAt: detail.createdAt,
+    branchName: detail.branchName,
+    fulfillment: detail.fulfillment,
+    paymentMethod: detail.paymentMethod,
+    subtotal: detail.subtotal,
+    tax: detail.tax,
+    taxBps: detail.taxBps,
+    total: detail.total,
+    lines: detail.lines.map(({ name, quantity, subtotal }) => ({ name, quantity, subtotal })),
+    events: detail.events.map(({ id, eventType, createdAt }) => ({ id, eventType, createdAt })),
+  };
 }
 
 export async function createPublicOrder(db: Client, input: {
