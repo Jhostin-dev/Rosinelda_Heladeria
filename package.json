@@ -36,7 +36,8 @@
     "test:admin": "node scripts/test-admin.mjs",
     "demo:accounts": "tsx scripts/demo-accounts.ts",
     "provision:staff": "tsx scripts/provision-staff.ts",
-    "release:check": "node scripts/check-release.mjs"
+    "release:check": "node scripts/check-release.mjs",
+    "test:staff-navigation": "node scripts/test-staff-navigation.mjs"
   },
   "engines": {
     "node": ">=22"
