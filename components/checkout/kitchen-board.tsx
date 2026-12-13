@@ -83,17 +83,16 @@ export function KitchenBoard() {
       <span className="catalog-icon"><Clock3 size={30} strokeWidth={1.6} aria-hidden /></span>
       <div><h3>No hay pedidos en tus sucursales</h3><p>Los pedidos web aparecerán aquí en cuanto se registren.</p></div>
     </div>}
-    {!!orders?.length && <div className="staff-admin-grid">
+    {!!orders?.length && <div className="kitchen-board">
       {columns.map((column) => {
         const items = orders.filter((order) => order.status === column.status);
-        return <section className="pos-card" key={column.status} aria-label={column.title}>
-          <h2>{column.title} ({items.length})</h2>
-          {items.length === 0 ? <p>Sin pedidos.</p> : <ul className="pos-order-list">
+        return <section className={"kitchen-lane status-" + column.status} key={column.status} aria-label={column.title}>
+          <h2>{column.title} <span aria-label={items.length + " pedidos"}>{items.length}</span></h2>
+          {items.length === 0 ? <p className="kitchen-empty">Sin pedidos</p> : <ul className="pos-order-list">
             {items.map((order) => <li key={order.id} className={"pos-order status-" + order.status}>
               <div className="pos-order-top">
                 <div><p className="pos-order-code">{order.code}</p>
                   <p>{formatDate(order.createdAt)} · {ageMinutes(order.createdAt) ?? "—"} min</p></div>
-                <span className={"status-badge status-" + order.status}>{publicStatusLabel(order.status)}</span>
               </div>
               <p className="pos-order-items">{order.itemsLabel || order.itemCount + " productos"}</p>
               <div className="pos-order-meta">
