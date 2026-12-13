@@ -264,6 +264,11 @@ body { margin: 0; background: var(--cream); color: var(--ink); font-family: var(
 .footer-info-list { list-style: none; padding: 0; margin: 0; display: grid; gap: .65rem; }
 .footer-info-list li { display: flex; align-items: flex-start; gap: .55rem; color: color-mix(in srgb, var(--brand-white) 90%, transparent); font-size: .92rem; line-height: 1.45; }
 .footer-info-list svg { flex: none; margin-top: .2rem; color: var(--brand-yellow); }
+.footer-map { margin: 1rem 0 .65rem; max-inline-size: 26rem; }
+.footer-map img { display: block; width: 100%; height: auto; border-radius: .8rem; }
+.footer-map figcaption { margin-top: .35rem; font-size: .78rem; }
+.footer-map figcaption a, .footer-directions { color: var(--brand-white); text-decoration: underline; text-underline-offset: .18em; }
+.footer-directions { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 700; }
 .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 1.5rem; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid color-mix(in srgb, var(--brand-beige) 28%, transparent); font-size: .85rem; }
 .footer-bottom p { margin: 0; }
 .site-footer :focus-visible, .button-primary:focus-visible { outline-color: currentColor; }

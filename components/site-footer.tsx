@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { MapPin, Share2 } from "lucide-react";
 import { BrandLogo } from "./brand-logo";
@@ -37,17 +38,28 @@ export function SiteFooter() {
         </nav>
 
         <div className="footer-col">
-          <h2>Local y atención</h2>
+          <h2>Encuéntranos</h2>
           <ul className="footer-info-list">
             <li>
               <MapPin size={16} aria-hidden />
-              <a href="https://maps.app.goo.gl/9uK4Ueocj9g15CEJ6">Ubicación en Google Maps</a>
+              <span>Bartolomé García 345 y Av. Teodoro Gómez de la Torre, Ibarra, Ecuador.</span>
             </li>
             <li>
               <Share2 size={16} aria-hidden />
               <span><a href="https://www.instagram.com/rosinelda_ec">Instagram</a> · <a href="https://www.facebook.com/rosineldaec">Facebook</a></span>
             </li>
           </ul>
+          <figure className="footer-map">
+            <Image
+              src="/images/mapa-ibarra.webp"
+              alt="Mapa de Ibarra con la ubicación de La Rosinelda marcada"
+              width={960}
+              height={560}
+              sizes="(max-width: 700px) 92vw, 420px"
+            />
+            <figcaption><a href="https://www.openstreetmap.org/copyright">© colaboradores de OpenStreetMap</a></figcaption>
+          </figure>
+          <a className="footer-directions" href="https://maps.app.goo.gl/9uK4Ueocj9g15CEJ6">Ir a Google Maps</a>
         </div>
       </div>
 
