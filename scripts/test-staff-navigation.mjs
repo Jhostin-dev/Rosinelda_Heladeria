@@ -98,6 +98,9 @@ try {
   await cashier.waitForURL("**/caja");
   const denied = await cashier.request.get("/api/admin/dashboard");
   assert.equal(denied.status(), 403);
+  await cashier.goto("/admin", { waitUntil: "domcontentloaded" });
+  await cashier.waitForURL("**/caja");
+  assert.equal(new URL(cashier.url()).pathname, "/caja");
   await cashier.getByRole("button", { name: "Cerrar sesión" }).click();
   await cashierHeader.waitFor({ state: "hidden" });
   console.log("Cajero: Cocina, Caja, autorización del servidor y cierre de sesión");
