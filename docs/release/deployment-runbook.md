@@ -143,7 +143,7 @@ El migrador aplica únicamente migraciones ausentes y registra cada nombre. Las 
 npm.cmd run release:check
 $postflight = $LASTEXITCODE
 switch ($postflight) {
-  0 { Write-Host "Esquema y roles mínimos verificados." }
+  0 { Write-Host "Comprobación sin bloqueos para la configuración actual; revisar las advertencias y verificar las cuentas activas antes de habilitar el acceso individual" }
   1 { Write-Warning "Bloqueo confirmado; revisar cuentas/roles o el detalle." }
   2 { Write-Error "Verificación incompleta; detener y revisar." }
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-const runbook = readFileSync(new URL("../docs/release/deployment-runbook.md", import.meta.url), "utf8");
+const runbook = readFileSync(new URL("../docs/release/deployment-runbook.md", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const blocks: string[] = [...runbook.matchAll(/```powershell\n([\s\S]*?)```/g)].map((match) => match[1]);
 const preflightBlock = blocks.find((block: string) => block.includes("$preflight = $LASTEXITCODE")) ?? "";
 const postflightBlock = blocks.find((block: string) => block.includes("$postflight = $LASTEXITCODE")) ?? "";
