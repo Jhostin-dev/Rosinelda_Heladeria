@@ -177,18 +177,31 @@ $env:STAFF_PASSWORD="<contraseña privada 12+>"
 $env:STAFF_ROLE="cashier"
 $env:STAFF_BRANCH_IDS="<ids de sucursal>"
 npm.cmd run provision:staff
+
+$env:STAFF_EMAIL="<correo cocina>"
+$env:STAFF_USERNAME="<usuario cocina>"
+$env:STAFF_NAME="<nombre cocina>"
+$env:STAFF_PASSWORD="<contraseña privada 12+>"
+$env:STAFF_ROLE="kitchen"
+$env:STAFF_BRANCH_IDS="<ids de sucursal>"
+npm.cmd run provision:staff
 ```
 
 No usar `PROVISION_DEMO_ISOLATION=1` en producción.
+
+La migración `021_kitchen_role.sql` añade `staff_users.job_role='kitchen'` sin reconstruir la tabla. El rol efectivo se resuelve en el servidor con `COALESCE(job_role, role)` y las cuentas de cocina también requieren sucursal.
 
 Verificar:
 
 - Login de administrador → `/admin`.
 - Login de cajero → `/caja`.
-- Cajero no accede a `/admin`.
+- Login de cocina → `/caja/cocina`.
+- Cajero no accede a `/admin` ni gestiona caja; cocina no accede a caja, turnos, recompensas ni administración.
 - Sucursal autorizada correcta.
 - Logout y cambio de contraseña.
 - Recuperación mediante un segundo administrador.
+
+Los turnos los abre un administrador para un cajero concreto y los cierra/conciliará administración. El cajero solo consulta su turno; una venta de caja exige turno abierto.
 
 ## 5. Retirar códigos heredados
 

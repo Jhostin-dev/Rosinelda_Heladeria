@@ -13,7 +13,7 @@ Alcance: `origin/main`, producción, base Turso comercial y entorno aislado. No 
 | PR abiertos | Ninguno al momento de esta foto |
 | PR históricos #23, #24, #26 | Cerrados; sus HEAD forman parte de la ascendencia de `main`; sus PR no se fusionaron por separado, pero sus cambios ya están incorporados |
 | Alcance de la foto | Estado observado el 13/12/2026; no es una cola de PR permanente |
-| Migraciones en Git | 001–020 |
+| Migraciones en Git | 001-021 |
 | Scripts | `package.json` confirmado; incluye pruebas, migraciones, demo y aprovisionamiento |
 | Documentación | README, contratos, auditorías y diseño V2 presentes |
 
@@ -43,7 +43,7 @@ Base inspeccionada en modo lectura: `rosinelda-smart-db` (2.0 MB).
 | Comprobación | Resultado |
 | --- | --- |
 | Migraciones aplicadas | 15: `001`–`015` |
-| Migraciones ausentes | `016`, `017`, `018`, `019`, `020` |
+| Migraciones ausentes | `016`, `017`, `018`, `019`, `020`, `021` |
 | `PRAGMA integrity_check` | `ok` |
 | Violaciones de claves foráneas | 0 |
 | Productos | 22; 22 activos; 1 comprable; 21 activos sin precio |
@@ -65,10 +65,10 @@ No se pudo confirmar desde Vercel qué base usa exactamente Production. La inspe
 
 Base `rosinelda-ops-demo`, usada para pruebas de escritura:
 
-- 20 migraciones aplicadas.
+- 21 migraciones aplicadas.
 - `staff_sessions`, `staff_accounts`, `staff_account_audit`, `environment_markers`, mermas y transferencias presentes.
 - Marca `environment_markers.profile=demo-isolated`.
-- Dos cuentas demo de personal aprovisionadas.
+- Tres cuentas demo de personal aprovisionadas (administrador, cajero y cocina).
 - `DEMO_UNIFIED_LOGIN=1`, `DEMO_STAFF_LOGIN=1` y credenciales demo privadas configuradas localmente.
 - No es una Preview de Vercel ni está conectada a producción.
 
@@ -83,7 +83,7 @@ Base `rosinelda-ops-demo`, usada para pruebas de escritura:
 
 | Problema | Gravedad | Causa | Solución | Estado |
 | --- | --- | --- | --- | --- |
-| Producción sin migraciones 016–020 | Crítica | Las migraciones se aplican manualmente y no se ejecutaron | Respaldo, ensayo aislado, autorización, migrar y verificar | Pendiente del propietario |
+| Producción sin migraciones 016-021 | Crítica | Las migraciones se aplican manualmente y no se ejecutaron | Respaldo, ensayo aislado, autorización, migrar y verificar | Pendiente del propietario |
 | Login de personal roto en producción | Crítica | Faltan `staff_sessions` y `staff_accounts` | Aplicar 017/019 y aprovisionar cuentas | Pendiente |
 | Cuentas de personal inexistentes en producción | Crítica | No hay `staff_accounts` | Ejecutar `provision:staff` con credenciales privadas | Pendiente del propietario |
 | Demo no desplegada como Preview | Alta | Solo existe base aislada local | Crear Preview con base y variables propias | Pendiente de configuración |
