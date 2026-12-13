@@ -23,16 +23,23 @@ const dateLabel = new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeZo
 const activityDate = new Intl.DateTimeFormat("es-EC", { dateStyle: "short", timeStyle: "short", timeZone: "America/Guayaquil" });
 
 export function OperationsNavigation() {
-  return <aside className="ops-sidebar">
-    <nav aria-label="Secciones de administración">
+  const navigation = <nav aria-label="Secciones de administración">
       {menus.map(({ label, links }) => <div className="ops-menu" key={label}>
         <p>{label}</p>
         {links.map(([Icon, href, name]) => <Link key={href} href={href} aria-current={href === "/admin" ? "page" : undefined}>
           <Icon size={17} aria-hidden /> {name}
         </Link>)}
       </div>)}
-    </nav>
-    <Link className="ops-cash-link" href="/caja">Abrir punto de venta <ArrowRight size={16} aria-hidden /></Link>
+    </nav>;
+  return <aside className="ops-sidebar">
+    <div className="ops-desktop-nav">
+      {navigation}
+      <Link className="ops-cash-link" href="/caja">Abrir punto de venta <ArrowRight size={16} aria-hidden /></Link>
+    </div>
+    <details className="ops-mobile-nav">
+      <summary>Secciones de administración <ChevronDown size={16} aria-hidden /></summary>
+      {navigation}
+    </details>
   </aside>;
 }
 

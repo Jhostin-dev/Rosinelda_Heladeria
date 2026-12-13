@@ -95,7 +95,13 @@
 .ops-custom[open] summary { border-color: var(--ink); }
 .ops-custom[open] summary svg { transform: rotate(180deg); }
 .ops-alerts a svg { flex: none; }
+.ops-mobile-nav { display: none; }
 @media (max-width: 760px) {
+  .ops-desktop-nav { display: none; }
+  .ops-mobile-nav { display: block; }
+  .ops-mobile-nav summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-block-size: 44px; padding-inline: .5rem; cursor: pointer; font-weight: 750; list-style: none; }
+  .ops-mobile-nav summary::-webkit-details-marker { display: none; }
+  .ops-mobile-nav[open] summary svg { transform: rotate(180deg); }
   .ops-sidebar nav, .ops-menu { flex-wrap: wrap; }
   .ops-sidebar nav { overflow: visible; }
   .ops-menu a { padding-inline: .5rem; }
