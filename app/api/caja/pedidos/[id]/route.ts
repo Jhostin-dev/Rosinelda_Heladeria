@@ -31,16 +31,20 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     const db = getDatabase();
     if (!db) return json({ error: "Configura Turso Cloud para actualizar pedidos." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
-    if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (!staff) return json({ error: "Abre una sesión de personal." }, 401);
 
     const body: unknown = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || !("action" in body) || !actions.has(String(body.action))) {
       return json({ error: "Acción de pedido inválida." }, 400);
     }
     const input = body as Record<string, unknown>;
+    const action = String(input.action);
+    if (staff.role === "kitchen" && action !== "preparing" && action !== "ready") {
+      return json({ error: "Cocina solo puede iniciar la preparación o marcar un pedido listo." }, 403);
+    }
     const note = typeof input.note === "string" ? input.note.trim() : "";
     if (note.length > 200) return json({ error: "La observación no puede superar los 200 caracteres." }, 400);
-    const order = await updatePublicOrder(db, staff, id, String(input.action), note);
+    const order = await updatePublicOrder(db, staff, id, action, note);
     return json({ ok: true, order });
   } catch (error) {
     return failed(error);

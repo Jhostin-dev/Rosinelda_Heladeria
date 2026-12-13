@@ -66,11 +66,13 @@ export async function createStaffAccount(db: Client, input: {
 
   const id = input.id ?? randomUUID();
   const passwordHash = await hashPassword(input.password);
+  const baseRole = input.role === "kitchen" ? "cashier" : input.role;
+  const jobRole = input.role === "kitchen" ? "kitchen" : null;
   const tx = await db.transaction("write");
   try {
     await tx.execute({
-      sql: "INSERT INTO staff_users(id,auth_subject,role,active) VALUES(?,?,?,1)",
-      args: [id, "staff:" + id, input.role],
+      sql: "INSERT INTO staff_users(id,auth_subject,role,active,job_role) VALUES(?,?,?,1,?)",
+      args: [id, "staff:" + id, baseRole, jobRole],
     });
     await tx.execute({
       sql: `INSERT INTO staff_accounts(staff_id,email,username,password_hash,display_name)
@@ -112,7 +114,7 @@ export async function loginStaffWithPassword(db: Client, input: {
   const address = input.ip?.trim() ? hashStaffIp(input.ip) : null;
 
   const [row] = (await db.execute({
-    sql: `SELECT u.id,u.role,u.active,a.password_hash
+    sql: `SELECT u.id,COALESCE(u.job_role,u.role) AS role,u.active,a.password_hash
       FROM staff_accounts a JOIN staff_users u ON u.id=a.staff_id
       WHERE a.email=? COLLATE NOCASE OR a.username=? COLLATE NOCASE`,
     args: [normalizedEmail, normalizedUsername],

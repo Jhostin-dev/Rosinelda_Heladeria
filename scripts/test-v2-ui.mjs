@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
+import { loginStaffRequest } from "./staff-login.mjs";
 
 const baseURL = new URL(process.argv[2] ?? "http://127.0.0.1:3949");
 assert(["127.0.0.1", "localhost"].includes(baseURL.hostname), "Usa el servidor de demostración local.");
@@ -12,9 +13,8 @@ const browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL
 
 async function context(role) {
   const ctx = await browser.newContext({ baseURL: baseURL.origin, reducedMotion: "reduce" });
-  if (role === "admin" || role === "cashier") {
-    const code = role === "admin" ? process.env.POS_ADMIN_CODE : process.env.POS_CASHIER_CODE;
-    assert.equal((await ctx.request.post("/api/caja", { data: { action: "login", code } })).status(), 200);
+  if (role === "admin" || role === "cashier" || role === "kitchen") {
+    await loginStaffRequest(ctx, role);
   }
   if (role === "customer") {
     assert.equal((await ctx.request.post("/api/cuenta", { data: {
@@ -28,11 +28,14 @@ try {
   const guest = await context("guest");
   const admin = await context("admin");
   const cashier = await context("cashier");
+  const kitchen = await context("kitchen");
   const customer = await context("customer");
   const routes = [
     [guest, "/", "inicio"], [guest, "/catalogo", "catalogo"], [guest, "/constructor", "constructor"],
     [guest, "/registro", "registro"], [guest, "/iniciar-sesion", "login"],
-    [admin, "/admin?period=month", "admin"], [cashier, "/caja", "caja"],
+    [admin, "/admin?period=month", "admin"], [admin, "/caja", "caja-admin"],
+    [cashier, "/caja", "caja"], [cashier, "/caja/pedidos", "pedidos"],
+    [cashier, "/caja/cocina", "cocina-consulta"], [kitchen, "/caja/cocina", "cocina"],
     [customer, "/mis-recompensas", "club"],
   ];
   if (output) await mkdir(output, { recursive: true });

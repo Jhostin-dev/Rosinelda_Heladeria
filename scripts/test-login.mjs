@@ -14,12 +14,14 @@ assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.ho
 
 const client = { identifier: process.env.DEMO_CLIENT_EMAIL, password: process.env.DEMO_CLIENT_PASSWORD };
 const cashier = { identifier: process.env.DEMO_CASHIER_EMAIL, password: process.env.DEMO_CASHIER_PASSWORD };
+const kitchen = { identifier: process.env.DEMO_KITCHEN_EMAIL, password: process.env.DEMO_KITCHEN_PASSWORD };
 const admin = { identifier: process.env.DEMO_ADMIN_EMAIL, password: process.env.DEMO_ADMIN_PASSWORD };
 for (const [name, value] of Object.entries({ client, cashier, admin })) {
   assert(value.identifier && value.password, "Configura las credenciales demo de " + name + ".");
 }
 const demoEnabled = process.env.DEMO_UNIFIED_LOGIN === "1";
 const staffDemoEnabled = demoEnabled && process.env.DEMO_STAFF_LOGIN === "1";
+const kitchenDemoEnabled = staffDemoEnabled && Boolean(kitchen.identifier && kitchen.password);
 const screenshots = process.env.LOGIN_SCREENSHOTS_DIR;
 const db = openDatabase();
 assert(db, "Configura la base aislada de Turso.");
@@ -61,10 +63,12 @@ try {
   const html = await page.content();
   assert.equal(html.includes(client.password), false, "La contraseña demo no debe llegar al HTML.");
   assert.equal(html.includes(cashier.password), false, "La contraseña de cajero no debe llegar al HTML.");
+  if (kitchen.password) assert.equal(html.includes(kitchen.password), false, "La contraseña de cocina no debe llegar al HTML.");
   assert.equal(html.includes(admin.password), false, "La contraseña administrativa no debe llegar al HTML.");
-  assert.equal(await page.locator(".unified-demo-card").count(), 3, "La sección de demos conserva tres tarjetas.");
+  assert.equal(await page.locator(".unified-demo-card").count(), 4, "La sección de demos conserva cuatro tarjetas.");
   assert.equal(await page.getByRole("button", { name: "Probar como cliente" }).isEnabled(), demoEnabled);
   assert.equal(await page.getByRole("button", { name: "Probar como cajero" }).isEnabled(), staffDemoEnabled);
+  assert.equal(await page.getByRole("button", { name: "Probar como cocina" }).isEnabled(), kitchenDemoEnabled);
   assert.equal(await page.getByRole("button", { name: "Probar como administrador" }).isEnabled(), staffDemoEnabled);
   assert.equal(await page.locator(".unified-login-panel").evaluate((node) => getComputedStyle(node).animationName), "none");
 
@@ -116,6 +120,24 @@ try {
   assert.equal((await cashierContext.request.post("/api/caja", { data: { action: "logout" } })).status(), 200);
   assert.equal((await cashierContext.request.get("/api/caja")).status(), 401);
   await cashierContext.close();
+
+  if (kitchenDemoEnabled) {
+    stage = "cocina válida y límites de módulo";
+    const kitchenContext = await context();
+    const kitchenPage = await kitchenContext.newPage();
+    await kitchenPage.goto("/iniciar-sesion", { waitUntil: "networkidle" });
+    await fillAndSubmit(kitchenPage, kitchen, "**/caja/cocina");
+    assert.equal((await kitchenContext.request.get("/api/caja/pedidos")).status(), 200);
+    assert.equal((await kitchenContext.request.get("/api/caja")).status(), 403);
+    assert.equal((await kitchenContext.request.post("/api/caja", { data: { action: "checkout" } })).status(), 403);
+    assert.equal((await kitchenContext.request.get("/api/admin/dashboard")).status(), 403);
+    const forbidden = await kitchenContext.request.post("/api/caja/pedidos/00000000-0000-0000-0000-000000000000", { data: { action: "confirm" } });
+    assert.equal(forbidden.status(), 403);
+    await kitchenPage.goto("/admin");
+    await kitchenPage.waitForURL("**/caja/cocina");
+    assert.equal((await kitchenContext.request.post("/api/caja", { data: { action: "logout" } })).status(), 200);
+    await kitchenContext.close();
+  }
 
   stage = "administrador válido";
   const adminContext = await context();

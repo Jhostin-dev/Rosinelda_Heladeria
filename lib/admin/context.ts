@@ -23,7 +23,7 @@ export async function checkAdmin(db: Pick<Client, "execute">, staff: Staff) {
   if (staff.role !== "admin" || !(await db.execute({
     sql: `SELECT 1 FROM staff_users s JOIN staff_organizations so ON so.staff_id=s.id
           JOIN organizations o ON o.id=so.organization_id AND o.active=1
-          WHERE s.id=? AND s.role='admin' AND s.active=1`,
+          WHERE s.id=? AND COALESCE(s.job_role,s.role)='admin' AND s.active=1`,
     args: [staff.id],
   })).rows.length) throw new AdminError("Solo administración puede realizar esta operación.", 403);
 }

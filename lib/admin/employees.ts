@@ -33,7 +33,7 @@ export async function listEmployees(db: Client, staff: Staff): Promise<EmployeeV
   await checkAdmin(db, staff);
   const access = await organizationFor(db, staff);
   const rows = await db.execute({
-    sql: `SELECT s.id,s.role,s.active,a.email,a.username,a.display_name,a.created_at,a.last_login_at,
+    sql: `SELECT s.id,COALESCE(s.job_role,s.role) AS role,s.active,a.email,a.username,a.display_name,a.created_at,a.last_login_at,
         (SELECT GROUP_CONCAT(b.name, ', ') FROM staff_branch_assignments ba
           JOIN branches b ON b.id=ba.branch_id WHERE ba.staff_id=s.id AND ba.active=1) AS branches
       FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id
@@ -66,10 +66,10 @@ export async function createEmployee(db: Client, staff: Staff, form: FormData) {
   if (!validEmail(email)) throw new AdminError("Escribe un correo válido.");
   if (!validStaffUsername(username)) throw new AdminError("El usuario debe tener de 3 a 32 caracteres válidos.");
   if (name.length < 2 || name.length > 80) throw new AdminError("El nombre debe tener de 2 a 80 caracteres.");
-  if (role !== "admin" && role !== "cashier") throw new AdminError("Elige el rol de la cuenta.");
+  if (role !== "admin" && role !== "cashier" && role !== "kitchen") throw new AdminError("Elige el rol de la cuenta.");
   const passwordIssue = staffPasswordProblem(password);
   if (passwordIssue) throw new AdminError(passwordIssue);
-  if (role === "cashier" && branchIds.length === 0) throw new AdminError("Un cajero necesita al menos una sucursal.");
+  if ((role === "cashier" || role === "kitchen") && branchIds.length === 0) throw new AdminError("Un cajero o cocinero necesita al menos una sucursal.");
   const allowed = new Set(access.branches.filter((branch) => branch.active).map((branch) => branch.id));
   if (branchIds.some((id) => !allowed.has(id))) throw new AdminError("Una sucursal no pertenece a tu organización.", 403);
   if (await staffIdentifierTaken(db, email, username)) throw new AdminError("Ese correo o usuario ya está en uso.", 409);
@@ -87,7 +87,7 @@ export async function createEmployee(db: Client, staff: Staff, form: FormData) {
 
 async function employeeTarget(tx: Pick<Client, "execute">, id: string, organization: string) {
   const [target] = (await tx.execute({
-    sql: `SELECT s.id,s.role,s.active FROM staff_users s JOIN staff_accounts a ON a.staff_id=s.id
+    sql: `SELECT s.id,COALESCE(s.job_role,s.role) AS role,s.active FROM staff_users s JOIN staff_accounts a ON a.staff_id=s.id
       JOIN staff_organizations so ON so.staff_id=s.id WHERE s.id=? AND so.organization_id=?`,
     args: [id, organization],
   })).rows;
@@ -98,13 +98,13 @@ async function employeeTarget(tx: Pick<Client, "execute">, id: string, organizat
 async function assertCanDeactivate(tx: Pick<Client, "execute">, staff: Staff, targetId: string, organization: string) {
   if (targetId === staff.id) throw new AdminError("No puedes desactivar tu propia cuenta.");
   const [target] = (await tx.execute({
-    sql: "SELECT role FROM staff_users WHERE id=?", args: [targetId],
+    sql: "SELECT COALESCE(job_role,role) AS role FROM staff_users WHERE id=?", args: [targetId],
   })).rows;
   if (target?.role !== "admin") return;
   const [count] = (await tx.execute({
     sql: `SELECT COUNT(*) AS count FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id
       JOIN staff_organizations so ON so.staff_id=s.id
-      WHERE so.organization_id=? AND s.role='admin' AND s.active=1`,
+      WHERE so.organization_id=? AND COALESCE(s.job_role,s.role)='admin' AND s.active=1`,
     args: [organization],
   })).rows;
   if (Number(count?.count ?? 0) <= 1) throw new AdminError("No puedes desactivar al último administrador activo.");

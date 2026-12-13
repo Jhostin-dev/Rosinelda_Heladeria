@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { BrandLogo } from "@/components/brand-logo";
 import { UnifiedLogin } from "@/components/auth/unified-login";
 import { demoAccess } from "@/lib/auth/demo";
+import { destinationForRole } from "@/lib/auth/access";
 import { getDatabase } from "@/lib/db/client";
 import { safeNextPath } from "@/lib/customers/model";
 import { currentCustomer } from "@/lib/customers/session";
@@ -24,12 +25,12 @@ export default async function LoginPage({ searchParams }: {
   const session = {
     customer: customer?.name ?? null,
     staff: staff?.role ?? null,
-  } as { customer: string | null; staff: "admin" | "cashier" | null };
+  } as { customer: string | null; staff: "admin" | "cashier" | "kitchen" | null };
 
-  if (staff) redirect(staff.role === "admin" ? "/admin" : "/caja");
+  if (staff) redirect(destinationForRole(staff.role));
   if (customer) redirect(customerNext);
 
-  const demo = db ? await demoAccess(db) : { client: false, staff: false };
+  const demo = db ? await demoAccess(db) : { client: false, staff: false, kitchen: false };
 
   return <main id="contenido" tabIndex={-1} className="shell section customer-page unified-login-page">
     <div className="unified-login-layout">

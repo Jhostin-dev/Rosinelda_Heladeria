@@ -435,6 +435,9 @@ const transitions: Record<string, { from: PublicOrderStatus[]; to: PublicOrderSt
 };
 
 export async function updatePublicOrder(db: Client, staff: Staff, orderId: string, action: string, note = "") {
+  if (staff.role === "kitchen" && action !== "preparing" && action !== "ready") {
+    throw new CheckoutError("Cocina solo puede iniciar la preparación o marcar un pedido listo.", 403);
+  }
   return write(db, async (tx) => {
     const [order] = await rows(tx, "SELECT * FROM public_orders WHERE id=?", [orderId]);
     if (!order) throw new CheckoutError("No se encontró el pedido.", 404);

@@ -9,7 +9,7 @@ const requiredMigrations = [
   "009_registration_limits.sql", "010_public_order_loyalty.sql", "011_branch_sales.sql", "012_shifts_expenses.sql",
   "013_catalog_publish.sql", "014_customer_identity.sql", "015_admin_catalog_inventory.sql",
   "016_operations_v2.sql", "017_staff_sessions.sql", "018_category_admin.sql",
-  "019_staff_accounts.sql", "020_demo_environment.sql",
+  "019_staff_accounts.sql", "020_demo_environment.sql", "021_kitchen_role.sql",
 ];
 const requiredTables = [
   "staff_sessions", "staff_accounts", "staff_account_audit", "environment_markers",
@@ -59,14 +59,15 @@ if (!db) {
     const integrity = integrityRows?.[0]?.integrity_check ?? null;
     const foreignKeyViolations = fkRows === null ? null : fkRows.length;
 
-    let counts = { staffAccounts: null, activeStaffAccounts: null, activeAdmins: null, activeCashiers: null };
+    let counts = { staffAccounts: null, activeStaffAccounts: null, activeAdmins: null, activeCashiers: null, activeKitchen: null };
     if (tables.has("staff_accounts") && tables.has("staff_users")) {
       const rows = await read("conteo de personal",
         `SELECT
           (SELECT COUNT(*) FROM staff_accounts) AS staff_accounts,
           (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1) AS active_staff_accounts,
-          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND s.role='admin') AS active_admins,
-          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND s.role='cashier') AS active_cashiers`);
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND COALESCE(s.job_role,s.role)='admin') AS active_admins,
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND COALESCE(s.job_role,s.role)='cashier') AS active_cashiers,
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND COALESCE(s.job_role,s.role)='kitchen') AS active_kitchen`);
       const row = rows?.[0];
       if (row) {
         counts = {
@@ -74,6 +75,7 @@ if (!db) {
           activeStaffAccounts: Number(row.active_staff_accounts),
           activeAdmins: Number(row.active_admins),
           activeCashiers: Number(row.active_cashiers),
+          activeKitchen: Number(row.active_kitchen),
         };
       }
     }

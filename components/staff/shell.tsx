@@ -5,5 +5,5 @@ import "./staff.css";
 
 export default async function StaffShell({ children }: { children: ReactNode }) {
   const staff = await currentStaff();
-  return <>{staff && <StaffNavigation admin={staff.role === "admin"} />}{children}</>;
+  return <>{staff && <StaffNavigation role={staff.role} />}{children}</>;
 }

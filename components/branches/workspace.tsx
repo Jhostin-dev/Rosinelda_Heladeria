@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Building2, ChevronRight, CircleCheck, MapPin, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { messageOf, posRequest } from "@/components/pos/client";
@@ -22,13 +23,14 @@ async function request<T>(query = "", data?: object): Promise<T> {
 }
 
 export function BranchWorkspace() {
+  const router = useRouter();
   const [access, setAccess] = useState<BranchAccess | null>(null);
   const [detail, setDetail] = useState<BranchDetail | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready" | "error">("loading");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
+  const roleLabel = access?.role === "admin" ? "Administración" : access?.role === "kitchen" ? "Cocina" : "Caja";
 
   async function load() {
     setState("loading");
@@ -90,9 +92,8 @@ export function BranchWorkspace() {
           setBusy(true);
           try {
             await posRequest("", { action: "logout" });
-            setAccess(null);
-            setDetail(null);
-            setState("login");
+            router.replace("/iniciar-sesion?next=/sucursales");
+            router.refresh();
           } catch (failure) { setError(messageOf(failure)); }
           finally { setBusy(false); }
         }}>Cerrar sesión</Button>
@@ -104,29 +105,16 @@ export function BranchWorkspace() {
       <p role="alert">{error}</p><Button type="button" onClick={() => void load()}>Reintentar</Button>
     </div>}
     {state === "login" && <section className="branches-auth branches-message" aria-labelledby="branches-login">
-      <h2 id="branches-login">Acceso del personal</h2>
-      <form onSubmit={async (event) => {
-        event.preventDefault();
-        setError("");
-        setBusy(true);
-        try {
-          await posRequest("", { action: "login", code });
-          setCode("");
-          await load();
-        } catch (failure) { setError(messageOf(failure)); }
-        finally { setBusy(false); }
-      }}>
-        <label htmlFor="branch-code">Código de personal</label>
-        <input id="branch-code" value={code} onChange={(event) => setCode(event.target.value)} type="password" autoComplete="current-password" required />
-        <Button type="submit" disabled={busy}>Iniciar sesión</Button>
-      </form>
+      <h2 id="branches-login">Sesión de personal</h2>
+      <p>Inicia sesión con tu cuenta individual para consultar las sucursales.</p>
+      <Link className="text-link" href="/iniciar-sesion?next=/sucursales">Ir a iniciar sesión</Link>
       {error && <p role="alert" className="branch-error">{error}</p>}
     </section>}
 
     {access && state === "ready" && <div className="branches-main">
       <aside className="branches-sidebar" aria-labelledby="branch-directory-title">
         <div className="branch-identity"><Users aria-hidden size={19} /><div>
-          <strong>{access.staff}</strong><p>{access.role === "admin" ? "Administración" : "Caja"}</p>
+          <strong>{access.staff}</strong><p>{roleLabel}</p>
         </div></div>
         <nav aria-labelledby="branch-directory-title">
           <h2 id="branch-directory-title">Tus locales</h2>
@@ -145,10 +133,10 @@ export function BranchWorkspace() {
             <div><h2 id="branch-detail-title">{detail.branch.name}</h2><p>{detail.branch.code} · {detail.branch.active ? "Activa" : "Inactiva"}</p></div>
           </header>
           {access.role === "admin" ? <div className="branch-staff">
-            <h3>Cajeros asignados</h3>
-            {!detail.cashiers.length && <p>No hay cajeros activos en la organización.</p>}
+            <h3>Personal asignado</h3>
+            {!detail.cashiers.length && <p>No hay personal activo en la organización.</p>}
             <ul>{detail.cashiers.map((cashier) => <li key={cashier.id}>
-              <div><strong>{cashier.name}</strong><p>{cashier.assigned ? "Con acceso" : "Sin acceso"}</p></div>
+              <div><strong>{cashier.name}</strong><p>{cashier.role === "kitchen" ? "Cocina" : "Cajero"} · {cashier.assigned ? "Con acceso" : "Sin acceso"}</p></div>
               <Button variant="outline" type="button" disabled={busy || !detail.branch.active}
                 aria-label={(cashier.assigned ? "Retirar acceso a " : "Asignar acceso a ") + cashier.name}
                 onClick={() => void assign(cashier.id, !cashier.assigned)}>

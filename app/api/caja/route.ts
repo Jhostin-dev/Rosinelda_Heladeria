@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
     if (!db) throw new SaleError("Configura Turso Cloud para abrir la caja.", 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no accede al punto de venta." }, 403);
     const branchId = request.nextUrl.searchParams.get("branchId")
       ?? request.nextUrl.searchParams.get("branch_id")
       ?? undefined;
@@ -110,8 +111,10 @@ export async function POST(request: NextRequest) {
       response.cookies.set(posCookie, result.token, { httpOnly: true, sameSite: "strict", secure, path: "/", maxAge: sessionSeconds });
       return response;
     }
-    if (input.action === "demo-login" && (input.role === "cashier" || input.role === "admin")) {
-      if (!(await demoAccess(db)).staff) {
+    if (input.action === "demo-login" && (input.role === "cashier" || input.role === "admin" || input.role === "kitchen")) {
+      const demo = await demoAccess(db);
+      const enabled = input.role === "kitchen" ? demo.kitchen : demo.staff;
+      if (!enabled) {
         return json({ error: "La demo del personal no está habilitada en este entorno." }, 403);
       }
       const credentials = demoStaffCredentials(input.role);
@@ -133,6 +136,7 @@ export async function POST(request: NextRequest) {
 
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no realiza operaciones de caja." }, 403);
     if (input.action === "member-lookup") {
       if (typeof input.branchId !== "string" || !validBranchIdentifier(input.branchId)
         || !await canUseBranch(db, staff, input.branchId)) return json({ error: "Sucursal no autorizada." }, 403);

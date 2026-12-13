@@ -14,11 +14,11 @@ export function demoClientCredentials() {
   };
 }
 
-export function demoStaffCredentials(role: "admin" | "cashier") {
-  const prefix = role === "admin" ? "DEMO_ADMIN" : "DEMO_CASHIER";
+export function demoStaffCredentials(role: "admin" | "cashier" | "kitchen") {
+  const prefix = role === "admin" ? "DEMO_ADMIN" : role === "cashier" ? "DEMO_CASHIER" : "DEMO_KITCHEN";
   if (!configured(process.env[prefix + "_PASSWORD"])) return null;
   const email = process.env[prefix + "_EMAIL"]?.trim()
-    || (role === "admin" ? "admin@demo.rosinelda" : "cajero@demo.rosinelda");
+    || (role === "admin" ? "admin@demo.rosinelda" : role === "cashier" ? "cajero@demo.rosinelda" : "cocina@demo.rosinelda");
   return email ? { email, password: process.env[prefix + "_PASSWORD"]! } : null;
 }
 
@@ -28,7 +28,7 @@ export async function demoAccess(db: Client) {
     unified: process.env.DEMO_UNIFIED_LOGIN,
     staff: process.env.DEMO_STAFF_LOGIN,
   });
-  if (!capabilities.client) return { client: false, staff: false };
+  if (!capabilities.client) return { client: false, staff: false, kitchen: false };
   let markerValue: string | null = null;
   try {
     const [marker] = (await db.execute({
@@ -37,14 +37,16 @@ export async function demoAccess(db: Client) {
     })).rows;
     markerValue = marker?.value === undefined ? null : String(marker.value);
   } catch {
-    return { client: false, staff: false };
+    return { client: false, staff: false, kitchen: false };
   }
   if (!isDemoMarker(markerValue)) {
-    return { client: false, staff: false };
+    return { client: false, staff: false, kitchen: false };
   }
+  const staff = capabilities.staff && configured(process.env.DEMO_ADMIN_PASSWORD)
+    && configured(process.env.DEMO_CASHIER_PASSWORD);
   return {
     client: configured(process.env.DEMO_CLIENT_PASSWORD),
-    staff: capabilities.staff && configured(process.env.DEMO_ADMIN_PASSWORD)
-      && configured(process.env.DEMO_CASHIER_PASSWORD),
+    staff,
+    kitchen: staff && configured(process.env.DEMO_KITCHEN_PASSWORD),
   };
 }

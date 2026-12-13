@@ -40,7 +40,6 @@ export function PosCheckout() {
   const [view, setView] = useState<PosView | null>(null);
   const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [category, setCategory] = useState("");
@@ -83,6 +82,12 @@ export function PosCheckout() {
     }, 0);
     return () => clearTimeout(initial);
   }, []);
+
+  useEffect(() => {
+    if (!locked) return;
+    router.replace("/iniciar-sesion?next=/caja");
+    router.refresh();
+  }, [locked, router]);
 
   function quantity(id: string, delta: number) {
     setCart((current) => ({ ...current, [id]: Math.max(0, Math.min(99, (current[id] ?? 0) + delta)) }));
@@ -166,25 +171,10 @@ export function PosCheckout() {
   if (loading) return <p role="status" className="catalog-status">Cargando caja…</p>;
 
   if (!view) return <section className="pos-login order-summary">
-    <h2>{locked ? "Acceso del personal" : "Caja no disponible"}</h2>
-    {locked && <form onSubmit={async (event) => {
-      event.preventDefault();
-      setError("");
-      setBusy(true);
-      try {
-        await posRequest("", { action: "login", code });
-        setCode("");
-        await refresh();
-        router.refresh();
-      } catch (failure) {
-        setError(messageOf(failure));
-      } finally { setBusy(false); }
-    }}>
-      <label htmlFor="pos-code">Código de caja</label>
-      <input id="pos-code" autoComplete="current-password" type="password" value={code} onChange={(event) => setCode(event.target.value)} required />
-      <Button type="submit" disabled={busy}>Abrir caja</Button>
-    </form>}
-    {error && <p role="alert" className="pos-error">{error}</p>}
+    <h2>{locked ? "Sesión requerida" : "Caja no disponible"}</h2>
+    {locked ? <p>Tu sesión de personal expiró. Te llevamos al acceso único para que vuelvas a entrar.</p>
+      : <p role="alert">{error || "Configura Turso Cloud para abrir la caja."}</p>}
+    {locked && <Button asChild><Link href="/iniciar-sesion?next=/caja">Ir a iniciar sesión</Link></Button>}
     {!locked && <Button type="button" onClick={() => void refresh()}>Reintentar</Button>}
   </section>;
 

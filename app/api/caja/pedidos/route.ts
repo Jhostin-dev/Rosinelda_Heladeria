@@ -12,8 +12,8 @@ export async function GET(request: NextRequest) {
     const db = getDatabase();
     if (!db) return json({ error: "Configura Turso Cloud para consultar pedidos." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
-    if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
-    return json({ orders: await listStaffPublicOrders(db, staff) });
+    if (!staff) return json({ error: "Abre una sesión de personal." }, 401);
+    return json({ orders: await listStaffPublicOrders(db, staff), role: staff.role });
   } catch {
     return json({ error: "No se pudieron consultar los pedidos." }, 503);
   }

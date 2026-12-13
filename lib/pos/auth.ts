@@ -5,7 +5,7 @@ import type { StaffRole } from "./model";
 
 export const posCookie = "rosinelda_pos";
 export const sessionSeconds = 4 * 60 * 60;
-const accounts = { admin: "demo-pos-admin", cashier: "demo-pos-cashier" } as const;
+const accounts = { admin: "demo-pos-admin", cashier: "demo-pos-cashier", kitchen: "demo-pos-kitchen" } as const;
 const maxIpFailures = 10;
 const maxIdentifierFailures = 5;
 const failureWindow = "15 minutes";
@@ -21,7 +21,7 @@ export function codeLoginEnabled() {
   return process.env.STAFF_CODE_LOGIN !== "0";
 }
 
-function codeFor(role: StaffRole) {
+function codeFor(role: "admin" | "cashier") {
   const code = role === "admin" ? process.env.POS_ADMIN_CODE : process.env.POS_CASHIER_CODE;
   return code && code.length >= 16 ? code : undefined;
 }
@@ -45,7 +45,7 @@ export function hashStaffIdentifier(identifier: string) {
 
 async function activeStaff(db: Client, role: StaffRole): Promise<Staff | null> {
   const result = await db.execute({
-    sql: "SELECT id FROM staff_users WHERE id = ? AND role = ? AND active = 1",
+    sql: "SELECT id FROM staff_users WHERE id = ? AND COALESCE(job_role,role) = ? AND active = 1",
     args: [accounts[role], role],
   });
   return result.rows.length ? { id: accounts[role], role } : null;
@@ -115,7 +115,7 @@ export async function loginAsRole(db: Client, role: StaffRole, ip?: string): Pro
 export async function authenticate(db: Client, cookie?: string) {
   if (!cookie || !/^[a-f0-9]{64}$/.test(cookie)) return null;
   const [row] = (await db.execute({
-    sql: `SELECT s.id,s.role FROM staff_sessions ss JOIN staff_users s ON s.id=ss.staff_id
+    sql: `SELECT s.id,COALESCE(s.job_role,s.role) AS role FROM staff_sessions ss JOIN staff_users s ON s.id=ss.staff_id
       WHERE ss.token_hash=? AND ss.revoked_at IS NULL AND ss.expires_at>CURRENT_TIMESTAMP AND s.active=1`,
     args: [hashStaffToken(cookie)],
   })).rows;

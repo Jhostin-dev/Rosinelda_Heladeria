@@ -17,7 +17,8 @@ export async function GET(request: NextRequest) {
     const db = getDatabase();
     if (!db) return unavailable();
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
-    if (!staff) return json({ error: "Inicia sesión con tu código de personal." }, 401);
+    if (!staff) return json({ error: "Inicia sesión con tu cuenta de personal." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no administra sucursales." }, 403);
     const branchId = request.nextUrl.searchParams.get("branchId");
     if (branchId === null) {
       const access = await listBranches(db, staff);

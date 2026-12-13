@@ -5,12 +5,12 @@ export type BranchAccess = {
   organization: string;
   organizationId: string;
   staff: string;
-  role: "admin" | "cashier";
+  role: "admin" | "cashier" | "kitchen";
   branches: Branch[];
 };
 export type BranchDetail = {
   branch: Branch;
-  cashiers: { id: string; name: string; assigned: boolean }[];
+  cashiers: { id: string; name: string; role: "cashier" | "kitchen"; assigned: boolean }[];
 };
 
 export function validBranchIdentifier(value: unknown): value is string {

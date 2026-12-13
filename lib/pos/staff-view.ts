@@ -2,11 +2,11 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { listBranches } from "@/lib/branches/repository";
 import { getDatabase } from "@/lib/db/client";
-import { requireStaff } from "./session";
+import { requireCashier } from "./session";
 import { readPos } from "./read";
 
 export async function staffView(branchId?: string) {
-  const staff = await requireStaff();
+  const staff = await requireCashier();
   const db = getDatabase();
   if (!db) throw new Error("Configura Turso Cloud para abrir caja.");
   const access = await listBranches(db, staff);

@@ -73,7 +73,7 @@ try {
     await admin.getByRole("link", { name: "Abrir punto de venta" }).click();
     await admin.waitForURL("**/caja");
     assert.equal(await header.getByRole("link", { name: "Nueva venta" }).getAttribute("aria-current"), "page");
-    await header.getByRole("link", { name: "Pedidos web", exact: true }).click();
+    await header.getByRole("link", { name: "Pedidos", exact: true }).click();
     await admin.waitForURL("**/caja/pedidos");
     await header.getByRole("link", { name: "Administración", exact: true }).click();
     await admin.waitForURL("**/admin");
@@ -86,14 +86,17 @@ try {
   }
   assert.deepEqual(errors, [], "Errores del navegador");
   await admin.getByRole("button", { name: "Cerrar sesión" }).click();
-  await admin.waitForURL("**/caja");
+  await admin.waitForURL("**/iniciar-sesion");
   await admin.getByRole("navigation", { name: "Navegación del personal" }).waitFor({ state: "hidden" });
 
   const cashier = await login("cajero", "/caja");
   const cashierHeader = cashier.getByRole("navigation", { name: "Navegación del personal" });
-  await cashierHeader.getByRole("link", { name: "Cocina", exact: true }).click();
-  await cashier.waitForURL("**/caja/cocina");
+  assert.equal(await cashierHeader.getByRole("link", { name: "Cocina", exact: true }).count(), 0);
   assert.equal(await cashierHeader.getByRole("link", { name: "Administración", exact: true }).count(), 0);
+  await cashierHeader.getByRole("link", { name: "Pedidos", exact: true }).click();
+  await cashier.waitForURL("**/caja/pedidos");
+  await cashier.goto("/caja/cocina");
+  await cashier.getByText("Vista de consulta.").waitFor();
   await cashierHeader.getByRole("link", { name: "Nueva venta" }).click();
   await cashier.waitForURL("**/caja");
   const denied = await cashier.request.get("/api/admin/dashboard");
@@ -103,7 +106,20 @@ try {
   assert.equal(new URL(cashier.url()).pathname, "/caja");
   await cashier.getByRole("button", { name: "Cerrar sesión" }).click();
   await cashierHeader.waitFor({ state: "hidden" });
-  console.log("Cajero: Cocina, Caja, autorización del servidor y cierre de sesión");
+  console.log("Cajero: Pedidos, consulta de Cocina, Caja, autorización del servidor y cierre de sesión");
+
+  const kitchen = await login("cocina", "/caja/cocina");
+  const kitchenHeader = kitchen.getByRole("navigation", { name: "Navegación del personal" });
+  assert.equal(await kitchenHeader.getByRole("link", { name: "Cocina", exact: true }).count(), 1);
+  assert.equal(await kitchenHeader.getByRole("link", { name: "Nueva venta", exact: true }).count(), 0);
+  assert.equal(await kitchenHeader.getByRole("link", { name: "Administración", exact: true }).count(), 0);
+  assert.equal((await kitchen.request.get("/api/caja")).status(), 403);
+  assert.equal((await kitchen.request.get("/api/caja/pedidos")).status(), 200);
+  await kitchen.goto("/caja");
+  await kitchen.waitForURL("**/caja/cocina");
+  await kitchen.getByRole("button", { name: "Cerrar sesión" }).click();
+  await kitchen.waitForURL("**/iniciar-sesion");
+  console.log("Cocina: acceso propio, pedidos y rechazo de caja/administración");
 } finally {
   await browser.close();
 }

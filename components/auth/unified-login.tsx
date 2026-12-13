@@ -4,19 +4,21 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight, CircleAlert, Eye, EyeOff, LayoutDashboard, LockKeyhole, Mail,
+  ArrowRight, ChefHat, CircleAlert, Eye, EyeOff, LayoutDashboard, LockKeyhole, Mail,
   Sparkles, Store, UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { destinationForRole, type AccessRole } from "@/lib/auth/access";
+import { destinationForRole } from "@/lib/auth/access";
 import { notifyCustomerChange } from "@/components/customer/client";
 
-type DemoState = { client: boolean; staff: boolean };
-type SessionState = { customer: string | null; staff: "admin" | "cashier" | null };
+type DemoRole = "client" | "admin" | "cashier" | "kitchen";
+type DemoState = { client: boolean; staff: boolean; kitchen: boolean };
+type SessionState = { customer: string | null; staff: "admin" | "cashier" | "kitchen" | null };
 
 const demoRoles = [
   { id: "client", label: "Probar como cliente", short: "Cliente", description: "Club Rosinelda, sellos y recompensas", icon: UserRound },
-  { id: "cashier", label: "Probar como cajero", short: "Cajero", description: "Punto de venta y gestión de pedidos", icon: Store },
+  { id: "cashier", label: "Probar como cajero", short: "Cajero", description: "Punto de venta, pedidos y turno", icon: Store },
+  { id: "kitchen", label: "Probar como cocina", short: "Cocina", description: "Pedidos y preparación en cocina", icon: ChefHat },
   { id: "admin", label: "Probar como administrador", short: "Administrador", description: "Control del negocio, inventario y reportes", icon: LayoutDashboard },
 ] as const;
 
@@ -30,12 +32,12 @@ export function UnifiedLogin({ next, demo, session }: {
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState<AccessRole | null>(null);
+  const [demoBusy, setDemoBusy] = useState<DemoRole | null>(null);
   const [error, setError] = useState("");
   const [demoError, setDemoError] = useState("");
 
   function destination(role: unknown) {
-    if (role === "admin" || role === "cashier") return destinationForRole(role);
+    if (role === "admin" || role === "cashier" || role === "kitchen") return destinationForRole(role);
     return next;
   }
 
@@ -62,7 +64,7 @@ export function UnifiedLogin({ next, demo, session }: {
     }
   }
 
-  async function demoLogin(target: AccessRole) {
+  async function demoLogin(target: DemoRole) {
     setError("");
     setDemoError("");
     setDemoBusy(target);
@@ -87,7 +89,7 @@ export function UnifiedLogin({ next, demo, session }: {
 
   const demoItems = demoRoles.map((role) => ({
     ...role,
-    available: role.id === "client" ? demo.client : demo.staff,
+    available: role.id === "client" ? demo.client : role.id === "kitchen" ? demo.kitchen : demo.staff,
   }));
 
   return <section className="unified-login-card" aria-labelledby="unified-login-title">
@@ -97,7 +99,7 @@ export function UnifiedLogin({ next, demo, session }: {
         {session.customer && <Link href="/mi-cuenta">Mi cuenta</Link>}
         {session.customer && session.staff && " · "}
         {session.staff && <Link href={destinationForRole(session.staff)}>
-          {session.staff === "admin" ? "Administración" : "Caja"}
+          {session.staff === "admin" ? "Administración" : session.staff === "kitchen" ? "Cocina" : "Caja"}
         </Link>}
       </span>
     </div>}
