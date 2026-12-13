@@ -1,8 +1,9 @@
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { evaluateRelease } from "../lib/release/preflight.mjs";
 
-// Comprobación de lanzamiento: solo lectura. No aplica migraciones ni modifica filas.
-const required = [
+// Preflight estrictamente de solo lectura. No aplica migraciones ni modifica filas.
+const requiredMigrations = [
   "001_initial.sql", "002_sales.sql", "003_promotions_loyalty_audit.sql", "004_pos.sql",
   "005_branches.sql", "006_customer_accounts.sql", "007_loyalty_redemption.sql", "008_public_checkout.sql",
   "009_registration_limits.sql", "010_public_order_loyalty.sql", "011_branch_sales.sql", "012_shifts_expenses.sql",
@@ -15,61 +16,110 @@ const requiredTables = [
   "inventory_writeoffs", "inventory_transfers", "admin_category_changes",
 ];
 
-const db = openDatabase();
-if (!db) throw new Error("Configura TURSO_DATABASE_URL y TURSO_AUTH_TOKEN de una base autorizada.");
-const safe = async (sql) => {
-  try { return (await db.execute(sql)).rows; } catch { return null; }
-};
-const tableExists = async (name) => Boolean((await safe(`SELECT 1 FROM sqlite_master WHERE type='table' AND name='${name.replaceAll("'", "''")}'`))?.length);
-const count = async (name) => tableExists(name).then(async (exists) => exists
-  ? Number((await safe(`SELECT COUNT(*) AS count FROM "${name.replaceAll('"', '""')}"`))?.[0]?.count ?? 0)
-  : null);
-
-try {
-  const applied = ((await safe("SELECT name FROM schema_migrations ORDER BY name")) ?? []).map((row) => String(row.name));
-  const missing = required.filter((name) => !applied.includes(name));
-  const extra = applied.filter((name) => !required.includes(name));
-  const tables = new Set(((await safe("SELECT name FROM sqlite_master WHERE type='table'")) ?? []).map((row) => String(row.name)));
-  const missingTables = requiredTables.filter((name) => !tables.has(name));
-  const integrityRow = (await safe("PRAGMA integrity_check"))?.[0]?.integrity_check ?? "unavailable";
-  const foreignKeys = ((await safe("PRAGMA foreign_key_check")) ?? []).length;
-  const marker = tables.has("environment_markers")
-    ? (await safe("SELECT value FROM environment_markers WHERE key='profile'"))?.[0]?.value ?? null
-    : null;
-  const counts = {
-    products: await count("products"),
-    orders: await count("orders"),
-    stock_movements: await count("stock_movements"),
-    staff_users: await count("staff_users"),
-    staff_accounts: await count("staff_accounts"),
-  };
-  const env = {
-    turso: Boolean(process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN),
-    adminCode: Boolean(process.env.POS_ADMIN_CODE?.length >= 16),
-    cashierCode: Boolean(process.env.POS_CASHIER_CODE?.length >= 16),
-    codeLoginDisabled: process.env.STAFF_CODE_LOGIN === "0",
-    blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim()),
-    demoLogin: process.env.DEMO_UNIFIED_LOGIN === "1",
-    staffDemoLogin: process.env.DEMO_STAFF_LOGIN === "1",
-  };
-
+function incomplete(message) {
   console.log(JSON.stringify({
-    database: new URL(process.env.TURSO_DATABASE_URL).hostname,
-    migrations: { applied: applied.length, missing, extra },
-    tables: { required: requiredTables.length, missing: missingTables },
-    integrity: integrityRow,
-    foreignKeyViolations: foreignKeys,
-    marker,
-    counts,
-    env,
-    warnings: [
-      ...(missing.length ? ["Faltan migraciones; el código desplegado puede requerir tablas ausentes."] : []),
-      ...(counts.staff_accounts === null || counts.staff_accounts === 0 ? ["No hay cuentas individuales de personal; el login unificado de personal no puede funcionar."] : []),
-      ...(env.codeLoginDisabled && (counts.staff_accounts === null || counts.staff_accounts === 0) ? ["STAFF_CODE_LOGIN=0 sin cuentas individuales deja el acceso de personal bloqueado."] : []),
-      ...(marker === "demo-isolated" ? ["La marca demo-isolated está presente; no debe existir en la base comercial."] : []),
-    ],
+    status: "incomplete",
+    exitCode: 2,
+    blockers: [],
+    warnings: [],
+    queryErrors: [message],
   }, null, 2));
-  if (missing.length || missingTables.length || integrityRow !== "ok" || foreignKeys > 0) process.exitCode = 1;
-} finally {
-  db.close();
+  process.exitCode = 2;
+}
+
+let db;
+try {
+  db = openDatabase();
+} catch {
+  incomplete("No se pudo abrir la base configurada.");
+}
+if (!db) {
+  incomplete("Configura TURSO_DATABASE_URL y TURSO_AUTH_TOKEN de una base autorizada.");
+} else {
+  const queryErrors = [];
+  const read = async (label, sql) => {
+    try {
+      return (await db.execute(sql)).rows;
+    } catch {
+      queryErrors.push(label);
+      return null;
+    }
+  };
+
+  try {
+    const appliedRows = await read("schema_migrations", "SELECT name FROM schema_migrations ORDER BY name");
+    const objectRows = await read("sqlite_master", "SELECT name FROM sqlite_master WHERE type='table'");
+    const integrityRows = await read("integrity_check", "PRAGMA integrity_check");
+    const fkRows = await read("foreign_key_check", "PRAGMA foreign_key_check");
+
+    const applied = (appliedRows ?? []).map((row) => String(row.name));
+    const missingMigrations = requiredMigrations.filter((name) => !applied.includes(name));
+    const tables = new Set((objectRows ?? []).map((row) => String(row.name)));
+    const missingTables = requiredTables.filter((name) => !tables.has(name));
+    const integrity = integrityRows?.[0]?.integrity_check ?? null;
+    const foreignKeyViolations = fkRows === null ? null : fkRows.length;
+
+    let counts = { staffAccounts: null, activeStaffAccounts: null, activeAdmins: null, activeCashiers: null };
+    if (tables.has("staff_accounts") && tables.has("staff_users")) {
+      const rows = await read("conteo de personal",
+        `SELECT
+          (SELECT COUNT(*) FROM staff_accounts) AS staff_accounts,
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1) AS active_staff_accounts,
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND s.role='admin') AS active_admins,
+          (SELECT COUNT(*) FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE s.active=1 AND s.role='cashier') AS active_cashiers`);
+      const row = rows?.[0];
+      if (row) {
+        counts = {
+          staffAccounts: Number(row.staff_accounts),
+          activeStaffAccounts: Number(row.active_staff_accounts),
+          activeAdmins: Number(row.active_admins),
+          activeCashiers: Number(row.active_cashiers),
+        };
+      }
+    }
+
+    let marker = null;
+    if (tables.has("environment_markers")) {
+      const rows = await read("marcador demo", "SELECT value FROM environment_markers WHERE key='profile'");
+      marker = rows?.[0]?.value ?? null;
+    }
+
+    const env = {
+      codeLoginDisabled: process.env.STAFF_CODE_LOGIN === "0",
+      blobConfigured: Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim()),
+      demoLogin: process.env.DEMO_UNIFIED_LOGIN === "1",
+      staffDemoLogin: process.env.DEMO_STAFF_LOGIN === "1",
+    };
+    const evaluation = evaluateRelease({
+      missingMigrations,
+      missingTables,
+      integrity,
+      foreignKeyViolations,
+      counts,
+      marker,
+      env,
+      queryErrors,
+    });
+    const database = process.env.TURSO_DATABASE_URL
+      ? new URL(process.env.TURSO_DATABASE_URL).hostname
+      : "unknown";
+    console.log(JSON.stringify({
+      database,
+      status: evaluation.status,
+      exitCode: evaluation.exitCode,
+      migrations: { applied: applied.length, missing: missingMigrations },
+      tables: { required: requiredTables.length, missing: missingTables },
+      integrity,
+      foreignKeyViolations,
+      marker,
+      counts,
+      env,
+      blockers: evaluation.blockers,
+      warnings: evaluation.warnings,
+      queryErrors: evaluation.queryErrors,
+    }, null, 2));
+    if (evaluation.exitCode) process.exitCode = evaluation.exitCode;
+  } finally {
+    db.close();
+  }
 }

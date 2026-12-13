@@ -13,11 +13,12 @@
 | --- | --- | --- |
 | `lint` | Pasa | Sin errores ESLint |
 | `typecheck` | Pasa | Sin errores TypeScript |
-| `test` | Pasa | 27 pruebas unitarias |
+| `test` | Pasa | 42 pruebas unitarias, incluidas 11 de preflight y 4 del runbook de migración |
 | `build` | Pasa | 44 rutas generadas |
 | `db:verify-fresh` | Pasa | 20 migraciones, 69 tablas, 5 vistas, 0 FK |
 | `test:migrations` | Pasa | 7/7 escenarios; 20 migraciones idempotentes |
 | `check:client-secrets` | Pasa | 99 archivos después del build; 0 secretos expuestos |
+| `release:check` | Aislado: `warning`/0; producción: `blocked`/1; conexión inválida: `incomplete`/2 | Distingue éxito, bloqueo y consulta no verificable |
 | `test:login` | Pasa | Roles automáticos, empleados, demos, expiración, teclado y responsive |
 | `test:login-presentation` | Pasa | 6 anchos, teclado, movimiento reducido, carga, error y 404 |
 | `test:admin` | Pasa | Producto, receta, foto, stock, precio, venta, factura, desactivación, merma, transferencia y concurrencia de transferencia |
