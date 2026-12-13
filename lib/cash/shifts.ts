@@ -30,6 +30,8 @@ export type ShiftView = {
   closedByName: string | null;
 };
 
+export type ShiftCashier = { id: string; name: string };
+
 async function write<T>(db: Client, operation: (tx: Transaction) => Promise<T>): Promise<T> {
   for (let attempt = 0; ; attempt++) {
     let tx: Transaction | undefined;
@@ -79,10 +81,21 @@ export async function listShifts(db: Client, staff: Staff, branchId?: string, ra
     .map((branch) => ({ id: branch.id, code: branch.code, name: branch.name }));
   const ids = branchId ? [branchId] : branches.map((branch) => branch.id);
   if (branchId && !await canUseBranch(db, staff, branchId)) throw new ShiftError("No tienes acceso a esta sucursal.", 403);
-  if (!ids.length) return { branches, shifts: [] as ShiftView[], open: null as ShiftView | null };
+  const cashiers = staff.role === "admin" ? (await db.execute({
+    sql: `SELECT s.id,so.display_name FROM staff_users s
+      JOIN staff_organizations so ON so.staff_id=s.id
+      WHERE so.organization_id=? AND s.active=1 AND COALESCE(s.job_role,s.role)='cashier'
+      ORDER BY so.display_name,s.id`,
+    args: [access.organizationId],
+  })).rows.map((row) => ({ id: String(row.id), name: String(row.display_name) })) : [];
+  if (!ids.length) return { branches, shifts: [] as ShiftView[], open: null as ShiftView | null, cashiers };
   const slots = ids.map(() => "?").join(",");
   const args: (string | number)[] = [...ids];
   let filter = ` WHERE s.branch_id IN (${slots})`;
+  if (staff.role !== "admin") {
+    filter += " AND s.staff_id=?";
+    args.push(staff.id);
+  }
   if (range) {
     filter += " AND date(s.opened_at,'-5 hours') BETWEEN ? AND ?";
     args.push(range.from, range.to);
@@ -92,7 +105,7 @@ export async function listShifts(db: Client, staff: Staff, branchId?: string, ra
     args,
   });
   const shifts = result.rows.map(mapShift);
-  return { branches, shifts, open: shifts.find((shift) => shift.status === "open") ?? null };
+  return { branches, shifts, open: shifts.find((shift) => shift.status === "open") ?? null, cashiers };
 }
 
 async function readShift(db: Client | Transaction, id: string) {
@@ -102,20 +115,33 @@ async function readShift(db: Client | Transaction, id: string) {
 
 export async function openShift(db: Client, staff: Staff, input: {
   branchId: string;
+  staffId: string;
   openingCash: number;
   key: string;
   note?: string;
 }) {
+  if (staff.role !== "admin") throw new ShiftError("Solo administración puede abrir turnos.", 403);
+  if (!/^[\w-]{1,64}$/.test(input.staffId)) throw new ShiftError("Selecciona un cajero válido.", 400);
   if (!Number.isInteger(input.openingCash) || input.openingCash < 0) throw new ShiftError("El fondo inicial no es válido.", 400);
   const note = input.note?.trim() ?? "";
   if (note.length > 200) throw new ShiftError("La observación no puede superar los 200 caracteres.", 400);
 
   return write(db, async (tx) => {
     if (!await canUseBranch(tx, staff, input.branchId)) throw new ShiftError("No tienes acceso a esta sucursal.", 403);
+    const [target] = (await tx.execute({
+      sql: `SELECT 1 FROM staff_users s
+        JOIN staff_organizations so ON so.staff_id=s.id
+        LEFT JOIN staff_branch_assignments a ON a.staff_id=s.id AND a.branch_id=? AND a.active=1
+        WHERE s.id=? AND s.active=1 AND COALESCE(s.job_role,s.role) IN ('cashier','admin')
+          AND (COALESCE(s.job_role,s.role)='admin' OR a.active=1)
+          AND so.organization_id=(SELECT organization_id FROM staff_organizations WHERE staff_id=?)`,
+      args: [input.branchId, input.staffId, staff.id],
+    })).rows;
+    if (!target) throw new ShiftError("La cuenta no está activa o no tiene acceso a esa sucursal.", 403);
     const prior = await tx.execute({ sql: "SELECT id FROM cash_shifts WHERE open_key=?", args: [input.key] });
     if (prior.rows.length) {
       const existing = await readShift(tx, String(prior.rows[0].id));
-      if (!existing || existing.branchId !== input.branchId || existing.staffId !== staff.id) {
+      if (!existing || existing.branchId !== input.branchId || existing.staffId !== input.staffId) {
         throw new ShiftError("Esta solicitud ya se usó para otro turno.");
       }
       return existing;
@@ -123,23 +149,23 @@ export async function openShift(db: Client, staff: Staff, input: {
 
     const [open] = await tx.execute({
       sql: "SELECT id FROM cash_shifts WHERE branch_id=? AND staff_id=? AND status='open' LIMIT 1",
-      args: [input.branchId, staff.id],
+      args: [input.branchId, input.staffId],
     }).then((result) => result.rows);
-    if (open) throw new ShiftError("Ya tienes un turno abierto en esta sucursal.", 409);
+    if (open) throw new ShiftError("Ese cajero ya tiene un turno abierto en esta sucursal.", 409);
 
     const id = randomUUID();
     try {
       await tx.execute({
         sql: `INSERT INTO cash_shifts(id,open_key,branch_id,staff_id,status,opening_cash_cents,notes)
           VALUES (?,?,?,?,'open',?,?)`,
-        args: [id, input.key, input.branchId, staff.id, input.openingCash, note || null],
+        args: [id, input.key, input.branchId, input.staffId, input.openingCash, note || null],
       });
     } catch (error) {
       if (!/UNIQUE/i.test(String(error))) throw error;
       const repeated = await tx.execute({ sql: "SELECT id FROM cash_shifts WHERE open_key=?", args: [input.key] });
-      if (!repeated.rows.length) throw new ShiftError("Ya tienes un turno abierto en esta sucursal.", 409);
+      if (!repeated.rows.length) throw new ShiftError("Ese cajero ya tiene un turno abierto en esta sucursal.", 409);
       const existing = await readShift(tx, String(repeated.rows[0].id));
-      if (!existing || existing.branchId !== input.branchId || existing.staffId !== staff.id) {
+      if (!existing || existing.branchId !== input.branchId || existing.staffId !== input.staffId) {
         throw new ShiftError("Esta solicitud ya se usó para otro turno.");
       }
       return existing;
@@ -161,6 +187,7 @@ export async function closeShift(db: Client, staff: Staff, input: {
   key: string;
   notes?: string;
 }) {
+  if (staff.role !== "admin") throw new ShiftError("Solo administración puede cerrar y conciliar turnos.", 403);
   if (!Number.isInteger(input.countedCash) || input.countedCash < 0) throw new ShiftError("El efectivo contado no es válido.", 400);
   const notes = input.notes?.trim() ?? "";
   if (notes.length > 200) throw new ShiftError("La observación no puede superar los 200 caracteres.", 400);
@@ -169,9 +196,6 @@ export async function closeShift(db: Client, staff: Staff, input: {
     const [shift] = await tx.execute({ sql: "SELECT * FROM cash_shifts WHERE id=?", args: [input.shiftId] }).then((result) => result.rows);
     if (!shift) throw new ShiftError("No se encontró el turno.", 404);
     if (!await canUseBranch(tx, staff, String(shift.branch_id))) throw new ShiftError("No tienes acceso a esta sucursal.", 403);
-    if (staff.role !== "admin" && String(shift.staff_id) !== staff.id) {
-      throw new ShiftError("Solo puedes cerrar tu propio turno.", 403);
-    }
     if (shift.status === "closed") {
       const existing = await readShift(tx, input.shiftId);
       if (!existing) throw new ShiftError("No se encontró el turno.", 404);

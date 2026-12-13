@@ -4,7 +4,7 @@ import type { AdminDashboard } from "@/lib/admin/dashboard-model";
 import { formatPrice } from "@/lib/money";
 
 const menus = [
-  { label: "Operación", links: [[LayoutDashboard, "/admin", "Resumen"], [ClipboardList, "/caja/pedidos", "Pedidos web"], [ClipboardList, "/caja/cocina", "Cocina"], [Timer, "/caja/turno", "Turnos"], [ReceiptText, "/caja/facturas", "Facturas"]] },
+  { label: "Operación", links: [[LayoutDashboard, "/admin", "Resumen"], [ClipboardList, "/caja/pedidos", "Pedidos"], [ClipboardList, "/caja/cocina", "Cocina"], [Timer, "/caja/turno", "Turnos"], [ReceiptText, "/caja/facturas", "Facturas"]] },
   { label: "Gestión", links: [[Package, "/admin/productos", "Productos"], [Store, "/admin/inventario", "Inventario"], [Users, "/admin/empleados", "Personal"], [Wallet, "/admin/finanzas", "Finanzas y gastos"], [Store, "/sucursales", "Sucursales"], [Gift, "/caja/canjes", "Recompensas"]] },
 ] as const;
 const periods = { today: "Hoy", yesterday: "Ayer", week: "Esta semana", last7: "Últimos 7 días", month: "Mes actual" };

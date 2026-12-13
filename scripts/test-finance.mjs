@@ -5,13 +5,11 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "La prueba escribe turnos, gastos y ventas ficticias. Usa la base de demostración y añade --demo.");
 const base = new URL(process.argv.find((value) => /^https?:\/\//.test(value)) ?? "http://localhost:3000");
 assert(base.protocol === "https:" || ["127.0.0.1", "localhost"].includes(base.hostname));
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode?.length >= 16 && cashierCode?.length >= 16, "Configura los códigos privados de administración y caja.");
 const db = openDatabase();
 assert(db, "Configura Turso Cloud antes de ejecutar la prueba.");
 
@@ -118,8 +116,8 @@ try {
   await json(admin, "/api/finanzas", 401);
   await json(admin, "/api/admin/dashboard", 401);
   await json(admin, "/api/finanzas/export?format=csv", 401);
-  await json(admin, "/api/caja", 200, { action: "login", code: adminCode });
-  await json(cashier, "/api/caja", 200, { action: "login", code: cashierCode });
+  await loginStaffRequest(admin, "admin");
+  await loginStaffRequest(cashier, "cashier");
   await json(cashier, "/api/finanzas", 403);
   await json(cashier, "/api/admin/dashboard", 403);
   await json(admin, "/api/admin/dashboard?branchId=foreign-dashboard", 403);
@@ -137,15 +135,20 @@ try {
   const yesterdayBefore = await json(admin, yesterdayPath, 200);
 
   step = "apertura de turno idempotente en Local 2";
+  const [adminAccount] = (await db.execute({
+    sql: `SELECT s.id FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id WHERE a.email=? COLLATE NOCASE`,
+    args: [process.env.DEMO_ADMIN_EMAIL],
+  })).rows;
+  assert(adminAccount?.id, "La cuenta demo de administración debe existir.");
   const opened = await json(admin, "/api/caja/turno", 200, {
-    action: "open", branchId: local2, openingCash: 10000, key: shiftKeys[0], note: "Turno de prueba financiera",
+    action: "open", branchId: local2, staffId: String(adminAccount.id), openingCash: 10000, key: shiftKeys[0], note: "Turno de prueba financiera",
   });
   shiftId = opened.shift.id;
   assert.equal(opened.shift.status, "open");
   assert.equal(opened.shift.branchId, local2);
   assert.equal(opened.shift.openingCash, 10000);
   const replay = await json(admin, "/api/caja/turno", 200, {
-    action: "open", branchId: local2, openingCash: 10000, key: shiftKeys[0], note: "Turno de prueba financiera",
+    action: "open", branchId: local2, staffId: String(adminAccount.id), openingCash: 10000, key: shiftKeys[0], note: "Turno de prueba financiera",
   });
   assert.equal(replay.shift.id, shiftId);
   assert.equal((await query("SELECT COUNT(*) AS count FROM cash_shifts WHERE open_key=?", [shiftKeys[0]]))[0].count, 1);
@@ -372,7 +375,7 @@ try {
   console.log("Finanzas: permisos, sucursales, turnos, gastos auditados, reporte diario/mensual, CSV/PDF y anulaciones verificados.");
 } catch (error) {
   console.error("La prueba falló en " + step + ".");
-  if (error instanceof Error) console.error(error.message.replaceAll(adminCode, "[oculto]").replaceAll(cashierCode, "[oculto]").split("\n").slice(0, 6).join("\n"));
+  if (error instanceof Error) console.error(error.message.split("\n").slice(0, 6).join("\n"));
   process.exitCode = 1;
 } finally {
   try {

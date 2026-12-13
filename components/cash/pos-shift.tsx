@@ -29,11 +29,14 @@ type ShiftData = {
   branches: { id: string; code: string; name: string }[];
   shifts: ShiftView[];
   open: ShiftView | null;
+  cashiers: { id: string; name: string }[];
+  role: "admin" | "cashier" | "kitchen";
 };
 
 export function PosShift() {
   const [data, setData] = useState<ShiftData | null>(null);
   const [branchId, setBranchId] = useState("");
+  const [staffId, setStaffId] = useState("");
   const [openingCash, setOpeningCash] = useState("0");
   const [countedCash, setCountedCash] = useState("");
   const [notes, setNotes] = useState("");
@@ -56,6 +59,7 @@ export function PosShift() {
       if (!response.ok) throw new Error(result.error ?? "No pudimos cargar los turnos.");
       setData(result);
       setBranchId(result.open?.branchId ?? branch ?? result.branches[0]?.id ?? "");
+      setStaffId(result.open?.staffId ?? result.cashiers[0]?.id ?? "");
       setCountedCash(result.open?.expectedCash ? String(result.open.expectedCash / 100) : "");
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No pudimos cargar los turnos.");
@@ -80,7 +84,7 @@ export function PosShift() {
       const response = await fetch("/api/caja/turno", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "open", branchId, openingCash: cents, key: crypto.randomUUID(), note: notes }),
+        body: JSON.stringify({ action: "open", branchId, staffId, openingCash: cents, key: crypto.randomUUID(), note: notes }),
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error ?? "No se pudo abrir el turno.");
@@ -143,23 +147,28 @@ export function PosShift() {
           <p>{data.open.staffName} · {formatDate(data.open.openedAt)}</p>
           <p>Fondo inicial: <strong>{formatPrice(data.open.openingCash)}</strong></p>
           {data.open.notes && <p>Observaciones: {data.open.notes}</p>}
+          {data.role !== "admin" && <p>La conciliación y el cierre los realiza administración.</p>}
         </div>
-        <form className="shift-form" onSubmit={close}>
+        {data.role === "admin" && <form className="shift-form" onSubmit={close}>
           <label>Efectivo contado<input inputMode="decimal" value={countedCash} onChange={(event) => setCountedCash(event.target.value)} required /></label>
           <label>Observaciones<input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={200} /></label>
-          <Button type="submit" disabled={busy}>{busy ? "Cerrando…" : "Cerrar turno"}</Button>
-        </form>
+          <Button type="submit" disabled={busy}>{busy ? "Cerrando…" : "Cerrar y conciliar"}</Button>
+        </form>}
       </section> : <section className="shift-card" aria-labelledby="shift-open-form-title">
         <div>
           <p className="eyebrow"><LockKeyhole size={15} aria-hidden /> Sin turno abierto</p>
-          <h2 id="shift-open-form-title">Abre tu turno</h2>
-          <p>Registra el fondo inicial antes de cobrar en efectivo.</p>
+          <h2 id="shift-open-form-title">{data.role === "admin" ? "Abrir turno para un cajero" : "Tu turno aún no está abierto"}</h2>
+          <p>{data.role === "admin" ? "Asigna el cajero y la sucursal antes de que empiece a cobrar." : "Pide a administración que abra tu turno en la sucursal asignada."}</p>
         </div>
-        <form className="shift-form" onSubmit={open}>
+        {data.role === "admin" && <form className="shift-form" onSubmit={open}>
+          <label>Cajero<select value={staffId} onChange={(event) => setStaffId(event.target.value)} required>
+            <option value="">Selecciona un cajero</option>
+            {data.cashiers.map((cashier) => <option key={cashier.id} value={cashier.id}>{cashier.name}</option>)}
+          </select></label>
           <label>Fondo inicial en USD<input inputMode="decimal" value={openingCash} onChange={(event) => setOpeningCash(event.target.value)} required /></label>
           <label>Observaciones<input value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={200} /></label>
-          <Button type="submit" disabled={busy || !branchId}>{busy ? "Abriendo…" : "Abrir turno"}</Button>
-        </form>
+          <Button type="submit" disabled={busy || !branchId || !staffId}>{busy ? "Abriendo…" : "Abrir turno"}</Button>
+        </form>}
       </section>}
 
       <section className="financial-table-section" aria-labelledby="shift-history-title">

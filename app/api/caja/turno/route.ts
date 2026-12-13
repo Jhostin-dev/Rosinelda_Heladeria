@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
     if (!db) return json({ error: "Configura Turso Cloud para consultar turnos." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no gestiona turnos de caja." }, 403);
     const branchId = request.nextUrl.searchParams.get("branchId") ?? undefined;
     if (branchId && !validBranchIdentifier(branchId)) return json({ error: "Sucursal inválida." }, 400);
     return json(await listShifts(db, staff, branchId));
@@ -45,18 +46,19 @@ export async function POST(request: NextRequest) {
     if (!db) return json({ error: "Configura Turso Cloud para operar turnos." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no gestiona turnos de caja." }, 403);
     const body: unknown = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || !("action" in body)) return json({ error: "Solicitud inválida." }, 400);
     const input = body as Record<string, unknown>;
 
     if (input.action === "open") {
-      if (!validBranchIdentifier(input.branchId) || !validKey(input.key)
+      if (!validBranchIdentifier(input.branchId) || !validBranchIdentifier(input.staffId) || !validKey(input.key)
         || typeof input.openingCash !== "number" || !Number.isInteger(input.openingCash)
         || (input.note !== undefined && typeof input.note !== "string")) {
-        return json({ error: "Revisa la sucursal, el fondo inicial y la solicitud." }, 400);
+        return json({ error: "Revisa el cajero, la sucursal, el fondo inicial y la solicitud." }, 400);
       }
       const shift = await openShift(db, staff, {
-        branchId: input.branchId, openingCash: input.openingCash, key: input.key, note: input.note as string | undefined,
+        branchId: input.branchId, staffId: input.staffId, openingCash: input.openingCash, key: input.key, note: input.note as string | undefined,
       });
       return json({ ok: true, shift });
     }

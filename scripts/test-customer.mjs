@@ -12,14 +12,11 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "La prueba escribe cuentas y ventas ficticias. Usa una base de demostración y añade --demo.");
 const base = new URL(process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://localhost:3000");
 assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.hostname), "Usa HTTPS o localhost.");
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode?.length >= 16, "Configura POS_ADMIN_CODE para ejecutar la prueba.");
-assert(cashierCode?.length >= 16, "Configura POS_CASHIER_CODE para ejecutar la prueba.");
 const db = openDatabase();
 assert(db, "Configura las variables privadas de Turso Cloud.");
 
@@ -179,7 +176,7 @@ try {
   stage = "consulta del cliente en caja y venta asociada al código";
   const posContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 1440, height: 1080 }, reducedMotion: "reduce" });
   const pos = posContext.request;
-  assert.equal((await pos.post("/api/caja", { data: { action: "login", code: cashierCode } })).status(), 200);
+  await loginStaffRequest(posContext, "admin");
   const lookup = await pos.get("/api/caja?cliente=" + encodeURIComponent(membershipCode));
   assert.equal(lookup.status(), 200);
   const member = (await lookup.json()).member;
@@ -264,7 +261,7 @@ try {
   stage = "anulación y reversión de sellos";
   const adminContext = await browser.newContext({ baseURL: base.origin });
   const adminApi = adminContext.request;
-  assert.equal((await adminApi.post("/api/caja", { data: { action: "login", code: adminCode } })).status(), 200);
+  await loginStaffRequest(adminContext, "admin");
   const voidData = { action: "void", invoiceId: saved.invoice_id, key: randomUUID(), reason: "Prueba de anulación del Club Rosinelda" };
   assert.equal((await adminApi.post("/api/caja", { data: voidData })).status(), 200);
   assert.equal((await adminApi.post("/api/caja", { data: voidData })).status(), 200);
