@@ -43,13 +43,17 @@ Get-FileHash rosinelda-prod-backup.db -Algorithm SHA256
 
 Evidencia de la revisión de esta entrega: export del 12/12/2026, integridad SQLite `ok`, 61 tablas, 15 migraciones, SHA-256 `2822268DE51981658A0C925B6753BAA4975009FD4042D24341EC8426E61C7890`. El archivo se eliminó del entorno después de la verificación; no se versionó.
 
-Reglas:
+Reglas de tratamiento:
 
-- Guardar el respaldo en un almacenamiento privado, fuera del repositorio.
-- No incluye tokens ni contraseñas; sí contiene datos de la base.
+- Guardar el respaldo en un almacenamiento privado, cifrado o con control de acceso, fuera del repositorio. Nunca publicarlo en GitHub, artefactos públicos, capturas o logs.
+- El respaldo **es material sensible**: puede contener datos de clientes, correos, códigos de membresía, hashes de contraseñas, hashes de tokens de sesión, registros de sesiones, historial comercial, pedidos, movimientos de inventario y auditoría. No es un archivo público ni un sustituto de un secreto.
+- Limitar el acceso a las personas responsables de la migración y registrar quién lo descarga.
+- Definir retención: conservar solo durante la ventana de migración y el periodo de recuperación acordado; después eliminarlo de forma segura de todos los equipos y almacenamiento temporal.
+- No incluirlo en commits, backups de escritorio sincronizados sin control, chats, correo no cifrado ni servicios de terceros no autorizados.
 - No ejecutar `export` y `migrate` simultáneamente.
 - Verificar `PRAGMA integrity_check` localmente antes de usarlo.
 - Probar la restauración en una base aislada, nunca sobre producción.
+- Si el respaldo o su verificación fallan, detener la migración.
 
 ## 2. Ensayo de migraciones en copia aislada
 
@@ -86,6 +90,8 @@ npm.cmd run release:check
 npm.cmd run db:migrate
 npm.cmd run release:check
 ```
+
+El primer `release:check` puede devolver código 1 **solo** por el déficit de migraciones ya confirmado. Cualquier error de conexión, integridad, claves foráneas o consulta produce código 2 y debe detener la operación. Después de migrar, el segundo `release:check` debe devolver código 0; un código 1 por cuentas ausentes sigue siendo un bloqueo hasta aprovisionar. No continuar si la salida es `incomplete`, si `integrity_check` no es `ok`, si hay violaciones FK o si no se puede leer la base.
 
 El migrador aplica únicamente migraciones ausentes y registra cada nombre. Las migraciones son aditivas; no hay rollback automático. Si falla una migración, detenerse y usar el respaldo/forward-fix según el error; no borrar tablas ni registros manualmente.
 

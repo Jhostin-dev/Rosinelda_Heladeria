@@ -7,11 +7,12 @@ Alcance: `origin/main`, producción, base Turso comercial y entorno aislado. No 
 
 | Elemento | Estado |
 | --- | --- |
-| `main` | `967e0d1` — merge del PR #37 (pulido visual) sobre #36 |
-| Último PR fusionado | #37, pulido del acceso y recuperación visual |
-| CI de `main` | Éxito (run `48936441021`) |
-| PR abiertos | Ninguno |
-| PR históricos #23, #24, #26 | Cerrados, basados en ramas antiguas; no son parte de `main` |
+| `main` | `fb5289d` — merge del PR #38 (release readiness) |
+| Último PR fusionado | #38, preflight y documentación de lanzamiento |
+| CI de `main` | Éxito (run `49046910387`) |
+| PR abiertos | Ninguno al momento de esta foto |
+| PR históricos #23, #24, #26 | Cerrados; sus HEAD forman parte de la ascendencia de `main`; sus PR no se fusionaron por separado, pero sus cambios ya están incorporados |
+| Alcance de la foto | Estado observado el 13/12/2026; no es una cola de PR permanente |
 | Migraciones en Git | 001–020 |
 | Scripts | `package.json` confirmado; incluye pruebas, migraciones, demo y aprovisionamiento |
 | Documentación | README, contratos, auditorías y diseño V2 presentes |
