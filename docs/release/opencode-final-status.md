@@ -4,7 +4,7 @@
 - **Estado del lanzamiento a producción:** BLOQUEADO por migraciones comerciales y aprovisionamiento; no se declara producción lista.
 - **Fecha:** 13 de diciembre de 2026.
 - **Main verificado:** `fb5289d`.
-- **PR de correcciones:** #39, rama `release/rosinelda-production-readiness`, commits `8727543` y `6a9075c`.
+- **PR de correcciones:** #39, rama `release/rosinelda-production-readiness`, commits `8727543`, `6a9075c`, `45a6ee3` y `065bb7a`.
 - **PR anterior:** #38, ya fusionado; sus correcciones se entregan en #39 porque un PR fusionado no puede reabrirse.
 - **CI de #39:** Calidad y build en éxito.
 
@@ -19,6 +19,7 @@
 - Permisos por organización y sucursal.
 - Responsive, teclado y movimiento reducido.
 - Preflight de lanzamiento con estados `ok`, `warning`, `blocked` e `incomplete`.
+- Runbook de migración con preflight, barrera manual, migración y verificación en etapas separadas.
 
 ## Pruebas
 
