@@ -31,15 +31,19 @@ export function OperationsNavigation() {
         </Link>)}
       </div>)}
     </nav>;
+  const pointOfSale = <Link className="ops-cash-link" href="/caja">Abrir punto de venta <ArrowRight size={16} aria-hidden /></Link>;
   return <aside className="ops-sidebar">
     <div className="ops-desktop-nav">
       {navigation}
-      <Link className="ops-cash-link" href="/caja">Abrir punto de venta <ArrowRight size={16} aria-hidden /></Link>
+      {pointOfSale}
     </div>
-    <details className="ops-mobile-nav">
-      <summary>Secciones de administración <ChevronDown size={16} aria-hidden /></summary>
-      {navigation}
-    </details>
+    <div className="ops-mobile-panel">
+      <details className="ops-mobile-nav">
+        <summary>Secciones de administración <ChevronDown size={16} aria-hidden /></summary>
+        {navigation}
+      </details>
+      {pointOfSale}
+    </div>
   </aside>;
 }
 
