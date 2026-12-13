@@ -76,13 +76,24 @@ INSERT INTO staff_users(id, auth_subject, role) VALUES
   ('demo-pos-cashier', 'demo:pos:cashier', 'cashier')
 ON CONFLICT(id) DO NOTHING;
 
+INSERT INTO staff_users(id, auth_subject, role, job_role) VALUES
+  ('demo-pos-kitchen', 'demo:pos:kitchen', 'cashier', 'kitchen')
+ON CONFLICT(id) DO NOTHING;
+
 INSERT INTO staff_organizations(staff_id, organization_id, display_name) VALUES
   ('demo-pos-admin', 'demo-rosinelda', 'Administración de demostración'),
-  ('demo-pos-cashier', 'demo-rosinelda', 'Cajero de demostración')
+  ('demo-pos-cashier', 'demo-rosinelda', 'Cajero de demostración'),
+  ('demo-pos-kitchen', 'demo-rosinelda', 'Cocina de demostración')
 ON CONFLICT(staff_id) DO NOTHING;
 
 INSERT INTO staff_branch_assignments(staff_id, branch_id, organization_id, updated_by)
 VALUES ('demo-pos-cashier', 'demo-local-1', 'demo-rosinelda', 'demo-pos-admin')
+ON CONFLICT(staff_id, branch_id) DO NOTHING;
+
+INSERT INTO staff_branch_assignments(staff_id, branch_id, organization_id, updated_by)
+VALUES
+  ('demo-pos-kitchen', 'demo-local-1', 'demo-rosinelda', 'demo-pos-admin'),
+  ('demo-pos-kitchen', 'demo-local-2', 'demo-rosinelda', 'demo-pos-admin')
 ON CONFLICT(staff_id, branch_id) DO NOTHING;
 
 INSERT INTO invoice_series(code) VALUES ('DEMO') ON CONFLICT(code) DO NOTHING;

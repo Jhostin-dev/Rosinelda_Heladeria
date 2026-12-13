@@ -34,5 +34,6 @@ test("el rol de acceso se limita a las tres opciones conocidas", () => {
   assert.equal(parseAccessRole(undefined), null);
   assert.equal(destinationForRole("client"), "/mi-cuenta");
   assert.equal(destinationForRole("cashier"), "/caja");
+  assert.equal(destinationForRole("kitchen"), "/caja/cocina");
   assert.equal(destinationForRole("admin"), "/admin");
 });

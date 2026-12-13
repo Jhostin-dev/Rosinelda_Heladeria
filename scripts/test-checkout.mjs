@@ -12,14 +12,11 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "La prueba escribe pedidos ficticios. Usa una base de demostración y añade --demo.");
 const base = new URL(process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://localhost:3000");
 assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.hostname), "Usa HTTPS o localhost.");
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode?.length >= 16, "Configura POS_ADMIN_CODE para ejecutar la prueba.");
-assert(cashierCode?.length >= 16, "Configura POS_CASHIER_CODE para ejecutar la prueba.");
 const db = openDatabase();
 assert(db, "Configura las variables privadas de Turso Cloud.");
 
@@ -187,7 +184,10 @@ try {
 
   stage = "confirmación y transiciones en caja";
   const cashierContext = await browser.newContext({ baseURL: base.origin });
-  await call(cashierContext, "/api/caja", 200, { action: "login", code: cashierCode });
+  await loginStaffRequest(cashierContext, "cashier");
+  const kitchenContext = process.env.DEMO_KITCHEN_EMAIL && process.env.DEMO_KITCHEN_PASSWORD
+    ? await browser.newContext({ baseURL: base.origin }) : null;
+  if (kitchenContext) await loginStaffRequest(kitchenContext, "kitchen");
   const beforeStock = await branchStock("demo-local-1");
   const staffList = await call(cashierContext, "/api/caja/pedidos", 200);
   assert(staffList.orders.some((order) => order.code === firstOrder.code));
@@ -202,7 +202,7 @@ try {
   const [firstStamp] = await query("SELECT COUNT(*) AS count FROM public_order_loyalty_entries WHERE order_id=? AND kind='earn'", [firstOrder.id]);
   assert.equal(firstStamp.count, 1);
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 409, { action: "ready" })).error !== undefined, true);
-  assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "preparing" })).order.status, "preparing");
+  assert.equal((await call(kitchenContext ?? cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "preparing" })).order.status, "preparing");
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "ready" })).order.status, "ready");
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "delivered" })).order.status, "delivered");
   assert.equal((await cashierContext.request.post("/api/caja/pedidos/" + firstOrder.id, { data: { action: "preparing" } })).status(), 409);
@@ -215,6 +215,11 @@ try {
   assert.equal(guestCheckout.status(), 200);
   const guestOrder = (await guestCheckout.json()).order;
   assert.equal(guestOrder.customerId, null);
+  if (kitchenContext) {
+    for (const action of ["confirm", "cancel", "delivered"]) {
+      assert.equal((await kitchenContext.request.post("/api/caja/pedidos/" + guestOrder.id, { data: { action } })).status(), 403);
+    }
+  }
   const guestPage = await guestContext.newPage();
   await guestPage.goto("/pedido/" + guestOrder.code);
   await guestPage.getByRole("heading", { name: guestOrder.code }).waitFor();
@@ -235,7 +240,7 @@ try {
   assert.equal(cashierList.orders.some((order) => order.id === local2Order.id), false);
   assert.equal((await cashierContext.request.post("/api/caja/pedidos/" + local2Order.id, { data: { action: "confirm" } })).status(), 403);
   const adminContext = await browser.newContext({ baseURL: base.origin });
-  await call(adminContext, "/api/caja", 200, { action: "login", code: adminCode });
+  await loginStaffRequest(adminContext, "admin");
   const adminList = await call(adminContext, "/api/caja/pedidos", 200);
   assert(adminList.orders.some((order) => order.id === local2Order.id));
   assert.equal((await call(adminContext, "/api/caja/pedidos/" + local2Order.id, 200, { action: "cancel" })).order.status, "cancelled");
@@ -291,13 +296,14 @@ try {
   const ordersPage = await cashierContext.newPage();
   ordersPage.setDefaultTimeout(10000);
   await ordersPage.goto("/caja/pedidos");
-  await ordersPage.getByRole("heading", { name: "Pedidos de clientes" }).waitFor();
-  await ordersPage.getByText(firstOrder.code, { exact: true }).waitFor();
+  await ordersPage.getByRole("heading", { name: "Pedidos", exact: true }).waitFor();
+  await ordersPage.getByText(firstOrder.code, { exact: false }).first().waitFor();
   assert(await ordersPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screen(ordersPage, "checkout-pedidos-caja.webp");
 
   await adminContext.close();
   await cashierContext.close();
+  await kitchenContext?.close();
   await guestContext.close();
   await customerContext.close();
   console.log("Turso Cloud: pedido registrado, precio recalculado, invitado, stock, idempotencia, transiciones, aislamiento de sucursal, cancelación, historial y checkout móvil verificados.");

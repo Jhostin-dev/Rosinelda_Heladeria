@@ -3,7 +3,7 @@ import { normalizeMembershipCode, validMembershipCode } from "@/lib/customers/mo
 
 export const paymentLabels = { cash: "Efectivo", card: "Tarjeta simulada", transfer: "Transferencia simulada" } as const;
 export type Method = keyof typeof paymentLabels;
-export type StaffRole = "admin" | "cashier";
+export type StaffRole = "admin" | "cashier" | "kitchen";
 export type SaleProduct = { id: string; name: string; price: number; categoryId: string; categoryName: string };
 export type Totals = { subtotal: number; discount: number; tax: number; total: number; taxBps: number };
 export type Invoice = Totals & {

@@ -222,6 +222,7 @@ La aplicación envía encabezados de seguridad, no expone el header de Next.js y
 ## Lanzamiento
 
 - [Estado actual y auditoría](./docs/release/current-state.md)
+- [Operación comercial: roles, caja y cocina](./docs/release/commercial-operations.md)
 - [Preparación de producción](./docs/release/production-readiness.md)
 - [Runbook de despliegue](./docs/release/deployment-runbook.md)
 - [Entorno de demostración](./docs/release/demo-environment.md)

@@ -4,18 +4,11 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { PDFDocument } from "pdf-lib";
 import "./load-env.mjs";
+import { loginStaffPage } from "./staff-login.mjs";
 
 const baseURL = process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://127.0.0.1:3000";
 const screens = process.env.STAFF_SCREENSHOTS_DIR;
 const browser = await chromium.launch({ channel: process.env.POS_BROWSER_CHANNEL || undefined });
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode && cashierCode, "Configura los códigos del personal de demostración.");
-
-async function login(context, code) {
-  const response = await context.request.post("/api/caja", { data: { action: "login", code } });
-  assert.equal(response.status(), 200, "La sesión de demostración debe estar disponible.");
-}
 
 async function screen(page, name) {
   if (!screens) return;
@@ -28,9 +21,7 @@ try {
   const cashier = await cashierContext.newPage();
   await cashier.goto("/");
   await cashier.getByRole("link", { name: "Nuestros helados", exact: true }).first().waitFor();
-  await cashier.goto("/caja");
-  await cashier.getByLabel("Código de caja").fill(cashierCode);
-  await cashier.getByRole("button", { name: "Abrir caja" }).click();
+  await loginStaffPage(cashier, "cashier", "/caja");
   const nav = cashier.getByRole("navigation", { name: "Navegación del personal" });
   await nav.waitFor();
   await nav.getByRole("img", { name: "La Rosinelda" }).waitFor();
@@ -40,8 +31,6 @@ try {
   await screen(cashier, "despues-caja-escritorio.png");
   await nav.getByRole("link", { name: "Ventas del día" }).click();
   await cashier.getByRole("heading", { name: "Ventas del día" }).waitFor();
-  await nav.getByRole("link", { name: "Recompensas" }).click();
-  await cashier.getByRole("heading", { name: "Canje de recompensas" }).waitFor();
   await nav.getByRole("link", { name: "Facturas", exact: true }).click();
   await cashier.getByRole("heading", { name: "Facturas internas" }).waitFor();
   const recent = cashier.getByRole("region", { name: "Historial de facturas" }).getByRole("link").first();
@@ -66,12 +55,11 @@ try {
   assert(await cashier.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await screen(cashier, "despues-caja-movil.png");
   await nav.getByRole("button", { name: "Cerrar sesión" }).click();
-  await cashier.getByLabel("Código de caja").waitFor();
+  await cashier.getByRole("heading", { name: "Bienvenido a Rosinelda" }).waitFor();
 
   const adminContext = await browser.newContext({ baseURL, viewport: { width: 1440, height: 1000 } });
-  await login(adminContext, adminCode);
   const admin = await adminContext.newPage();
-  await admin.goto("/admin");
+  await loginStaffPage(admin, "admin", "/admin");
   await admin.getByRole("heading", { name: "Resumen operativo" }).waitFor();
   await screen(admin, "despues-administracion-escritorio.png");
   await admin.goto("/admin/finanzas");
@@ -87,9 +75,8 @@ try {
   const baseline = process.env.STAFF_BASELINE_URL;
   if (screens && baseline) {
     const context = await browser.newContext({ baseURL: baseline, viewport: { width: 1440, height: 1000 } });
-    await login(context, cashierCode);
     const original = await context.newPage();
-    await original.goto("/caja");
+    await loginStaffPage(original, "cashier", "/caja");
     await original.getByRole("heading", { name: "Ventas del día" }).waitFor();
     await screen(original, "antes-caja-escritorio.png");
     await original.setViewportSize({ width: 390, height: 844 });

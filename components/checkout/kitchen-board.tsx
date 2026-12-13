@@ -7,12 +7,20 @@ import { Button } from "@/components/ui/button";
 import { formatDate } from "@/lib/customers/model";
 import { formatPrice } from "@/lib/money";
 import { fulfillmentLabel, publicStatusLabel, type PublicOrderSummary } from "@/lib/public-orders/model";
+import type { StaffRole } from "@/lib/pos/model";
 
-const columns: { status: PublicOrderSummary["status"]; title: string; action?: { action: string; label: string } }[] = [
+type Column = { status: PublicOrderSummary["status"]; title: string; action?: { action: string; label: string } };
+
+const adminColumns: Column[] = [
   { status: "pending", title: "Pendientes de confirmar", action: { action: "confirm", label: "Confirmar pedido" } },
   { status: "confirmed", title: "Por preparar", action: { action: "preparing", label: "Iniciar preparación" } },
   { status: "preparing", title: "En preparación", action: { action: "ready", label: "Marcar listo" } },
   { status: "ready", title: "Listos para entregar", action: { action: "delivered", label: "Entregar" } },
+];
+const kitchenColumns: Column[] = [
+  { status: "confirmed", title: "Por preparar", action: { action: "preparing", label: "Iniciar preparación" } },
+  { status: "preparing", title: "En preparación", action: { action: "ready", label: "Marcar listo" } },
+  { status: "ready", title: "Listos para entregar" },
 ];
 
 function ageMinutes(createdAt: string) {
@@ -22,6 +30,7 @@ function ageMinutes(createdAt: string) {
 
 export function KitchenBoard() {
   const [orders, setOrders] = useState<PublicOrderSummary[] | null>(null);
+  const [role, setRole] = useState<StaffRole>("cashier");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -38,6 +47,7 @@ export function KitchenBoard() {
       }
       if (!response.ok) throw new Error(data.error ?? "No pudimos cargar la cocina.");
       setOrders(data.orders);
+      if (data.role === "admin" || data.role === "cashier" || data.role === "kitchen") setRole(data.role);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "No pudimos cargar la cocina.");
       setOrders([]);
@@ -71,17 +81,21 @@ export function KitchenBoard() {
     }
   }
 
+  const columns = role === "kitchen" ? kitchenColumns : adminColumns;
+  const readOnly = role === "cashier";
+  const canCancel = role === "admin";
   return <>
     <div className="pos-orders-toolbar">
       <Button type="button" variant="outline" onClick={() => void load()}><RefreshCw size={16} aria-hidden /> Actualizar</Button>
-      <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos en línea</Link></Button>
+      <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos</Link></Button>
     </div>
+    {readOnly && <p className="kitchen-note" role="status">Vista de consulta. La gestión del tablero corresponde a Cocina o Administración.</p>}
     {feedback && <p className="pos-approved" role="status">{feedback}</p>}
     {error && <p className="pos-error" role="alert">{error}</p>}
     {orders === null && <p className="catalog-status" role="status">Cargando cocina.</p>}
     {orders?.length === 0 && !error && <div className="catalog-status">
       <span className="catalog-icon"><Clock3 size={30} strokeWidth={1.6} aria-hidden /></span>
-      <div><h3>No hay pedidos en tus sucursales</h3><p>Los pedidos web aparecerán aquí en cuanto se registren.</p></div>
+      <div><h3>No hay pedidos en tus sucursales</h3><p>Los pedidos aparecerán aquí en cuanto se registren.</p></div>
     </div>}
     {!!orders?.length && <div className="kitchen-board">
       {columns.map((column) => {
@@ -91,7 +105,7 @@ export function KitchenBoard() {
           {items.length === 0 ? <p className="kitchen-empty">Sin pedidos</p> : <ul className="pos-order-list">
             {items.map((order) => <li key={order.id} className={"pos-order status-" + order.status}>
               <div className="pos-order-top">
-                <div><p className="pos-order-code">{order.code}</p>
+                <div><p className="pos-order-code">{order.code} <span className="pos-order-origin">Web</span></p>
                   <p>{formatDate(order.createdAt)} · {ageMinutes(order.createdAt) ?? "—"} min</p></div>
               </div>
               <p className="pos-order-items">{order.itemsLabel || order.itemCount + " productos"}</p>
@@ -101,11 +115,11 @@ export function KitchenBoard() {
                 <strong>{formatPrice(order.total)}</strong>
               </div>
               <div className="pos-order-actions">
-                {column.action && <Button type="button" disabled={Boolean(busy)}
+                {!readOnly && column.action && <Button type="button" disabled={Boolean(busy)}
                   onClick={() => void update(order.id, column.action!.action)}>
                   {busy === order.id + column.action.action ? "Procesando." : column.action.label}
                 </Button>}
-                {(order.status === "pending" || order.status === "confirmed" || order.status === "preparing")
+                {canCancel && (order.status === "pending" || order.status === "confirmed" || order.status === "preparing")
                   && <Button type="button" variant="outline" disabled={Boolean(busy)}
                     onClick={() => void update(order.id, "cancel")}>Cancelar</Button>}
                 <Button asChild variant="outline"><Link href={"/pedido/" + order.code}>Seguimiento</Link></Button>

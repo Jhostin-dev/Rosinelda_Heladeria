@@ -15,8 +15,8 @@ const visibleBranches = `
   ${membership}
   JOIN branches b ON b.organization_id=so.organization_id
   WHERE so.staff_id=? AND (
-    s.role='admin' OR (
-      s.role='cashier' AND b.active=1 AND EXISTS (
+    COALESCE(s.job_role,s.role)='admin' OR (
+      COALESCE(s.job_role,s.role) IN ('cashier','kitchen') AND b.active=1 AND EXISTS (
         SELECT 1 FROM staff_branch_assignments a
         WHERE a.staff_id=so.staff_id AND a.branch_id=b.id AND a.active=1
       )
@@ -30,16 +30,17 @@ function branchFrom(row: Row): Branch {
 
 export async function listBranches(db: Client, staff: Staff): Promise<BranchAccess | null> {
   const [identity, branches] = await db.batch([
-    { sql: `SELECT so.organization_id,o.name AS organization,so.display_name,s.role ${membership} WHERE so.staff_id=?`, args: [staff.id] },
+    { sql: `SELECT so.organization_id,o.name AS organization,so.display_name,COALESCE(s.job_role,s.role) AS role ${membership} WHERE so.staff_id=?`, args: [staff.id] },
     { sql: visibleBranches + " ORDER BY b.code", args: [staff.id] },
   ], "read");
   const [actor] = identity.rows;
   if (!actor) return null;
+  const role = String(actor.role);
   return {
     organization: String(actor.organization),
     organizationId: String(actor.organization_id),
     staff: String(actor.display_name),
-    role: actor.role === "admin" ? "admin" : "cashier",
+    role: role === "admin" || role === "kitchen" ? role : "cashier",
     branches: branches.rows.map(branchFrom),
   };
 }
@@ -48,13 +49,14 @@ export async function readBranch(db: Client, staff: Staff, branchId: string): Pr
   const [found, roster] = await db.batch([
     { sql: visibleBranches + " AND b.id=?", args: [staff.id, branchId] },
     {
-      sql: `SELECT target.staff_id,target.display_name,COALESCE(a.active,0) AS assigned
+      sql: `SELECT target.staff_id,target.display_name,COALESCE(cashier.job_role,cashier.role) AS role,COALESCE(a.active,0) AS assigned
         ${membership}
         JOIN branches b ON b.organization_id=so.organization_id AND b.id=?
         JOIN staff_organizations target ON target.organization_id=so.organization_id
-        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1 AND cashier.role='cashier'
+        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1
+          AND COALESCE(cashier.job_role,cashier.role) IN ('cashier','kitchen')
         LEFT JOIN staff_branch_assignments a ON a.staff_id=target.staff_id AND a.branch_id=b.id
-        WHERE so.staff_id=? AND s.role='admin'
+        WHERE so.staff_id=? AND COALESCE(s.job_role,s.role)='admin'
         ORDER BY target.display_name,target.staff_id`,
       args: [branchId, staff.id],
     },
@@ -63,7 +65,9 @@ export async function readBranch(db: Client, staff: Staff, branchId: string): Pr
   return {
     branch: branchFrom(found.rows[0]),
     cashiers: roster.rows.map((row) => ({
-      id: String(row.staff_id), name: String(row.display_name), assigned: row.assigned === 1,
+      id: String(row.staff_id), name: String(row.display_name),
+      role: String(row.role) === "kitchen" ? "kitchen" : "cashier",
+      assigned: row.assigned === 1,
     })),
   };
 }
@@ -96,8 +100,9 @@ export async function setBranchAssignment(db: Client, actor: Staff, branchId: st
         ${membership}
         JOIN branches b ON b.organization_id=so.organization_id AND b.id=? AND b.active=1
         JOIN staff_organizations target ON target.organization_id=so.organization_id AND target.staff_id=?
-        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1 AND cashier.role='cashier'
-        WHERE so.staff_id=? AND s.role='admin'`,
+        JOIN staff_users cashier ON cashier.id=target.staff_id AND cashier.active=1
+          AND COALESCE(cashier.job_role,cashier.role) IN ('cashier','kitchen')
+        WHERE so.staff_id=? AND COALESCE(s.job_role,s.role)='admin'`,
       args: [branchId, staffId, actor.id],
     });
     if (!allowed.length) {

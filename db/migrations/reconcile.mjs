@@ -37,6 +37,10 @@ export const migrationChecks = {
   "020_demo_environment.sql": [
     { sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='environment_markers'", label: "tabla environment_markers" },
   ],
+  "021_kitchen_role.sql": [
+    { sql: "SELECT 1 FROM pragma_table_info('staff_users') WHERE name='job_role' AND type='TEXT'", label: "columna staff_users.job_role TEXT" },
+    { sql: "SELECT 1 FROM sqlite_master WHERE type='index' AND name='staff_users_job_role_idx'", label: "índice staff_users_job_role_idx" },
+  ],
 };
 
 export async function statements(url) {

@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
     if (!db) return json({ error: "Configura Turso Cloud para consultar el canje." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no gestiona recompensas." }, 403);
 
     const code = request.nextUrl.searchParams.get("codigo");
     if (code === null) return json({ error: "Escribe el código de la solicitud." }, 400);
@@ -53,6 +54,7 @@ export async function POST(request: NextRequest) {
     if (!db) return json({ error: "Configura Turso Cloud para confirmar el canje." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de caja." }, 401);
+    if (staff.role === "kitchen") return json({ error: "La cocina no gestiona recompensas." }, 403);
 
     const body: unknown = await request.json().catch(() => null);
     if (!body || typeof body !== "object" || !("action" in body)) return json({ error: "Solicitud inválida." }, 400);

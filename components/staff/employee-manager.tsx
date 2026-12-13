@@ -5,7 +5,7 @@ import { AdminForm } from "./admin-form";
 type Branch = { id: string; name: string };
 type Employee = {
   id: string;
-  role: "admin" | "cashier";
+  role: "admin" | "cashier" | "kitchen";
   active: boolean;
   name: string;
   email: string;
@@ -28,6 +28,7 @@ export function EmployeeManager({ employees, branches }: { employees: Employee[]
           <label>Usuario<input name="username" minLength={3} maxLength={32} pattern="[a-zA-Z0-9._-]+" required /></label>
           <label>Rol<select name="role" defaultValue="cashier" required>
             <option value="cashier">Cajero</option>
+            <option value="kitchen">Cocina</option>
             <option value="admin">Administrador</option>
           </select></label>
           <label>Contraseña temporal<input name="password" type="password" minLength={12} maxLength={128}
@@ -35,7 +36,7 @@ export function EmployeeManager({ employees, branches }: { employees: Employee[]
         </div>
         <fieldset>
           <legend>Sucursales autorizadas</legend>
-          <p>Un cajero necesita al menos una. Un administrador accede a toda la organización.</p>
+          <p>Un cajero o cocinero necesita al menos una. Un administrador accede a toda la organización.</p>
           <div className="admin-inventory-grid">
             {branches.map((branch) => <label className="admin-check" key={branch.id}>
               <input type="checkbox" name="branch" value={branch.id} /> {branch.name}
@@ -53,7 +54,7 @@ export function EmployeeManager({ employees, branches }: { employees: Employee[]
           <tbody>{employees.map((employee) => <tr key={employee.id}>
             <td>{employee.name}<br /><small>{employee.email}</small></td>
             <td>{employee.username}</td>
-            <td>{employee.role === "admin" ? "Administrador" : "Cajero"}</td>
+            <td>{employee.role === "admin" ? "Administrador" : employee.role === "kitchen" ? "Cocina" : "Cajero"}</td>
             <td>{employee.branches || "Toda la organización"}</td>
             <td>{employee.active ? "Activa" : "Desactivada"}</td>
             <td>{employee.createdAt}</td>

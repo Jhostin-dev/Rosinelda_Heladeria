@@ -145,6 +145,9 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
     const customerId = await resolveCustomer(tx, input);
     const [shift] = await rows(tx, `SELECT id FROM cash_shifts
       WHERE branch_id=? AND staff_id=? AND status='open' ORDER BY opened_at DESC LIMIT 1`, [branchId, staff.id]);
+    if (staff.role === "cashier" && !shift) {
+      throw new SaleError("No hay un turno de caja abierto para tu cuenta en esta sucursal. Pide a administración que lo abra.", 409);
+    }
     await tx.execute({
       sql: `INSERT INTO orders(id,checkout_key,customer_id,staff_id,branch_id,shift_id,status,tax_rate_id,tax_bps,
         subtotal_cents,discount_cents,tax_cents,total_cents) VALUES (?,?,?,?,?,?,'pending',?,?,?,?,?,?)`,

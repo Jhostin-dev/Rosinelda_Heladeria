@@ -5,12 +5,11 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffPage, loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "La prueba escribe ventas ficticias. Usa una base de demostración y añade --demo.");
 const base = new URL(process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://localhost:3000");
 assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.hostname), "Usa HTTPS o localhost.");
-const code = process.env.POS_ADMIN_CODE;
-assert(code?.length >= 16, "Configura POS_ADMIN_CODE para ejecutar la prueba.");
 const db = openDatabase();
 assert(db, "Configura las variables privadas de Turso Cloud.");
 const screenshots = process.env.POS_SCREENSHOTS_DIR;
@@ -60,9 +59,8 @@ try {
   request = context.request;
   stage = "protección de la caja";
   assert.equal((await request.get(apiPath)).status(), 401);
+  await loginStaffPage(page, "admin", "/admin");
   await page.goto("/caja");
-  await page.getByLabel("Código de caja").fill(code);
-  await page.getByRole("button", { name: "Abrir caja" }).click();
   await page.getByRole("heading", { name: "Productos", exact: true }).waitFor();
 
   const initialStock = await stock();
@@ -182,22 +180,18 @@ try {
   assert.equal(savedTransfer.transfer_reference, uiReference.toUpperCase());
   assert.equal(savedTransfer.method, "transfer");
 
-  const cashierCode = process.env.POS_CASHIER_CODE;
-  if (cashierCode) {
-    stage = "restricción de anulaciones para el rol cajero";
-    const cashier = await browser.newContext({ baseURL: base.origin });
-    try {
-      const auth = await cashier.request.post(apiPath, { data: { action: "login", code: cashierCode } });
-      assert.equal(auth.status(), 200);
-      const cashierInvoice = await cashier.request.get(apiPath + "?factura=" + transfer.body.invoiceId);
-      assert.equal(cashierInvoice.status(), 200);
-      const forbidden = await cashier.request.post(apiPath, { data: {
-        action: "void", invoiceId: transfer.body.invoiceId, key: randomUUID(), reason,
-      } });
-      assert.equal(forbidden.status(), 403);
-      assert.equal((await findSale(transfer.key)).status, "paid");
-    } finally { await cashier.close(); }
-  }
+  stage = "restricción de anulaciones para el rol cajero";
+  const cashier = await browser.newContext({ baseURL: base.origin });
+  try {
+    await loginStaffRequest(cashier, "cashier");
+    const cashierInvoice = await cashier.request.get(apiPath + "?factura=" + transfer.body.invoiceId);
+    assert.equal(cashierInvoice.status(), 200);
+    const forbidden = await cashier.request.post(apiPath, { data: {
+      action: "void", invoiceId: transfer.body.invoiceId, key: randomUUID(), reason,
+    } });
+    assert.equal(forbidden.status(), 403);
+    assert.equal((await findSale(transfer.key)).status, "paid");
+  } finally { await cashier.close(); }
   await voidSale(transfer.body.invoiceId);
 
   stage = "transferencia simulada, concurrencia e idempotencia";
@@ -243,7 +237,7 @@ try {
   console.log("Turso Cloud: efectivo y vuelto, tarjeta aprobada y rechazada, transferencia, factura e impresión, anulación, inventario y concurrencia verificados.");
 } catch (error) {
   console.error("La prueba falló en " + stage + ".");
-  if (error instanceof Error) console.error(error.message.replaceAll(code, "[oculto]").replaceAll(process.env.POS_CASHIER_CODE || code, "[oculto]").split("\n").slice(0, 5).join("\n"));
+  if (error instanceof Error) console.error(error.message.split("\n").slice(0, 5).join("\n"));
   process.exitCode = 1;
 } finally {
   try {

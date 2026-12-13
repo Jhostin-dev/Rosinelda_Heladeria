@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffPage, loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "Usa --demo con la base aislada de administración.");
 const databaseHost = new URL(process.env.TURSO_DATABASE_URL ?? "").hostname;
@@ -55,11 +56,10 @@ try {
   const guest = await browser.newContext({ baseURL });
   const cashier = await browser.newContext({ baseURL });
   const page = await admin.newPage();
+  await loginStaffPage(page, "admin", "/admin");
   await page.goto("/caja");
-  await page.getByLabel("Código de caja").fill(process.env.POS_ADMIN_CODE);
-  await page.getByRole("button", { name: "Abrir caja" }).click();
   await page.getByRole("link", { name: "Administración", exact: true }).waitFor();
-  assert.equal((await cashier.request.post("/api/caja", { data: { action: "login", code: process.env.POS_CASHIER_CODE } })).status(), 200);
+  await loginStaffRequest(cashier, "cashier");
 
   stage = "crear producto desde administración";
   await page.goto("/admin/productos");
@@ -67,9 +67,9 @@ try {
   await productForm.getByLabel("Nombre", { exact: true }).fill(productName);
   await productForm.getByLabel("Descripción").fill("Producto ficticio para validar administración.");
   await productForm.getByLabel("Categoría").selectOption("copas");
-  await page.getByLabel("Precio en centavos").fill("450");
-  await page.getByLabel("Activo", { exact: true }).check();
-  await page.getByLabel("Comprable", { exact: true }).check();
+  await page.getByLabel("Precio en USD").fill("4.50");
+  await page.getByLabel("Visible en la tienda", { exact: true }).check();
+  await page.getByLabel("Se puede vender", { exact: true }).check();
   await page.getByLabel("Foto incluida").selectOption("/images/catalog/copa-rosinelda.webp");
   await page.getByLabel("Texto alternativo para la foto nueva").fill("Foto ilustrativa para el producto de prueba");
   await page.getByLabel(ingredientName + " (g)", { exact: true }).fill("3");
@@ -126,7 +126,7 @@ try {
   assert.equal(cart.status(), 200);
   const priorTotal = (await cart.json()).total;
   await page.goto("/admin/productos?id=" + id);
-  await page.getByLabel("Precio en centavos").fill("575");
+  await page.getByLabel("Precio en USD").fill("5.75");
   await save(page, productApi, "Guardar producto");
   const publicPage = await guest.newPage();
   await publicPage.goto("/catalogo/" + id);
@@ -185,7 +185,7 @@ try {
 
   stage = "desactivación e historial";
   await page.goto("/admin/productos?id=" + id);
-  await page.getByLabel("Activo", { exact: true }).uncheck();
+  await page.getByLabel("Visible en la tienda", { exact: true }).uncheck();
   await save(page, productApi, "Guardar producto");
   const changes = await query("SELECT snapshot FROM admin_product_changes WHERE product_id=? ORDER BY revision", [id]);
   assert.deepEqual(changes.map((row) => JSON.parse(row.snapshot).price), [450, 575, 575]);

@@ -10,13 +10,13 @@ El **código de `main`** está verificado en local con build de producción y ba
 - Cuentas individuales de personal, scrypt, sesiones revocables, desactivación y rotación.
 - Caja, facturas, anulación, inventario, mermas, transferencias, cocina y dashboard.
 - Constructor, catálogo, carrito, checkout, clientes, fidelización y canjes.
-- Migraciones 001–020 en base limpia y ensayo 016–020 sobre una copia real de producción.
+- Migraciones 001-021 en base limpia y ensayo 016-021 sobre una copia real de producción.
 - CI de `main` y suites E2E en entorno aislado.
 - Web pública y rutas API de producción en modo lectura.
 
 ## Bloqueos reales
 
-1. **Migraciones comerciales 016–020 pendientes.** Sin ellas no existen `staff_sessions`, `staff_accounts`, `environment_markers`, mermas, transferencias ni historial de categorías.
+1. **Migraciones comerciales 016-021 pendientes.** Sin ellas no existen `staff_sessions`, `staff_accounts`, `environment_markers`, mermas, transferencias, historial de categorías ni el rol de cocina.
 2. **Sin cuentas individuales comerciales.** Aunque se migre, el login unificado de personal seguirá sin funcionar hasta ejecutar `provision:staff` para un administrador y un cajero.
 3. **Base de producción no confirmada desde Vercel.** La inspección fue sobre `rosinelda-smart-db`, pero no hay Vercel CLI/token para leer `TURSO_DATABASE_URL` de Production.
 4. **Commit desplegado no verificado.** El comportamiento coincide con #36, pero no se pudo leer el commit de Vercel.
@@ -27,7 +27,7 @@ El **código de `main`** está verificado en local con build de producción y ba
 
 ## Riesgos
 
-- Aplicar 016–020 en producción sin respaldo ni ventana controlada.
+- Aplicar 016-021 en producción sin respaldo ni ventana controlada.
 - Activar `STAFF_CODE_LOGIN=0` antes de comprobar cuentas y recuperación.
 - Apuntar una Preview demo a la base comercial.
 - Usar la marca `demo-isolated` en una base con datos reales.
@@ -41,7 +41,7 @@ El **código de `main`** está verificado en local con build de producción y ba
 | --- | --- |
 | Main consistente y CI | Cumplido |
 | Build | Cumplido |
-| Migraciones 001–020 en limpio y ensayo sobre copia real | Cumplido |
+| Migraciones 001-021 en limpio y ensayo sobre copia real | Cumplido |
 | Base comercial migrada | Pendiente de autorización |
 | Login cliente en local aislado | Cumplido |
 | Login cajero/administrador con cuentas individuales en local aislado | Cumplido |
@@ -58,7 +58,7 @@ El **código de `main`** está verificado en local con build de producción y ba
 
 ## Decisiones del propietario
 
-1. Autorizar ventana y respaldo para aplicar 016–020 en producción.
+1. Autorizar ventana y respaldo para aplicar 016-021 en producción.
 2. Entregar por canal privado las credenciales del administrador y cajero iniciales (no por README, chat público ni variables `NEXT_PUBLIC_`).
 3. Confirmar la base de datos exacta de Production en Vercel.
 4. Decidir si se crea un Preview demo con Blob propio.

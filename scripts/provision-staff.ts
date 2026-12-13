@@ -21,9 +21,9 @@ if (name.length < 2 || name.length > 80) throw new Error("Configura STAFF_NAME d
 if (password.length < 12 || password.length > 128 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
   throw new Error("STAFF_PASSWORD debe tener al menos 12 caracteres, con letras y números.");
 }
-if (role !== "admin" && role !== "cashier") throw new Error("STAFF_ROLE debe ser admin o cashier.");
+if (role !== "admin" && role !== "cashier" && role !== "kitchen") throw new Error("STAFF_ROLE debe ser admin, cashier o kitchen.");
 if (!organizationId) throw new Error("Configura STAFF_ORGANIZATION_ID.");
-if (role === "cashier" && !branches.length) throw new Error("Un cajero requiere al menos una sucursal en STAFF_BRANCH_IDS.");
+if ((role === "cashier" || role === "kitchen") && !branches.length) throw new Error("Un cajero o cocinero requiere al menos una sucursal en STAFF_BRANCH_IDS.");
 
 const rawUrl = env.TURSO_DATABASE_URL?.trim();
 const token = env.TURSO_AUTH_TOKEN?.trim();
@@ -61,7 +61,7 @@ try {
   const admins = await db.execute({
     sql: `SELECT s.id,a.email FROM staff_accounts a JOIN staff_users s ON s.id=a.staff_id
       JOIN staff_organizations so ON so.staff_id=s.id
-      WHERE so.organization_id=? AND s.role='admin' AND s.active=1`,
+      WHERE so.organization_id=? AND COALESCE(s.job_role,s.role)='admin' AND s.active=1`,
     args: [organizationId],
   });
   let actorId: string | null = null;
@@ -81,8 +81,8 @@ try {
   const tx = await db.transaction("write");
   try {
     await tx.execute({
-      sql: "INSERT INTO staff_users(id,auth_subject,role,active) VALUES(?,?,?,1)",
-      args: [id, "staff:" + id, String(role)],
+      sql: "INSERT INTO staff_users(id,auth_subject,role,active,job_role) VALUES(?,?,?,1,?)",
+      args: [id, "staff:" + id, role === "kitchen" ? "cashier" : String(role), role === "kitchen" ? "kitchen" : null],
     });
     await tx.execute({
       sql: "INSERT INTO staff_accounts(staff_id,email,username,password_hash,display_name) VALUES(?,?,?,?,?)",

@@ -31,7 +31,7 @@ export function PosOrders() {
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
         setOrders([]);
-        setError("Abre una sesión de caja para gestionar pedidos.");
+        setError("Abre una sesión de personal para gestionar pedidos.");
         return;
       }
       if (!response.ok) throw new Error(data.error ?? "No pudimos cargar los pedidos.");
@@ -70,12 +70,13 @@ export function PosOrders() {
 
   return <main id="contenido" tabIndex={-1} className="shell section pos-orders-page">
     <header className="shop-intro">
-      <p className="eyebrow">Caja · Pedidos en línea</p>
-      <h1>Pedidos de clientes</h1>
-      <p className="intro">Confirma, prepara y entrega los pedidos de las sucursales que tienes autorizadas.</p>
+      <p className="eyebrow">Caja · Pedidos</p>
+      <h1>Pedidos</h1>
+      <p className="intro">Consulta y actualiza los pedidos web de las sucursales que tienes autorizadas. La preparación se refleja en Cocina.</p>
     </header>
     <div className="pos-orders-toolbar">
       <Button type="button" variant="outline" onClick={() => void load()}><RefreshCw size={16} aria-hidden /> Actualizar</Button>
+      <Button asChild variant="outline"><Link href="/caja/cocina">Ver Cocina</Link></Button>
       <Button asChild variant="outline"><Link href="/caja">Volver a caja</Link></Button>
     </div>
 
@@ -90,7 +91,7 @@ export function PosOrders() {
       {orders.map((order) => <li key={order.id} className={"pos-order status-" + order.status}>
         <div className="pos-order-top">
           <div>
-            <p className="pos-order-code">{order.code}</p>
+            <p className="pos-order-code">{order.code} <span className="pos-order-origin">Web</span></p>
             <p>{formatDate(order.createdAt)} · {order.customerName}</p>
           </div>
           <span className={"status-badge status-" + order.status}>{publicStatusLabel(order.status)}</span>

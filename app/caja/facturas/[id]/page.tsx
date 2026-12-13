@@ -7,6 +7,7 @@ import { getDatabase } from "@/lib/db/client";
 import { authenticate, posCookie } from "@/lib/pos/auth";
 import { readInvoice } from "@/lib/pos/read";
 import { validKey } from "@/lib/pos/model";
+import { requireCashier } from "@/lib/pos/session";
 import "../../pos.css";
 
 export const metadata: Metadata = { title: "Factura interna | La Rosinelda" };
@@ -15,11 +16,12 @@ export default async function InvoicePage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ formato?: string; imprimir?: string }>;
 }) {
+  const { id } = await params;
+  await requireCashier("/caja/facturas/" + encodeURIComponent(id));
   const cookie = (await cookies()).get(posCookie)?.value;
   const db = getDatabase();
   const staff = db && await authenticate(db, cookie);
-  if (!db || !staff) redirect("/caja");
-  const { id } = await params;
+  if (!db || !staff) redirect("/iniciar-sesion?next=" + encodeURIComponent("/caja/facturas/" + id));
   if (!validKey(id)) notFound();
   const invoice = await readInvoice(db, id);
   if (!invoice) notFound();

@@ -7,6 +7,18 @@ import { getDatabase } from "@/lib/db/client";
 import { requireAdmin } from "@/lib/pos/session";
 import "../../caja/pos.css";
 
+const unitLabels: Record<string, string> = {
+  unidad: "unidades", u: "unidades", g: "gramos", kg: "kilogramos", ml: "mililitros", l: "litros",
+};
+
+function unitLabel(unit: string) {
+  return unitLabels[unit] ?? unit;
+}
+
+function quantity(value: number, unit: string) {
+  return value + " " + unitLabel(unit);
+}
+
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<{ branchId?: string }> }) {
   const staff = await requireAdmin();
   const db = getDatabase();
@@ -41,18 +53,30 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     id: String(row.id), name: String(row.name), unit: String(row.unit), minimum: Number(row.threshold),
   }));
   const low = balances.rows.filter((row) => Number(row.low) === 1).length;
+  const units = [...new Set(balances.rows.map((row) => String(row.unit)))];
 
   return <main id="contenido" tabIndex={-1} className="shell section pos-page staff-inventory">
     <h1 className="staff-page-title">Inventario</h1>
     <BranchLinks href="/admin/inventario" branches={branches} selected={selected} />
+    <section className="pos-card inventory-guide" aria-labelledby="inventory-guide-title">
+      <h2 id="inventory-guide-title">Cómo funciona el inventario</h2>
+      <ol>
+        <li><strong>Entrada:</strong> suma existencias a la sucursal seleccionada.</li>
+        <li><strong>Venta:</strong> descuenta automáticamente los ingredientes de la receta.</li>
+        <li><strong>Merma:</strong> resta producto dañado o no vendido, con motivo auditado.</li>
+        <li><strong>Transferencia:</strong> mueve la misma cantidad entre dos sucursales.</li>
+      </ol>
+      <p className="admin-help">Cantidades en la unidad de cada insumo: {units.length ? units.map(unitLabel).join(", ") : "sin insumos"}. No se convierten unidades automáticamente.</p>
+    </section>
     <section className="pos-card">
       <h2>Existencias</h2>
       <p>{low} ingredientes con stock bajo</p>
       <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Existencias de ingredientes">
         <table><thead><tr><th scope="col">Ingrediente</th><th scope="col">Disponible</th><th scope="col">Umbral</th><th scope="col">Estado</th></tr></thead>
           <tbody>{balances.rows.map((row) => <tr key={String(row.id)}>
-            <td>{String(row.name)}</td><td>{String(row.available_quantity)} {String(row.unit)}</td>
-            <td>{String(row.threshold)} {String(row.unit)}</td><td>{Number(row.low) ? "Stock bajo" : "Disponible"}</td>
+            <td>{String(row.name)}</td><td>{quantity(Number(row.available_quantity), String(row.unit))}</td>
+            <td>{quantity(Number(row.threshold), String(row.unit))}</td>
+            <td><span className={"admin-badge " + (Number(row.low) ? "warn" : "ok")}>{Number(row.low) ? "Stock bajo" : "Disponible"}</span></td>
           </tr>)}</tbody></table>
       </div>
     </section>
@@ -81,7 +105,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <table><thead><tr><th scope="col">Tipo</th><th scope="col">Ingrediente</th><th scope="col">Cantidad</th><th scope="col">Motivo</th><th scope="col">Sucursal relacionada</th><th scope="col">Fecha (UTC)</th></tr></thead>
           <tbody>{operations.rows.map((row, index) => <tr key={String(row.created_at) + index}>
             <td>{String(row.kind)}</td><td>{String(row.name)}</td>
-            <td>{String(row.quantity)} {String(row.unit)}</td><td>{String(row.reason)}</td>
+            <td>{quantity(Number(row.quantity), String(row.unit))}</td><td>{String(row.reason)}</td>
             <td>{row.other_branch === null ? "—" : branches.find((branch) => branch.id === row.other_branch)?.name ?? String(row.other_branch)}</td>
             <td>{String(row.created_at)}</td>
           </tr>)}</tbody></table>
@@ -92,7 +116,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       {movements.rows.length ? <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Movimientos de inventario">
         <table><thead><tr><th scope="col">Ingrediente</th><th scope="col">Cantidad</th><th scope="col">Motivo</th><th scope="col">Fecha (UTC)</th></tr></thead>
           <tbody>{movements.rows.map((row) => <tr key={String(row.id)}>
-            <td>{String(row.name)}</td><td>{Number(row.quantity_delta) > 0 ? "+" : ""}{String(row.quantity_delta)} {String(row.unit)}</td>
+            <td>{String(row.name)}</td><td>{Number(row.quantity_delta) > 0 ? "+" : ""}{quantity(Number(row.quantity_delta), String(row.unit))}</td>
             <td>{String(row.reason)}</td><td>{String(row.created_at)}</td>
           </tr>)}</tbody></table>
       </div> : <p>Sin movimientos registrados en esta sucursal.</p>}

@@ -12,16 +12,19 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import "./load-env.mjs";
 import { openDatabase } from "../lib/db/config.mjs";
+import { loginStaffRequest } from "./staff-login.mjs";
 
 assert(process.argv.includes("--demo"), "La prueba escribe canjes ficticios. Usa una base de demostración y añade --demo.");
 const base = new URL(process.argv.find((arg) => /^https?:\/\//.test(arg)) ?? "http://localhost:3000");
 assert(base.protocol === "https:" || ["localhost", "127.0.0.1"].includes(base.hostname), "Usa HTTPS o localhost.");
-const adminCode = process.env.POS_ADMIN_CODE;
-const cashierCode = process.env.POS_CASHIER_CODE;
-assert(adminCode?.length >= 16, "Configura POS_ADMIN_CODE para ejecutar la prueba.");
-assert(cashierCode?.length >= 16, "Configura POS_CASHIER_CODE para ejecutar la prueba.");
 const db = openDatabase();
 assert(db, "Configura las variables privadas de Turso Cloud.");
+const [cashierAccount] = (await db.execute({
+  sql: "SELECT staff_id FROM staff_accounts WHERE email=? COLLATE NOCASE",
+  args: [process.env.DEMO_CASHIER_EMAIL],
+})).rows;
+assert(cashierAccount?.staff_id, "La cuenta demo de cajero debe existir.");
+const cashierId = String(cashierAccount.staff_id);
 
 const testEmail = "recompensa.prueba@demo.rosinelda";
 const testPassword = "Rosinelda2026!";
@@ -163,11 +166,11 @@ try {
   assert.equal((await branchStock("demo-local-2"))["demo-vaso"], local2Stock["demo-vaso"]);
 
   const cashierContext = await browser.newContext({ baseURL: base.origin, viewport: { width: 1440, height: 1080 }, reducedMotion: "reduce" });
-  await request(cashierContext, "/api/caja", 200, { action: "login", code: cashierCode });
+  await loginStaffRequest(cashierContext, "cashier");
   await request(cashierContext, "/api/caja/recompensas?codigo=" + requestA.code, 403);
 
   const adminContext = await browser.newContext({ baseURL: base.origin });
-  await request(adminContext, "/api/caja", 200, { action: "login", code: adminCode });
+  await loginStaffRequest(adminContext, "admin");
   const adminLookup = await request(adminContext, "/api/caja/recompensas?codigo=" + requestA.code, 200);
   assert.equal(adminLookup.request.accountCode, customer.accountCode);
   assert.equal(adminLookup.request.branchId, "demo-local-2");
@@ -206,7 +209,7 @@ try {
   cashierPage.setDefaultTimeout(10000);
   await cashierPage.goto("/caja");
   await cashierPage.getByRole("heading", { name: "Productos", exact: true }).waitFor();
-  await cashierPage.getByRole("link", { name: "Recompensas" }).click();
+  await cashierPage.goto("/caja/canjes");
   const redemptionRegion = cashierPage.getByRole("region", { name: "Canje de recompensas" });
   await redemptionRegion.getByRole("heading", { name: "Canje de recompensas" }).waitFor();
   await redemptionRegion.getByLabel("Código de solicitud").fill(requestB.code);
@@ -247,7 +250,7 @@ try {
   const [savedRequest] = await query("SELECT status,confirmed_at,confirmed_by FROM loyalty_redemption_requests WHERE id=?", [requestB.id]);
   assert.equal(savedRequest.status, "confirmed");
   assert(savedRequest.confirmed_at);
-  assert.equal(savedRequest.confirmed_by, "demo-pos-cashier");
+  assert.equal(savedRequest.confirmed_by, cashierId);
   const [redemptionCount] = await query("SELECT COUNT(*) AS count FROM loyalty_redemptions WHERE request_id=?", [requestB.id]);
   assert.equal(redemptionCount.count, 1);
   const [movementCount] = await query("SELECT COUNT(*) AS count FROM loyalty_redemption_movements WHERE redemption_id=?", [confirmed.request.redemptionId]);

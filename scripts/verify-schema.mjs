@@ -75,7 +75,9 @@ try {
 
     const addStaff = "INSERT INTO staff_users (id, auth_subject, role) VALUES (?, ?, ?)";
     await exec(addStaff, [staff, staff, "cashier"]);
+    await exec("INSERT INTO staff_users (id, auth_subject, role, job_role) VALUES (?, ?, 'cashier', 'kitchen')", [staff + "-kitchen", staff + "-kitchen"]);
     await rejects("rol inválido", addStaff, [staff + "-x", staff + "-x", "guest"]);
+    await rejects("rol operativo inválido", "INSERT INTO staff_users (id, auth_subject, role, job_role) VALUES (?, ?, 'cashier', 'guest')", [staff + "-y", staff + "-y"]);
     await exec("INSERT INTO customers (id, account_code) VALUES (?, ?)", [customer, customer]);
     const account = "INSERT INTO customer_accounts(customer_id,email,display_name,password_hash) VALUES (?,?,?,?)";
     await exec(account, [customer, "verify-client@demo.rosinelda", "Cliente de verificación", "scrypt$demo"]);

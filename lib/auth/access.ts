@@ -8,8 +8,9 @@ export function parseAccessRole(value: unknown): AccessRole | null {
     : null;
 }
 
-export function destinationForRole(role: "client" | "cashier" | "admin") {
+export function destinationForRole(role: "client" | "cashier" | "admin" | "kitchen") {
   if (role === "admin") return "/admin";
   if (role === "cashier") return "/caja";
+  if (role === "kitchen") return "/caja/cocina";
   return "/mi-cuenta";
 }
