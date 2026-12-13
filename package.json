@@ -21,6 +21,7 @@
     "test:builder-photo": "node scripts/test-builder-photo.mjs",
     "test:v2-ui": "node scripts/test-v2-ui.mjs",
     "test:login": "node scripts/test-login.mjs",
+    "test:login-presentation": "node scripts/test-login-presentation.mjs",
     "test:customer": "node scripts/test-customer.mjs",
     "test:branches": "node scripts/test-branches.mjs",
     "test:redemption": "node scripts/test-redemption.mjs",
@@ -34,7 +35,8 @@
     "test:staff": "node scripts/test-staff.mjs",
     "test:admin": "node scripts/test-admin.mjs",
     "demo:accounts": "tsx scripts/demo-accounts.ts",
-    "provision:staff": "tsx scripts/provision-staff.ts"
+    "provision:staff": "tsx scripts/provision-staff.ts",
+    "release:check": "node scripts/check-release.mjs"
   },
   "engines": {
     "node": ">=22"

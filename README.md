@@ -57,7 +57,7 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en ca
 
 Usa permisos mínimos (`contents: read`), no recibe secretos y no se conecta a Turso. Las páginas muestran estados vacíos cuando faltan las variables privadas, por lo que el build de CI no necesita la base remota.
 
-Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:login`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, cuentas demo configuradas y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
+Las pruebas de integración (`test:branches`, `test:customer`, `test:pos`, `test:finance`, `test:admin`, `test:security`, `test:checkout`, `test:redemption`, `test:staff`, `test:builder-ui`, `test:builder-photo`, `test:v2-ui`, `test:login`, `test:login-presentation`, `test:integration`, `test:migrations` y `db:verify`) requieren una base de demostración aislada, cuentas demo configuradas y Playwright. `test:migrations` y `db:verify-fresh` usan SQLite en memoria y sí pueden ejecutarse en CI. El resto no se ejecuta en CI ni contra la base compartida de la aplicación. El proyecto no tiene un formateador separado; ESLint es la comprobación de estilo disponible.
 
 ## Probar el flujo
 
@@ -218,6 +218,19 @@ npm.cmd run env:check
 ```
 
 La aplicación envía encabezados de seguridad, no expone el header de Next.js y aplica límites de intentos en login y registro de clientes. El acceso del personal usa sesiones persistidas y revocables en Turso, con cookie HttpOnly, duración de cuatro horas y límite de diez fallos por IP cada quince minutos.
+
+## Lanzamiento
+
+- [Estado actual y auditoría](./docs/release/current-state.md)
+- [Preparación de producción](./docs/release/production-readiness.md)
+- [Runbook de despliegue](./docs/release/deployment-runbook.md)
+- [Entorno de demostración](./docs/release/demo-environment.md)
+- [Informe E2E](./docs/release/final-e2e-report.md)
+- [Cumplimiento VibeThon](./docs/release/vibethon-compliance.md)
+- [Guion del pitch](./docs/release/pitch-script.md)
+- [Plantilla de datos oficiales](./docs/release/official-product-data-template.md)
+
+Comprobación de solo lectura de una base autorizada: `npm run release:check`.
 
 ## Identidad visual
 
