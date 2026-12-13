@@ -5,6 +5,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { AdminForm } from "@/components/staff/admin-form";
 import { CategoryManager } from "@/components/staff/category-manager";
+import { PriceField } from "@/components/staff/price-field";
 import { checkAdmin } from "@/lib/admin/context";
 import { getDatabase } from "@/lib/db/client";
 import { formatPrice } from "@/lib/money";
@@ -18,7 +19,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
   await checkAdmin(db, staff);
   const { id } = await searchParams;
   const [products, categories, ingredients, selected, recipe, history, categoryList] = await db.batch([
-    "SELECT id,name,active,purchasable,price_cents FROM products ORDER BY name,id",
+    "SELECT id,name,active,purchasable,price_cents,is_demo,featured FROM products ORDER BY name,id",
     "SELECT id,name FROM categories WHERE active=1 ORDER BY name",
     "SELECT id,name,unit FROM ingredients ORDER BY name",
     { sql: `SELECT p.*,i.src,i.alt,i.width,i.height FROM products p
@@ -45,7 +46,13 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <ul className="admin-product-list" tabIndex={0} aria-label="Productos disponibles para editar">{products.rows.map((row) => <li key={String(row.id)}>
           <Link className="text-link" href={{ pathname: "/admin/productos", query: { id: String(row.id) } }}
             aria-current={row.id === id ? "page" : undefined}>{String(row.name)}</Link>
-          <span>{row.active ? row.purchasable ? formatPrice(Number(row.price_cents)) : "Sin venta" : "Inactivo"}</span>
+          <span className="admin-product-badges">
+            {row.is_demo === 1 && <small className="admin-badge demo">Demo</small>}
+            {row.active !== 1 && <small className="admin-badge off">Inactivo</small>}
+            {row.purchasable !== 1 && <small className="admin-badge warn">Sin venta</small>}
+            {row.purchasable === 1 && Number(row.price_cents) <= 0 && <small className="admin-badge warn">Sin precio</small>}
+            {row.purchasable === 1 && Number(row.price_cents) > 0 && <small className="admin-badge ok">{formatPrice(Number(row.price_cents))}</small>}
+          </span>
         </li>)}</ul>
       </section>
       <section className="pos-card" aria-labelledby="product-edit">
@@ -53,34 +60,53 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
         <AdminForm key={(id ?? "new") + ":" + revision} endpoint="productos" submit="Guardar producto">
           <input type="hidden" name="id" value={id ?? ""} />
           <input type="hidden" name="revision" value={revision} />
-          <label>Nombre<input name="name" defaultValue={String(product?.name ?? "")} minLength={2} maxLength={100} required /></label>
-          <label>Descripción<textarea name="description" defaultValue={String(product?.description ?? "")} minLength={2} maxLength={1000} required /></label>
-          <label>Categoría<select name="category" defaultValue={String(product?.category_id ?? "")} required>
-            <option value="" disabled>Elige una categoría</option>
-            {categories.rows.map((row) => <option key={String(row.id)} value={String(row.id)}>{String(row.name)}</option>)}
-          </select></label>
-          <label>Precio en centavos<input name="price" type="number" min={0} max={1000000} step={1} defaultValue={Number(product?.price_cents ?? 0)} required /></label>
-          <label className="admin-check"><input name="active" type="checkbox" defaultChecked={product?.active === 1} /> Activo</label>
-          <label className="admin-check"><input name="purchasable" type="checkbox" defaultChecked={product?.purchasable === 1} /> Comprable</label>
+          {product && <div className="admin-product-preview">
+            {product.src ? <Image src={String(product.src)} alt={String(product.alt)} width={Number(product.width)} height={Number(product.height)} unoptimized /> : <span className="admin-preview-empty">Sin foto</span>}
+            <div>
+              <strong>{String(product.name)}</strong>
+              <p>{Number(product.price_cents) > 0 ? formatPrice(Number(product.price_cents)) : "Sin precio"}</p>
+              <p>{product.is_demo === 1 ? "Producto de demostración" : "Producto auténtico"} · {product.purchasable === 1 ? "Comprable" : "Sin venta"}</p>
+            </div>
+          </div>}
+          <fieldset className="admin-section">
+            <legend>Identidad</legend>
+            <label>Nombre<input name="name" defaultValue={String(product?.name ?? "")} minLength={2} maxLength={100} required /></label>
+            <label>Descripción<textarea name="description" defaultValue={String(product?.description ?? "")} minLength={2} maxLength={1000} required /></label>
+            <label>Categoría<select name="category" defaultValue={String(product?.category_id ?? "")} required>
+              <option value="" disabled>Elige una categoría</option>
+              {categories.rows.map((row) => <option key={String(row.id)} value={String(row.id)}>{String(row.name)}</option>)}
+            </select></label>
+          </fieldset>
+          <fieldset className="admin-section">
+            <legend>Publicación y precio</legend>
+            <label className="admin-check"><input name="active" type="checkbox" defaultChecked={product?.active === 1} /> Visible en la tienda</label>
+            <label className="admin-check"><input name="purchasable" type="checkbox" defaultChecked={product?.purchasable === 1} /> Se puede vender</label>
+            <PriceField defaultValue={Number(product?.price_cents ?? 0)} />
+            <p className="admin-help">Un producto comprable necesita precio mayor que cero y una receta completa.</p>
+          </fieldset>
 
-          <h3>Fotografía principal</h3>
-          {product?.src && <Image className="admin-photo" src={String(product.src)} alt={String(product.alt)}
-            width={Number(product.width)} height={Number(product.height)} unoptimized />}
-          <label>Foto incluida<select name="photoPath" defaultValue="">
-            <option value="">Conservar la foto actual</option>
-            {assets.map((name) => <option key={name} value={"/images/catalog/" + name}>{name}</option>)}
-          </select></label>
-          {uploadEnabled ? <label>Subir fotografía<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
-            : <p>La galería incluida está disponible. La carga de archivos requiere Vercel Blob.</p>}
-          <label>Texto alternativo para la foto nueva<input name="photoAlt" maxLength={180} /></label>
+          <details className="admin-section" open={!product}>
+            <summary>Fotografía principal</summary>
+            {product?.src && <Image className="admin-photo" src={String(product.src)} alt={String(product.alt)}
+              width={Number(product.width)} height={Number(product.height)} unoptimized />}
+            <label>Foto incluida<select name="photoPath" defaultValue="">
+              <option value="">Conservar la foto actual</option>
+              {assets.map((name) => <option key={name} value={"/images/catalog/" + name}>{name}</option>)}
+            </select></label>
+            {uploadEnabled ? <label>Subir fotografía<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" /></label>
+              : <p className="admin-help">La galería incluida está disponible. La carga de archivos requiere Vercel Blob.</p>}
+            <label>Texto alternativo para la foto nueva<input name="photoAlt" maxLength={180} /></label>
+          </details>
 
-          <h3>Receta por unidad vendida</h3>
-          <div className="admin-inventory-grid">
-            {ingredients.rows.map((row) => <label key={String(row.id)}>{String(row.name)} ({String(row.unit)})
-              <input name={"ingredient:" + row.id} type="number" min={1} max={100000} step={1}
-                defaultValue={Number(recipe.rows.find((item) => item.ingredient_id === row.id)?.quantity) || undefined} />
-            </label>)}
-          </div>
+          <details className="admin-section" open={!product}>
+            <summary>Receta por unidad vendida</summary>
+            <div className="admin-inventory-grid">
+              {ingredients.rows.map((row) => <label key={String(row.id)}>{String(row.name)} ({String(row.unit)})
+                <input name={"ingredient:" + row.id} type="number" min={1} max={100000} step={1}
+                  defaultValue={Number(recipe.rows.find((item) => item.ingredient_id === row.id)?.quantity) || undefined} />
+              </label>)}
+            </div>
+          </details>
         </AdminForm>
       </section>
     </div>
