@@ -30,7 +30,7 @@ export function StaffNavigation({ admin }: { admin: boolean }) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const management = [
-    ["/admin", "Resumen"], ["/admin/finanzas", "Finanzas"], ["/sucursales", "Sucursales"],
+    ["/admin/finanzas", "Finanzas"], ["/sucursales", "Sucursales"],
     ["/admin/inventario", "Inventario"], ["/admin/productos", "Productos"], ["/admin/empleados", "Personal"],
   ] as const;
   const active = (href: string) => path === href || (href === "/caja/facturas" && path.startsWith(href + "/"));
@@ -40,14 +40,17 @@ export function StaffNavigation({ admin }: { admin: boolean }) {
   return <header className="site-header staff-header">
     <nav className="shell header-inner staff-nav" aria-label="Navegación del personal">
       <Link href="/caja" className="brand" aria-label="La Rosinelda, punto de venta"><BrandLogo /></Link>
-      {dashboard ? <div className="staff-links">{link(["/caja", "Punto de venta"])}</div> : <>
-        <div className="staff-links">{sections.slice(0, 3).map(link)}</div>
+      {!dashboard && <>
+        <div className="staff-links">
+          {sections.slice(0, 3).map(link)}
+          {admin && link(["/admin", "Administración"])}
+        </div>
         <details className="staff-menu" key={path + "-operation"}>
           <summary>Operación <ChevronDown size={15} aria-hidden /></summary>
           <div className="staff-menu-links">{sections.slice(3).map(link)}</div>
         </details>
         {admin && <details className="staff-menu" key={path + "-management"}>
-          <summary>{management.find(([href]) => active(href))?.[1] ?? "Administración"} <ChevronDown size={15} aria-hidden /></summary>
+          <summary>{management.find(([href]) => active(href))?.[1] ?? "Gestión"} <ChevronDown size={15} aria-hidden /></summary>
           <div className="staff-menu-links">{management.map(link)}</div>
         </details>}
       </>}
