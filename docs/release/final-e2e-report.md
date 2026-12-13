@@ -13,7 +13,7 @@
 | --- | --- | --- |
 | `lint` | Pasa | Sin errores ESLint |
 | `typecheck` | Pasa | Sin errores TypeScript |
-| `test` | Pasa | 36 pruebas unitarias, incluidas 9 de preflight de release |
+| `test` | Pasa | 42 pruebas unitarias, incluidas 11 de preflight y 4 del runbook de migración |
 | `build` | Pasa | 44 rutas generadas |
 | `db:verify-fresh` | Pasa | 20 migraciones, 69 tablas, 5 vistas, 0 FK |
 | `test:migrations` | Pasa | 7/7 escenarios; 20 migraciones idempotentes |

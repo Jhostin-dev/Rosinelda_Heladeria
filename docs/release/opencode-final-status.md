@@ -22,7 +22,7 @@
 
 ## Pruebas
 
-- `lint`, `typecheck`, `test` (36), `build`.
+- `lint`, `typecheck`, `test` (42), `build`.
 - `test:migrations` 7/7; 20 migraciones.
 - `release:check` aislado: `warning`/0.
 - `release:check` producción: `blocked`/1 por 016–020.

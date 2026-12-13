@@ -91,3 +91,23 @@ test("integridad distinta de ok no pasa", () => {
   assert.equal(result.exitCode, 1);
   assert.match(result.blockers.join(" "), /integrity_check/);
 });
+
+test("violaciones de claves foráneas confirmadas bloquean con código 1", () => {
+  const result = evaluateRelease({ ...base, foreignKeyViolations: 2 });
+  assert.equal(result.status, "blocked");
+  assert.equal(result.exitCode, 1);
+  assert.match(result.blockers.join(" "), /claves foráneas/);
+});
+
+test("el déficit de migraciones esperado sigue siendo un bloqueo confirmado", () => {
+  const result = evaluateRelease({
+    ...base,
+    counts: { staffAccounts: null, activeStaffAccounts: null, activeAdmins: null, activeCashiers: null },
+    env: { codeLoginDisabled: false },
+    missingMigrations: ["016_operations_v2.sql", "017_staff_sessions.sql", "018_category_admin.sql", "019_staff_accounts.sql", "020_demo_environment.sql"],
+    missingTables: ["staff_sessions", "staff_accounts", "staff_account_audit", "environment_markers", "inventory_writeoffs", "inventory_transfers", "admin_category_changes"],
+  });
+  assert.equal(result.status, "blocked");
+  assert.equal(result.exitCode, 1);
+  assert.match(result.blockers.join(" "), /016_operations_v2/);
+});
