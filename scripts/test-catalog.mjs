@@ -53,10 +53,12 @@ try {
   check(["crepes-waffles", "cafe"].every((id) => !catById[id] || catById[id].active === 0), "categorías legadas desactivadas (no borradas)");
 
   console.log("Sin demo en público");
-  check(demo.length === 1 && demo[0].is_demo === 1, "el demo existe pero sigue marcado como interno (is_demo=1)");
+  check(demo.some((p) => p.id === "demo-copa-rosinelda"), "la copa del seed sigue marcada como interna (is_demo=1)");
   const publicProducts = (await db.execute(
-    "SELECT p.id FROM products p JOIN categories c ON c.id = p.category_id AND c.active = 1 WHERE p.active = 1 AND p.is_demo = 0")).rows.filter((p) => Object.hasOwn(expected, p.id));
-  check(publicProducts.length === 21, `consulta pública devuelve 21 (sin demo): ${publicProducts.length}`);
+    "SELECT p.id FROM products p JOIN categories c ON c.id = p.category_id AND c.active = 1 WHERE p.active = 1 AND p.is_demo = 0")).rows;
+  const publicIds = new Set(publicProducts.map((p) => p.id));
+  check(Object.keys(expected).every((id) => publicIds.has(id)), "los 21 productos oficiales están en la consulta pública");
+  check(demo.every((p) => !publicIds.has(p.id)), `consulta pública excluye los ${demo.length} productos de demostración`);
 
   console.log("Imágenes completas");
   const images = (await db.execute("SELECT product_id FROM product_images")).rows;

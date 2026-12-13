@@ -45,6 +45,18 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   return <main id="contenido" tabIndex={-1} className="shell section pos-page staff-inventory">
     <h1 className="staff-page-title">Inventario</h1>
     <BranchLinks href="/admin/inventario" branches={branches} selected={selected} />
+    <section className="pos-card">
+      <h2>Existencias</h2>
+      <p>{low} ingredientes con stock bajo</p>
+      <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Existencias de ingredientes">
+        <table><thead><tr><th scope="col">Ingrediente</th><th scope="col">Disponible</th><th scope="col">Umbral</th><th scope="col">Estado</th></tr></thead>
+          <tbody>{balances.rows.map((row) => <tr key={String(row.id)}>
+            <td>{String(row.name)}</td><td>{String(row.available_quantity)} {String(row.unit)}</td>
+            <td>{String(row.threshold)} {String(row.unit)}</td><td>{Number(row.low) ? "Stock bajo" : "Disponible"}</td>
+          </tr>)}</tbody></table>
+      </div>
+    </section>
+    <h2 className="inventory-section-title">Operaciones de inventario</h2>
     <div className="admin-inventory-grid" key={selected}>
       <section className="pos-card" aria-label="Entrada de mercadería">
         <h2>Entrada de mercadería</h2>
@@ -63,17 +75,6 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <InventoryForm branch={selected} ingredients={ingredients} minimum />
       </section>
     </div>
-    <section className="pos-card">
-      <h2>Existencias</h2>
-      <p>{low} ingredientes con stock bajo</p>
-      <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Existencias de ingredientes">
-        <table><thead><tr><th scope="col">Ingrediente</th><th scope="col">Disponible</th><th scope="col">Umbral</th><th scope="col">Estado</th></tr></thead>
-          <tbody>{balances.rows.map((row) => <tr key={String(row.id)}>
-            <td>{String(row.name)}</td><td>{String(row.available_quantity)} {String(row.unit)}</td>
-            <td>{String(row.threshold)} {String(row.unit)}</td><td>{Number(row.low) ? "Stock bajo" : "Disponible"}</td>
-          </tr>)}</tbody></table>
-      </div>
-    </section>
     <section className="pos-card">
       <h2>Mermas y transferencias recientes</h2>
       {operations.rows.length ? <div className="staff-table-wrap" tabIndex={0} role="region" aria-label="Mermas y transferencias">
