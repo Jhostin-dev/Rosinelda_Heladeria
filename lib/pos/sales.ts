@@ -78,6 +78,7 @@ async function movement(tx: Transaction, orderId: string, ingredient: string, de
 }
 
 export async function checkout(db: Client, staff: Staff, input: Checkout): Promise<SaleResult> {
+  if (staff.role === "kitchen") throw new SaleError("Cocina no puede cobrar.", 403);
   const fingerprint = createHash("sha256").update(JSON.stringify(input)).digest("hex");
   const branchId = input.branchId ?? legacyBranchId;
   return write(db, async (tx): Promise<SaleResult> => {
@@ -92,7 +93,7 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
     }
 
     const slots = input.lines.map(() => "?").join(",");
-    const options = await rows(tx, `SELECT p.id,p.name,p.price_cents,r.id AS recipe_id
+    const options = await rows(tx, `SELECT p.id,p.name,p.price_cents,p.requires_preparation,r.id AS recipe_id
       FROM products p JOIN categories c ON c.id=p.category_id AND c.active=1
       LEFT JOIN recipes r ON r.product_id=p.id
       WHERE p.active=1 AND p.purchasable=1 AND p.price_cents>0 AND p.id IN (${slots})`, input.lines.map((line) => line.id));
@@ -101,7 +102,7 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
     const products = new Map(options.map((option) => [String(option.id), option]));
     const lines = input.lines.map((line) => {
       const product = products.get(line.id)!;
-      return { ...line, name: String(product.name), unitPrice: Number(product.price_cents), recipe: product.recipe_id };
+      return { ...line, name: String(product.name), unitPrice: Number(product.price_cents), prepare: product.requires_preparation === 1, recipe: product.recipe_id };
     });
     const subtotal = lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
     if (input.discount > subtotal) throw new SaleError("El descuento supera el subtotal.", 400);
@@ -207,6 +208,19 @@ export async function checkout(db: Client, staff: Staff, input: Checkout): Promi
       });
     }
     await tx.execute({ sql: "UPDATE orders SET status='paid' WHERE id=?", args: [id] });
+    if (lines.some((line) => line.prepare)) {
+      await tx.execute({ sql: "INSERT INTO pos_preparation(order_id,status) VALUES (?,'confirmed')", args: [id] });
+      await tx.execute({
+        sql: `INSERT INTO pos_preparation_items(order_id,line_no)
+          SELECT oi.order_id,oi.line_no FROM order_items oi JOIN products p ON p.id=oi.product_id
+          WHERE oi.order_id=? AND p.requires_preparation=1`,
+        args: [id],
+      });
+      await tx.execute({
+        sql: "INSERT INTO pos_preparation_events(order_id,status,staff_id) VALUES (?,'confirmed',?)",
+        args: [id, staff.id],
+      });
+    }
     await audit(tx, id, staff.id, "paid", input.key);
     await audit(tx, id, staff.id, "invoiced", input.key);
     return { status: "approved", invoiceId };
@@ -249,6 +263,16 @@ export async function voidInvoice(db: Client, staff: Staff, invoiceId: string, k
       });
     }
     await tx.execute({ sql: "UPDATE orders SET status='void' WHERE id=?", args: [orderId] });
+    const ticket = await tx.execute({
+      sql: "UPDATE pos_preparation SET status='cancelled' WHERE order_id=? AND status NOT IN ('delivered','cancelled')",
+      args: [orderId],
+    });
+    if (ticket.rowsAffected) {
+      await tx.execute({
+        sql: "INSERT INTO pos_preparation_events(order_id,status,staff_id) VALUES (?,'cancelled',?)",
+        args: [orderId, staff.id],
+      });
+    }
     await audit(tx, orderId, staff.id, "voided", key);
   });
 }

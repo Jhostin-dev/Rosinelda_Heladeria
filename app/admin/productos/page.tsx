@@ -12,14 +12,14 @@ import { formatPrice } from "@/lib/money";
 import { requireAdmin } from "@/lib/pos/session";
 import "../../caja/pos.css";
 
-export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
+export default async function AdminProducts({ searchParams }: { searchParams: Promise<{ id?: string; q?: string }> }) {
   const staff = await requireAdmin();
   const db = getDatabase();
   if (!db) throw new Error("Configura Turso para editar el catálogo.");
   await checkAdmin(db, staff);
-  const { id } = await searchParams;
+  const { id, q = "" } = await searchParams;
   const [products, categories, ingredients, selected, recipe, history, categoryList] = await db.batch([
-    "SELECT id,name,active,purchasable,price_cents,is_demo,featured FROM products ORDER BY name,id",
+    { sql: "SELECT id,name,active,purchasable,price_cents,is_demo,featured FROM products WHERE instr(lower(name),lower(?))>0 ORDER BY name,id", args: [q.trim()] },
     "SELECT id,name FROM categories WHERE active=1 ORDER BY name",
     "SELECT id,name,unit FROM ingredients ORDER BY name",
     { sql: `SELECT p.*,i.src,i.alt,i.width,i.height FROM products p
@@ -43,6 +43,11 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
       <section className="pos-card" aria-labelledby="product-list">
         <h2 id="product-list">Catálogo</h2>
         <Link className="button button-outline" href="/admin/productos">Nuevo producto</Link>
+        <form className="admin-form" action="/admin/productos">
+          <label>Buscar producto<input type="search" name="q" defaultValue={q} placeholder="Nombre del producto" /></label>
+          <button className="button button-outline">Buscar</button>
+        </form>
+        {!products.rows.length && <p>No hay productos con ese nombre.</p>}
         <ul className="admin-product-list" tabIndex={0} aria-label="Productos disponibles para editar">{products.rows.map((row) => <li key={String(row.id)}>
           <Link className="text-link" href={{ pathname: "/admin/productos", query: { id: String(row.id) } }}
             aria-current={row.id === id ? "page" : undefined}>{String(row.name)}</Link>
@@ -50,7 +55,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             {row.is_demo === 1 && <small className="admin-badge demo">Demo</small>}
             {row.active !== 1 && <small className="admin-badge off">Inactivo</small>}
             {row.purchasable !== 1 && <small className="admin-badge warn">Sin venta</small>}
-            {row.purchasable === 1 && Number(row.price_cents) <= 0 && <small className="admin-badge warn">Sin precio</small>}
+            {Number(row.price_cents) <= 0 && <small className="admin-badge warn">Sin precio</small>}
             {row.purchasable === 1 && Number(row.price_cents) > 0 && <small className="admin-badge ok">{formatPrice(Number(row.price_cents))}</small>}
           </span>
         </li>)}</ul>
@@ -81,6 +86,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: Pr
             <legend>Publicación y precio</legend>
             <label className="admin-check"><input name="active" type="checkbox" defaultChecked={product?.active === 1} /> Visible en la tienda</label>
             <label className="admin-check"><input name="purchasable" type="checkbox" defaultChecked={product?.purchasable === 1} /> Se puede vender</label>
+            <label className="admin-check"><input name="prepare" type="checkbox" defaultChecked={product?.requires_preparation === 1} /> Enviar a Cocina al cobrar en caja</label>
             <PriceField defaultValue={Number(product?.price_cents ?? 0)} />
             <p className="admin-help">Un producto comprable necesita precio mayor que cero y una receta completa.</p>
           </fieldset>

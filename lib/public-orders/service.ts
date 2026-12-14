@@ -147,7 +147,7 @@ async function repriceCart(db: Executor, cartId: string) {
     lines.push({
       productId: null,
       configuration: JSON.stringify(selected.map((option) => ({ id: option.id, kind: option.kind, recipeId: option.recipeId }))),
-      name: "Helado personalizado",
+      name: selected.map((option) => option.name).join(" · "),
       quantity,
       unitPrice: optionTotal(selected),
       recipes: selected.map((option) => ({ recipeId: option.recipeId, portionsPerUnit: 1 })),
@@ -259,6 +259,9 @@ async function orderDetail(db: Executor, orderId: string): Promise<PublicOrderDe
 
 function summary(order: Row): PublicOrderSummary {
   return {
+    origin: order.origin === "pos" ? "pos" : "web",
+    branchId: String(order.branch_id),
+    paymentLabel: String(order.payment_label),
     id: String(order.id),
     code: String(order.code),
     status: String(order.status) as PublicOrderStatus,
@@ -274,6 +277,8 @@ function summary(order: Row): PublicOrderSummary {
 }
 
 const summarySelect = `SELECT o.id,o.code,o.status,o.fulfillment,o.total_cents,o.created_at,b.name AS branch_name,
+  o.branch_id,'web' AS origin,CASE WHEN o.status='cancelled' THEN 'Cancelado'
+    WHEN o.payment_status='authorized' THEN 'Autorizado' ELSE 'Pago pendiente' END AS payment_label,
   COALESCE(a.display_name,o.guest_name,'Cliente') AS customer_name,
   (SELECT COUNT(*) FROM public_order_items i WHERE i.order_id=o.id) AS item_count,
   (SELECT COALESCE(SUM(i.quantity),0) FROM public_order_items i WHERE i.order_id=o.id) AS units,
@@ -293,15 +298,57 @@ export async function listCustomerPublicOrders(db: Client, customerId: string) {
 export async function listStaffPublicOrders(db: Client, staff: Staff) {
   const access = await listBranches(db, staff);
   if (!access || !access.branches.length) return [];
-  const ids = access.branches.map((branch) => branch.id);
+  const ids = access.branches.filter((branch) => branch.active).map((branch) => branch.id);
+  if (!ids.length) return [];
   const placeholders = ids.map(() => "?").join(",");
   const result = await db.execute({
-    sql: summarySelect + ` WHERE o.branch_id IN (${placeholders})
-      ORDER BY CASE o.status WHEN 'pending' THEN 0 WHEN 'confirmed' THEN 1 WHEN 'preparing' THEN 2 WHEN 'ready' THEN 3 ELSE 4 END,
-      o.created_at DESC,o.id DESC LIMIT 60`,
-    args: ids,
+    sql: `SELECT * FROM (
+      ${summarySelect} WHERE o.branch_id IN (${placeholders})
+      UNION ALL
+      SELECT 'pos-'||o.id,'CAJ-'||printf('%06d',i.number),t.status,'pickup',o.total_cents,t.created_at,
+        b.name,o.branch_id,'pos',CASE WHEN o.status='void' THEN 'Anulado' ELSE 'Pagado' END,
+        COALESCE(a.display_name,'Consumidor final'),COUNT(*),SUM(oi.quantity),
+        GROUP_CONCAT(oi.name || ' x' || oi.quantity, ', ')
+      FROM pos_preparation t JOIN orders o ON o.id=t.order_id
+      JOIN invoices i ON i.order_id=o.id JOIN branches b ON b.id=o.branch_id
+      JOIN pos_preparation_items l ON l.order_id=t.order_id
+      JOIN order_items oi ON oi.order_id=l.order_id AND oi.line_no=l.line_no
+      LEFT JOIN customer_accounts a ON a.customer_id=o.customer_id
+      WHERE o.branch_id IN (${placeholders}) GROUP BY o.id
+    ) WHERE status NOT IN ('cancelled','delivered') OR created_at >= datetime('now','-30 days')
+    ORDER BY created_at ASC,id ASC`,
+    args: [...ids, ...ids],
   });
   return result.rows.map(summary);
+}
+
+export async function updatePreparation(db: Client, staff: Staff, id: string, action: string) {
+  const previous = action === "preparing" ? "confirmed" : action === "ready" ? "preparing"
+    : action === "delivered" ? "ready" : null;
+  if (!previous) throw new CheckoutError("Una venta cobrada se anula desde su factura.");
+  if (staff.role !== "admin" && (action === "delivered" ? staff.role !== "cashier" : staff.role !== "kitchen")) {
+    throw new CheckoutError("Tu rol no permite este cambio.", 403);
+  }
+  return write(db, async (tx) => {
+    const [ticket] = await rows(tx, `SELECT o.branch_id,i.number,t.status FROM pos_preparation t
+      JOIN orders o ON o.id=t.order_id JOIN invoices i ON i.order_id=o.id
+      WHERE t.order_id=? AND o.status='paid'`, [id]);
+    if (!ticket || !await canUseBranch(tx, staff, String(ticket.branch_id))) {
+      throw new CheckoutError("Pedido fuera de tu sucursal o anulado.", 403);
+    }
+    if (ticket.status !== action) {
+      const changed = await tx.execute({
+        sql: "UPDATE pos_preparation SET status=? WHERE order_id=? AND status=?",
+        args: [action, id, previous],
+      });
+      if (changed.rowsAffected !== 1) throw new CheckoutError("El pedido cambió. Actualiza el tablero.");
+      await tx.execute({
+        sql: "INSERT INTO pos_preparation_events(order_id,status,staff_id) VALUES (?,?,?)",
+        args: [id, action, staff.id],
+      });
+    }
+    return { id: "pos-" + id, code: "CAJ-" + String(ticket.number).padStart(6, "0"), status: action };
+  });
 }
 
 export async function getPublicOrderByCode(db: Client, code: string) {
@@ -490,6 +537,10 @@ export async function updatePublicOrder(db: Client, staff: Staff, orderId: strin
       throw new CheckoutError("El cambio de estado no es válido para este pedido.");
     }
 
+    if (staff.role === "cashier" && (action === "preparing" || action === "ready")) {
+      throw new CheckoutError("La preparación corresponde a Cocina.", 403);
+    }
+
     if (action === "confirm") {
       const items = await rows(tx, `SELECT oi.product_id,oi.configuration,oi.name,oi.quantity,
         oir.recipe_id,oir.portions_per_unit
@@ -534,6 +585,10 @@ export async function updatePublicOrder(db: Client, staff: Staff, orderId: strin
 
     const updates: string[] = ["status=?", "updated_at=CURRENT_TIMESTAMP"];
     const args: (string | null)[] = [transition.to];
+    if (staff.role === "cashier" && (action === "preparing" || action === "ready")) {
+      throw new CheckoutError("La preparación corresponde a Cocina.", 403);
+    }
+
     if (action === "confirm") {
       updates.push("inventory_state='consumed'", "confirmed_at=CURRENT_TIMESTAMP");
     }

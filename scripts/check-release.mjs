@@ -9,11 +9,11 @@ const requiredMigrations = [
   "009_registration_limits.sql", "010_public_order_loyalty.sql", "011_branch_sales.sql", "012_shifts_expenses.sql",
   "013_catalog_publish.sql", "014_customer_identity.sql", "015_admin_catalog_inventory.sql",
   "016_operations_v2.sql", "017_staff_sessions.sql", "018_category_admin.sql",
-  "019_staff_accounts.sql", "020_demo_environment.sql", "021_kitchen_role.sql",
+  "019_staff_accounts.sql", "020_demo_environment.sql", "021_kitchen_role.sql", "022_pos_preparation.sql",
 ];
 const requiredTables = [
   "staff_sessions", "staff_accounts", "staff_account_audit", "environment_markers",
-  "inventory_writeoffs", "inventory_transfers", "admin_category_changes",
+  "inventory_writeoffs", "inventory_transfers", "admin_category_changes", "pos_preparation", "pos_preparation_items", "pos_preparation_events",
 ];
 
 function incomplete(message) {

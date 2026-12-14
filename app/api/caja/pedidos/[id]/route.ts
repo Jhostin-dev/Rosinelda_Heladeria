@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDatabase } from "@/lib/db/client";
 import { authenticate, posCookie } from "@/lib/pos/auth";
-import { CheckoutError, updatePublicOrder } from "@/lib/public-orders/service";
+import { CheckoutError, updatePreparation, updatePublicOrder } from "@/lib/public-orders/service";
 
 const actions = new Set(["confirm", "preparing", "ready", "delivered", "cancel"]);
 
@@ -42,10 +42,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (staff.role === "kitchen" && action !== "preparing" && action !== "ready") {
       return json({ error: "Cocina solo puede iniciar la preparación o marcar un pedido listo." }, 403);
     }
+    if (id.startsWith("pos-")) {
+      return json({ ok: true, order: await updatePreparation(db, staff, id.slice(4), action) });
+    }
     const note = typeof input.note === "string" ? input.note.trim() : "";
     if (note.length > 200) return json({ error: "La observación no puede superar los 200 caracteres." }, 400);
     const order = await updatePublicOrder(db, staff, id, action, note);
-    return json({ ok: true, order });
+    if (!order) throw new CheckoutError("Pedido no encontrado.", 404);
+    return json({ ok: true, order: staff.role === "kitchen" ? { id, code: order.code, status: order.status } : order });
   } catch (error) {
     return failed(error);
   }

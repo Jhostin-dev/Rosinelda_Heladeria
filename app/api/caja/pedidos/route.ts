@@ -13,7 +13,14 @@ export async function GET(request: NextRequest) {
     if (!db) return json({ error: "Configura Turso Cloud para consultar pedidos." }, 503);
     const staff = await authenticate(db, request.cookies.get(posCookie)?.value);
     if (!staff) return json({ error: "Abre una sesión de personal." }, 401);
-    return json({ orders: await listStaffPublicOrders(db, staff), role: staff.role });
+    const orders = await listStaffPublicOrders(db, staff);
+    if (staff.role === "kitchen") {
+      return json({ role: staff.role, orders: orders
+        .filter((order) => ["confirmed", "preparing", "ready"].includes(order.status))
+        .map(({ id, code, origin, status, createdAt, branchName, itemsLabel, units, itemCount, fulfillment }) =>
+          ({ id, code, origin, status, createdAt, branchName, itemsLabel, units, itemCount, fulfillment })) });
+    }
+    return json({ orders, role: staff.role });
   } catch {
     return json({ error: "No se pudieron consultar los pedidos." }, 503);
   }

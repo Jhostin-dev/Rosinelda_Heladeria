@@ -37,6 +37,13 @@ export const migrationChecks = {
   "020_demo_environment.sql": [
     { sql: "SELECT 1 FROM sqlite_master WHERE type='table' AND name='environment_markers'", label: "tabla environment_markers" },
   ],
+  "022_pos_preparation.sql": [
+    { sql: "SELECT 1 FROM pragma_table_info('products') WHERE name='requires_preparation' AND type='INTEGER'", label: "columna products.requires_preparation" },
+    ...["pos_preparation", "pos_preparation_items", "pos_preparation_events"].map((name) => ({
+      sql: `SELECT 1 FROM sqlite_master WHERE type='table' AND name='${name}'`, label: "tabla " + name,
+    })),
+    { sql: "SELECT 1 FROM sqlite_master WHERE type='index' AND name='pos_preparation_status'", label: "índice pos_preparation_status" },
+  ],
   "021_kitchen_role.sql": [
     { sql: "SELECT 1 FROM pragma_table_info('staff_users') WHERE name='job_role' AND type='TEXT'", label: "columna staff_users.job_role TEXT" },
     { sql: "SELECT 1 FROM sqlite_master WHERE type='index' AND name='staff_users_job_role_idx'", label: "índice staff_users_job_role_idx" },

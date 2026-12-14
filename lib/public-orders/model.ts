@@ -3,6 +3,9 @@ export type PublicFulfillment = "pickup" | "delivery";
 export type PublicPaymentMethod = "card" | "cash";
 
 export type PublicOrderSummary = {
+  origin?: "web" | "pos";
+  branchId?: string;
+  paymentLabel?: string;
   id: string;
   code: string;
   status: PublicOrderStatus;

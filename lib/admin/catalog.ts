@@ -1,4 +1,5 @@
 import "server-only";
+import { isDemoEnvironment } from "@/lib/demo-environment";
 import { randomUUID } from "node:crypto";
 import type { Client } from "@libsql/client/web";
 import type { Staff } from "@/lib/pos/auth";
@@ -35,7 +36,7 @@ export function parseProduct(form: FormData) {
   if (recipe.size > 100 || (purchasable && (!recipe.size || price === 0))) {
     throw new AdminError("Para habilitar la compra, define un precio positivo y una receta válida.");
   }
-  return { id, name, description, category, price, revision, active, purchasable, recipe };
+  return { id, name, description, category, price, revision, active, purchasable, recipe, prepare: form.get("prepare") === "on" };
 }
 
 export async function saveProduct(db: Client, staff: Staff, input: ReturnType<typeof parseProduct>, photo: ProductPhoto | null) {
@@ -56,11 +57,13 @@ export async function saveProduct(db: Client, staff: Staff, input: ReturnType<ty
       if (found.rows.length !== ids.length) throw new AdminError("La receta contiene ingredientes desconocidos.");
     }
     await tx.execute({
-      sql: `INSERT INTO products(id,category_id,name,description,price_cents,active,purchasable)
-        VALUES(?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+      sql: `INSERT INTO products(id,category_id,name,description,price_cents,active,purchasable,requires_preparation,is_demo)
+        VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
         category_id=excluded.category_id,name=excluded.name,description=excluded.description,
-        price_cents=excluded.price_cents,active=excluded.active,purchasable=excluded.purchasable`,
-      args: [id, input.category, input.name, input.description, input.price, Number(input.active), Number(input.purchasable)],
+        price_cents=excluded.price_cents,active=excluded.active,purchasable=excluded.purchasable,
+        requires_preparation=excluded.requires_preparation`,
+      args: [id, input.category, input.name, input.description, input.price, Number(input.active), Number(input.purchasable),
+        Number(input.prepare), Number(isDemoEnvironment())],
     });
     if (!existing || Number(existing.price_cents) !== input.price) {
       const [open] = (await tx.execute({
@@ -99,7 +102,7 @@ export async function saveProduct(db: Client, staff: Staff, input: ReturnType<ty
       sql: "SELECT src,alt FROM product_images WHERE product_id=?", args: [id],
     })).rows;
     const snapshot = { name: input.name, description: input.description, category: input.category, price: input.price,
-      active: input.active, purchasable: input.purchasable, image: currentPhoto ?? null, recipe: [...input.recipe] };
+      active: input.active, purchasable: input.purchasable, prepare: input.prepare, image: currentPhoto ?? null, recipe: [...input.recipe] };
     await tx.execute({
       sql: "INSERT INTO admin_product_changes(product_id,staff_id,snapshot) VALUES(?,?,?)",
       args: [id, staff.id, JSON.stringify(snapshot)],
