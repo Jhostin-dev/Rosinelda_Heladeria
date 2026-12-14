@@ -154,3 +154,8 @@
 @media (min-width: 1024px) {
   .pos-catalog-filters { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
+
+.pos-club summary { display: flex; align-items: center; min-height: 44px; color: var(--action); font-weight: 700; cursor: pointer; }
+.pos-club summary::before { content: "+"; margin-inline-end: .5rem; }
+.pos-club[open] summary::before { content: "−"; }
+.pos-club .pos-redemptions { margin-block: .5rem; padding: .85rem; }

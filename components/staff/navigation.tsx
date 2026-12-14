@@ -22,9 +22,7 @@ const adminSections = [
 const cashierSections = [
   ["/caja", "Nueva venta"],
   ["/caja/pedidos", "Pedidos"],
-  ["/caja/ventas", "Ventas del día"],
-  ["/caja/facturas", "Facturas"],
-  ["/caja/turno", "Turno"],
+  ["/caja/turno", "Mi turno"],
 ] as const;
 const management = [
   ["/admin/finanzas", "Finanzas"], ["/admin/recompensas", "Recompensas"], ["/sucursales", "Sucursales"],
@@ -60,11 +58,18 @@ export function StaffNavigation({ role }: { role: StaffRole }) {
           {admin ? sections.slice(0, 3).map(link) : sections.map(link)}
           {admin && <Link href="/admin" aria-current={adminActive ? "page" : undefined}>Administración</Link>}
         </div>
-        {admin && <details className="staff-menu" key={path + "-operation"}>
+        {!admin && <details className="staff-menu" key={path + "-sales"}>
+          <summary>Ventas y facturas <ChevronDown size={15} aria-hidden /></summary>
+          <div className="staff-menu-links">
+            {link(["/caja/ventas", "Ventas del día"])}
+            {link(["/caja/facturas", "Facturas"])}
+          </div>
+        </details>}
+        {admin && <details className="staff-menu" name="staff-sections" key={path + "-operation"}>
           <summary>Operación <ChevronDown size={15} aria-hidden /></summary>
           <div className="staff-menu-links">{sections.slice(3).map(link)}</div>
         </details>}
-        {admin && <details className="staff-menu" key={path + "-management"}>
+        {admin && <details className="staff-menu" name="staff-sections" key={path + "-management"}>
           <summary>{management.find(([href]) => active(href))?.[1] ?? "Gestión"} <ChevronDown size={15} aria-hidden /></summary>
           <div className="staff-menu-links">{management.map(link)}</div>
         </details>}

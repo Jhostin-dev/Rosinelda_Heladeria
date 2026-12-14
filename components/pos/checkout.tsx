@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/money";
 import { parseCheckout, paymentLabels, toCents, totals, type Checkout, type CustomerChoice, type Method, type Payment, type PosMember, type PosView, type SaleResult } from "@/lib/pos/model";
 import { messageOf, posRequest, PosRequestError } from "./client";
+import { PosRedemptions } from "./redemptions";
 import { useRouter } from "next/navigation";
 
 const checkoutStorage = "rosinelda-awaiting-checkout";
@@ -248,6 +249,10 @@ export function PosCheckout() {
         </li>)}</ul>}
         {!lines.length && <p className="pos-empty">Selecciona un producto para iniciar la venta.</p>}
 
+        <details className="pos-club">
+          <summary>Canjear un beneficio del Club</summary>
+          <PosRedemptions />
+        </details>
         <form onSubmit={(event) => {
           event.preventDefault();
           if (unconfirmed) { void send(unconfirmed); return; }

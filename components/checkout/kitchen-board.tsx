@@ -30,7 +30,7 @@ function ageMinutes(createdAt: string) {
 
 export function KitchenBoard() {
   const [orders, setOrders] = useState<PublicOrderSummary[] | null>(null);
-  const [role, setRole] = useState<StaffRole>("cashier");
+  const [role, setRole] = useState<StaffRole | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -41,8 +41,7 @@ export function KitchenBoard() {
       const response = await fetch("/api/caja/pedidos", { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) {
-        setOrders([]);
-        setError("Abre una sesión de caja para operar la cocina.");
+        window.location.replace("/iniciar-sesion?next=/caja/cocina");
         return;
       }
       if (!response.ok) throw new Error(data.error ?? "No pudimos cargar la cocina.");
@@ -87,7 +86,7 @@ export function KitchenBoard() {
   return <>
     <div className="pos-orders-toolbar">
       <Button type="button" variant="outline" onClick={() => void load()}><RefreshCw size={16} aria-hidden /> Actualizar</Button>
-      <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos</Link></Button>
+      {role && role !== "kitchen" && <Button asChild variant="outline"><Link href="/caja/pedidos">Pedidos</Link></Button>}
     </div>
     {readOnly && <p className="kitchen-note" role="status">Vista de consulta. La gestión del tablero corresponde a Cocina o Administración.</p>}
     {feedback && <p className="pos-approved" role="status">{feedback}</p>}
@@ -97,7 +96,7 @@ export function KitchenBoard() {
       <span className="catalog-icon"><Clock3 size={30} strokeWidth={1.6} aria-hidden /></span>
       <div><h3>No hay pedidos en tus sucursales</h3><p>Los pedidos aparecerán aquí en cuanto se registren.</p></div>
     </div>}
-    {!!orders?.length && <div className="kitchen-board">
+    {!!orders?.length && <div className={role === "kitchen" ? "kitchen-board kitchen-team" : "kitchen-board"}>
       {columns.map((column) => {
         const items = orders.filter((order) => order.status === column.status);
         return <section className={"kitchen-lane status-" + column.status} key={column.status} aria-label={column.title}>
@@ -105,24 +104,24 @@ export function KitchenBoard() {
           {items.length === 0 ? <p className="kitchen-empty">Sin pedidos</p> : <ul className="pos-order-list">
             {items.map((order) => <li key={order.id} className={"pos-order status-" + order.status}>
               <div className="pos-order-top">
-                <div><p className="pos-order-code">{order.code} <span className="pos-order-origin">Web</span></p>
+                <div><p className="pos-order-code">{order.code} <span className="pos-order-origin">{order.origin === "pos" ? "Caja" : "Web"}</span></p>
                   <p>{formatDate(order.createdAt)} · {ageMinutes(order.createdAt) ?? "—"} min</p></div>
               </div>
               <p className="pos-order-items">{order.itemsLabel || order.itemCount + " productos"}</p>
               <div className="pos-order-meta">
                 <span><MapPin size={15} aria-hidden /> {order.branchName}</span>
                 <span><Truck size={15} aria-hidden /> {fulfillmentLabel(order.fulfillment)}</span>
-                <strong>{formatPrice(order.total)}</strong>
+                {role !== "kitchen" && <strong>{formatPrice(order.total)}</strong>}
               </div>
               <div className="pos-order-actions">
                 {!readOnly && column.action && <Button type="button" disabled={Boolean(busy)}
                   onClick={() => void update(order.id, column.action!.action)}>
                   {busy === order.id + column.action.action ? "Procesando." : column.action.label}
                 </Button>}
-                {canCancel && (order.status === "pending" || order.status === "confirmed" || order.status === "preparing")
+                {canCancel && order.origin !== "pos" && (order.status === "pending" || order.status === "confirmed" || order.status === "preparing")
                   && <Button type="button" variant="outline" disabled={Boolean(busy)}
                     onClick={() => void update(order.id, "cancel")}>Cancelar</Button>}
-                <Button asChild variant="outline"><Link href={"/pedido/" + order.code}>Seguimiento</Link></Button>
+                {role !== "kitchen" && order.origin !== "pos" && <Button asChild variant="outline"><Link href={"/pedido/" + order.code}>Seguimiento</Link></Button>}
               </div>
             </li>)}
           </ul>}
