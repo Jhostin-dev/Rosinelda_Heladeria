@@ -26,11 +26,13 @@ try {
   await nav.waitFor();
   await nav.getByRole("img", { name: "La Rosinelda" }).waitFor();
   await cashier.getByRole("heading", { name: "Productos", exact: true }).waitFor();
-  assert.equal(await cashier.locator(".site-header:not(.staff-header), .site-footer, .pos-dashboard, .pos-redemptions").count(), 0);
+  assert.equal(await cashier.locator(".site-header:not(.staff-header), .site-footer, .pos-dashboard, .pos-redemptions:visible").count(), 0);
   assert.equal(await nav.getByRole("link", { name: "Administración" }).count(), 0);
   await screen(cashier, "despues-caja-escritorio.png");
+  await nav.getByText("Ventas y facturas").click();
   await nav.getByRole("link", { name: "Ventas del día" }).click();
   await cashier.getByRole("heading", { name: "Ventas del día" }).waitFor();
+  await nav.getByText("Ventas y facturas").click();
   await nav.getByRole("link", { name: "Facturas", exact: true }).click();
   await cashier.getByRole("heading", { name: "Facturas internas" }).waitFor();
   const recent = cashier.getByRole("region", { name: "Historial de facturas" }).getByRole("link").first();

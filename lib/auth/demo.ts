@@ -23,6 +23,7 @@ export function demoStaffCredentials(role: "admin" | "cashier" | "kitchen") {
 }
 
 export async function demoAccess(db: Client) {
+  if (process.env.VERCEL_ENV === "production") return { client: false, staff: false, kitchen: false };
   const capabilities = demoCapabilities({
     databaseUrl: process.env.TURSO_DATABASE_URL,
     unified: process.env.DEMO_UNIFIED_LOGIN,

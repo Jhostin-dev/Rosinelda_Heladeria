@@ -79,6 +79,9 @@ async function cleanup() {
       if (movementIds.length) {
         await tx.execute({ sql: `DELETE FROM stock_movements WHERE id IN (${placeholders(movementIds.length)})`, args: movementIds });
       }
+      await tx.execute({ sql: `DELETE FROM pos_preparation_events WHERE order_id IN (${slots})`, args: orderIds });
+      await tx.execute({ sql: `DELETE FROM pos_preparation_items WHERE order_id IN (${slots})`, args: orderIds });
+      await tx.execute({ sql: `DELETE FROM pos_preparation WHERE order_id IN (${slots})`, args: orderIds });
       await tx.execute({ sql: `DELETE FROM order_items WHERE order_id IN (${slots})`, args: orderIds });
     }
     await tx.execute({ sql: "DELETE FROM loyalty_entries WHERE customer_id=? AND kind='reverse'", args: [customerId] });

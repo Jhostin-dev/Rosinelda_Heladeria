@@ -187,7 +187,8 @@ try {
   await loginStaffRequest(cashierContext, "cashier");
   const kitchenContext = process.env.DEMO_KITCHEN_EMAIL && process.env.DEMO_KITCHEN_PASSWORD
     ? await browser.newContext({ baseURL: base.origin }) : null;
-  if (kitchenContext) await loginStaffRequest(kitchenContext, "kitchen");
+  assert(kitchenContext, "Configura el rol de Cocina para probar el flujo de preparación.");
+  await loginStaffRequest(kitchenContext, "kitchen");
   const beforeStock = await branchStock("demo-local-1");
   const staffList = await call(cashierContext, "/api/caja/pedidos", 200);
   assert(staffList.orders.some((order) => order.code === firstOrder.code));
@@ -202,8 +203,9 @@ try {
   const [firstStamp] = await query("SELECT COUNT(*) AS count FROM public_order_loyalty_entries WHERE order_id=? AND kind='earn'", [firstOrder.id]);
   assert.equal(firstStamp.count, 1);
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 409, { action: "ready" })).error !== undefined, true);
-  assert.equal((await call(kitchenContext ?? cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "preparing" })).order.status, "preparing");
-  assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "ready" })).order.status, "ready");
+  assert.equal((await call(kitchenContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "preparing" })).order.status, "preparing");
+  await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 403, { action: "ready" });
+  assert.equal((await call(kitchenContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "ready" })).order.status, "ready");
   assert.equal((await call(cashierContext, "/api/caja/pedidos/" + firstOrder.id, 200, { action: "delivered" })).order.status, "delivered");
   assert.equal((await cashierContext.request.post("/api/caja/pedidos/" + firstOrder.id, { data: { action: "preparing" } })).status(), 409);
 
